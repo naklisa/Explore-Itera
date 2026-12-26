@@ -15,6 +15,7 @@ import {
   CAMPUS_ZONES,
   ENERGY_NIGHT_START,
   ENERGY_NODES,
+  FREE_ROAM_START,
   MABA_SPRINT_CHECKPOINTS,
   MABA_SPRINT_START,
   OVERVIEW_CAMERA,
@@ -30,15 +31,33 @@ import {
 } from "@/data/campus3d";
 import { CampusBuildings } from "./CampusBuildings";
 
+export type CameraPov = "third-person" | "first-person" | "drone";
+
 export interface ControlInputState {
-  moveX: number; // -1..1 (Barat..Timur)
-  moveZ: number; // -1..1 (Utara..Selatan)
+  /** Analog / Keyboard horizontal: -1 (kiri) .. +1 (kanan) relatif terhadap kamera */
+  moveX: number;
+  /** Analog / Keyboard vertical: -1 (maju/atas) .. +1 (mundur/bawah) relatif terhadap kamera */
+  moveZ: number;
   jumpQueued: boolean;
+  /** Putaran kamera horizontal dari tombol Q/E (-1..+1) */
+  turnInput: number;
+}
+
+export interface LookState {
+  /** Yaw kamera 360 derajat (0 = menghadap Selatan/+Z ke pusat kampus dari Gerbang) */
+  yaw: number;
+  /** Pitch kamera vertikal (radian) */
+  pitch: number;
 }
 
 export interface CameraFlyTarget {
   position: [number, number, number];
   target: [number, number, number];
+  nonce: number;
+}
+
+export interface TeleportTarget {
+  position: [number, number, number];
   nonce: number;
 }
 
@@ -58,9 +77,15 @@ export interface CampusSceneHandle {
 interface CampusSceneProps {
   timeOfDay: TimeOfDay;
   gameMode: GameMode;
+  cameraPov: CameraPov;
   selectedZoneId: ZoneId | null;
   flyTarget: CameraFlyTarget | null;
   inputRef: MutableRefObject<ControlInputState>;
+  lookRef: MutableRefObject<LookState>;
+  // Free Roam
+  freeRoamScooter: boolean;
+  teleportTarget: TeleportTarget | null;
+  onNearbyZoneChange: (zoneId: ZoneId | null) => void;
   // Game 1: Maba Sprint
   sprintIndex: number;
   onSprintCheckpoint: (nextIndex: number) => void;
@@ -77,7 +102,7 @@ interface CampusSceneProps {
   onSelectZone: (zoneId: ZoneId) => void;
 }
 
-/** Pin 3D mengambang untuk mode Explore */
+/** Pin 3D mengambang untuk mode Explore & Jelajah Bebas */
 function FloatingZonePin({
   zone,
   isSelected,
@@ -160,15 +185,13 @@ function PlayerAvatarMesh({
 
   return (
     <group>
-      {/* Skuter Listrik ITERA (khusus Game 3: Scooter Race) */}
+      {/* Skuter Listrik ITERA */}
       {isScooter && (
         <group position={[0, 0.2, 0]}>
-          {/* Dek Pijakan */}
           <mesh position={[0, 0.06, 0]} castShadow>
             <boxGeometry args={[0.52, 0.12, 1.35]} />
             <meshStandardMaterial color="#0F172A" roughness={0.4} />
           </mesh>
-          {/* Strip Emas Dek */}
           <mesh position={[0, 0.13, 0]}>
             <boxGeometry args={[0.56, 0.05, 1.1]} />
             <meshStandardMaterial
@@ -177,7 +200,6 @@ function PlayerAvatarMesh({
               emissiveIntensity={0.9}
             />
           </mesh>
-          {/* Stang Depan */}
           <mesh position={[0, 0.62, 0.52]} rotation={[-0.18, 0, 0]} castShadow>
             <cylinderGeometry args={[0.05, 0.05, 1.05, 6]} />
             <meshStandardMaterial color="#CBD5E1" metalness={0.5} />
@@ -186,7 +208,6 @@ function PlayerAvatarMesh({
             <cylinderGeometry args={[0.04, 0.04, 0.68, 6]} />
             <meshStandardMaterial color="#0F172A" />
           </mesh>
-          {/* Lampu Depan Skuter */}
           <mesh position={[0, 0.96, 0.56]}>
             <sphereGeometry args={[0.1, 8, 8]} />
             <meshStandardMaterial
@@ -195,7 +216,6 @@ function PlayerAvatarMesh({
               emissiveIntensity={1.6}
             />
           </mesh>
-          {/* Roda Depan & Belakang */}
           <mesh position={[0, -0.02, 0.54]} rotation={[0, 0, Math.PI / 2]}>
             <cylinderGeometry args={[0.18, 0.18, 0.14, 10]} />
             <meshStandardMaterial color="#1E293B" />
@@ -209,7 +229,6 @@ function PlayerAvatarMesh({
 
       {/* Tubuh Mahasiswa ITERA */}
       <group position={[0, isScooter ? 0.32 : 0, 0]}>
-        {/* Kaki Kiri & Kanan */}
         <mesh ref={leftLegRef} position={[-0.14, 0.28, 0]} castShadow>
           <boxGeometry args={[0.18, 0.52, 0.2]} />
           <meshStandardMaterial color="#1E293B" />
@@ -218,7 +237,6 @@ function PlayerAvatarMesh({
           <boxGeometry args={[0.18, 0.52, 0.2]} />
           <meshStandardMaterial color="#1E293B" />
         </mesh>
-        {/* Jaket Almamater Navy + Strip Gold */}
         <mesh position={[0, 0.85, 0]} castShadow>
           <boxGeometry args={[0.56, 0.68, 0.36]} />
           <meshStandardMaterial
@@ -231,17 +249,14 @@ function PlayerAvatarMesh({
           <boxGeometry args={[0.16, 0.56, 0.04]} />
           <meshStandardMaterial color="#F59E0B" />
         </mesh>
-        {/* Ransel Kuliah */}
         <mesh position={[0, 0.88, -0.24]} castShadow>
           <boxGeometry args={[0.38, 0.46, 0.18]} />
           <meshStandardMaterial color="#D4AF37" />
         </mesh>
-        {/* Kepala */}
         <mesh position={[0, 1.44, 0]} castShadow>
           <sphereGeometry args={[0.28, 12, 12]} />
           <meshStandardMaterial color="#FDBA74" roughness={0.65} />
         </mesh>
-        {/* Topi / Rambut */}
         <mesh position={[0, 1.62, 0]}>
           <cylinderGeometry args={[0.28, 0.29, 0.16, 10]} />
           <meshStandardMaterial color="#0F172A" />
@@ -386,9 +401,14 @@ export const CampusScene = forwardRef<CampusSceneHandle, CampusSceneProps>(
     {
       timeOfDay,
       gameMode,
+      cameraPov,
       selectedZoneId,
       flyTarget,
       inputRef,
+      lookRef,
+      freeRoamScooter,
+      teleportTarget,
+      onNearbyZoneChange,
       sprintIndex,
       onSprintCheckpoint,
       onBoostChanged,
@@ -405,19 +425,20 @@ export const CampusScene = forwardRef<CampusSceneHandle, CampusSceneProps>(
     const { camera, gl, scene } = useThree();
     const controlsRef = useRef<OrbitControlsImpl | null>(null);
 
-    // Smooth camera fly-to refs
+    // Smooth camera fly-to refs (Orbit / GeoGuessr / Photo Hunt)
     const isFlyingRef = useRef(false);
     const goalPosRef = useRef(new THREE.Vector3(...OVERVIEW_CAMERA.position));
     const goalTargetRef = useRef(new THREE.Vector3(...OVERVIEW_CAMERA.target));
 
     // Character physics refs (zero React re-renders per frame!)
     const isPlayableMode =
+      gameMode === "free-roam" ||
       gameMode === "maba-sprint" ||
       gameMode === "energy-night" ||
       gameMode === "scooter-race";
     const avatarGroupRef = useRef<THREE.Group | null>(null);
     const radarRef = useRef<THREE.Group | null>(null);
-    const avatarPosRef = useRef(new THREE.Vector3(2, 0, -11.5));
+    const avatarPosRef = useRef(new THREE.Vector3(...FREE_ROAM_START));
     const avatarVelYRef = useRef(0);
     const avatarYawRef = useRef(0);
     const walkPhaseRef = useRef(0);
@@ -426,30 +447,50 @@ export const CampusScene = forwardRef<CampusSceneHandle, CampusSceneProps>(
     const slowUntilRef = useRef(0);
     const lastHurdleHitRef = useRef(0);
     const lastModeRef = useRef<GameMode>("explore");
+    const lastNearbyZoneRef = useRef<ZoneId | null>(null);
 
-    // Reset avatar spawn when switching playable modes
+    // Reset avatar spawn & camera yaw when switching playable modes
     useEffect(() => {
       if (lastModeRef.current !== gameMode) {
         lastModeRef.current = gameMode;
-        if (gameMode === "maba-sprint") {
+        if (gameMode === "free-roam") {
+          avatarPosRef.current.set(...FREE_ROAM_START);
+          lookRef.current.yaw = 0; // Menghadap Selatan ke dalam kampus
+        } else if (gameMode === "maba-sprint") {
           avatarPosRef.current.set(...MABA_SPRINT_START);
+          lookRef.current.yaw = -0.8;
         } else if (gameMode === "energy-night") {
           avatarPosRef.current.set(...ENERGY_NIGHT_START);
+          lookRef.current.yaw = 0;
         } else if (gameMode === "scooter-race") {
           avatarPosRef.current.set(...SCOOTER_RACE_START);
+          lookRef.current.yaw = 0;
         }
         avatarVelYRef.current = 0;
-        avatarYawRef.current = 0;
+        avatarYawRef.current = lookRef.current.yaw;
         boostUntilRef.current = 0;
         slowUntilRef.current = 0;
+        lastNearbyZoneRef.current = null;
+        onNearbyZoneChange(null);
         if (boostStateRef.current) {
           boostStateRef.current = false;
           onBoostChanged(false);
         }
       }
-    }, [gameMode, onBoostChanged]);
+    }, [gameMode, lookRef, onBoostChanged, onNearbyZoneChange]);
 
-    // Trigger camera fly-to whenever flyTarget changes
+    // Teleport avatar saat user pilih Quick Teleport di mode Jelajah Bebas
+    useEffect(() => {
+      if (!teleportTarget || gameMode !== "free-roam") return;
+      avatarPosRef.current.set(
+        teleportTarget.position[0],
+        0.2,
+        teleportTarget.position[2] + 2.4
+      );
+      avatarVelYRef.current = 0;
+    }, [teleportTarget, gameMode]);
+
+    // Trigger camera fly-to whenever flyTarget changes (non-playable modes)
     useEffect(() => {
       if (!flyTarget || isPlayableMode) return;
       goalPosRef.current.set(...flyTarget.position);
@@ -457,7 +498,7 @@ export const CampusScene = forwardRef<CampusSceneHandle, CampusSceneProps>(
       isFlyingRef.current = true;
     }, [flyTarget, isPlayableMode]);
 
-    // Imperative Photo Hunt Capture API (without preserveDrawingBuffer penalty!)
+    // Imperative Photo Hunt Capture API
     useImperativeHandle(
       ref,
       () => ({
@@ -502,7 +543,6 @@ export const CampusScene = forwardRef<CampusSceneHandle, CampusSceneProps>(
             };
           }
 
-          // Render frame sinkron tepat sebelum mengambil PNG
           gl.render(scene, camera);
           const dataUrl = gl.domElement.toDataURL("image/png");
           return { ok: true, dataUrl };
@@ -511,12 +551,12 @@ export const CampusScene = forwardRef<CampusSceneHandle, CampusSceneProps>(
       [camera, gl, scene]
     );
 
-    // Main 60 FPS loop: Camera Fly-To + Playable Character + Game Objectives
+    // Main 60 FPS loop: Orbit Fly-To + Camera-Relative Playable Character + 3 POV Cameras
     useFrame((state, rawDelta) => {
       const delta = Math.min(rawDelta, 0.05);
       const elapsed = state.clock.getElapsedTime();
 
-      // 1. Camera Smooth Fly-To (Explore / GeoGuessr / Photo Hunt)
+      // 1. Non-Playable Mode: Smooth Orbit Fly-To
       if (!isPlayableMode && isFlyingRef.current && controlsRef.current) {
         const lerpFactor = 1 - Math.exp(-5.2 * delta);
         camera.position.lerp(goalPosRef.current, lerpFactor);
@@ -530,16 +570,40 @@ export const CampusScene = forwardRef<CampusSceneHandle, CampusSceneProps>(
         }
       }
 
-      // 2. Playable Mode Physics & Triggers
+      // 2. Playable Mode: Free-Look 360° + Camera-Relative Movement + 3 POV Cameras
       if (isPlayableMode && avatarGroupRef.current) {
         const input = inputRef.current;
-        let mx = input.moveX;
-        let mz = input.moveZ;
-        const mag = Math.hypot(mx, mz);
-        if (mag > 1) {
-          mx /= mag;
-          mz /= mag;
+        const look = lookRef.current;
+
+        // Keyboard Q/E rotation support
+        if (input.turnInput !== 0) {
+          look.yaw -= input.turnInput * 2.1 * delta;
         }
+
+        // Clamp pitch per POV so camera never clips underground or flips
+        if (cameraPov === "first-person") {
+          look.pitch = THREE.MathUtils.clamp(look.pitch, -0.5, 0.55);
+        } else if (cameraPov === "drone") {
+          look.pitch = THREE.MathUtils.clamp(look.pitch, 0.52, 1.25);
+        } else {
+          look.pitch = THREE.MathUtils.clamp(look.pitch, 0.16, 1.05);
+        }
+
+        // Camera-relative horizontal basis vectors:
+        // forward = (sin(yaw), cos(yaw)), right = (-cos(yaw), sin(yaw))
+        const sinY = Math.sin(look.yaw);
+        const cosY = Math.cos(look.yaw);
+
+        let rawRight = input.moveX; // +1 = kanan layar
+        let rawForward = -input.moveZ; // +1 = maju ke depan layar (W / analog atas)
+        const mag = Math.hypot(rawRight, rawForward);
+        if (mag > 1) {
+          rawRight /= mag;
+          rawForward /= mag;
+        }
+
+        const worldMoveX = sinY * rawForward - cosY * rawRight;
+        const worldMoveZ = cosY * rawForward + sinY * rawRight;
 
         const isBoosted = elapsed < boostUntilRef.current;
         if (isBoosted !== boostStateRef.current) {
@@ -548,31 +612,35 @@ export const CampusScene = forwardRef<CampusSceneHandle, CampusSceneProps>(
         }
 
         const isSlowed = elapsed < slowUntilRef.current;
-        const baseSpeed = gameMode === "scooter-race" ? 13.8 : 8.8;
+        const ridingScooter =
+          gameMode === "scooter-race" ||
+          (gameMode === "free-roam" && freeRoamScooter);
+        const baseSpeed = ridingScooter ? 13.8 : 9.0;
         const speed =
           baseSpeed * (isBoosted ? 1.65 : 1) * (isSlowed ? 0.45 : 1);
 
         const pos = avatarPosRef.current;
-        if (mag > 0.05 && !isGameComplete) {
-          pos.x += mx * speed * delta;
-          pos.z += mz * speed * delta;
-          // Clamp dalam pulau kampus ITERA
+        if (mag > 0.06 && !isGameComplete) {
+          pos.x += worldMoveX * speed * delta;
+          pos.z += worldMoveZ * speed * delta;
           pos.x = THREE.MathUtils.clamp(pos.x, -28.5, 28.5);
           pos.z = THREE.MathUtils.clamp(pos.z, -16.5, 21.5);
 
-          const targetYaw = Math.atan2(mx, mz);
+          const targetYaw = Math.atan2(worldMoveX, worldMoveZ);
           let diff = targetYaw - avatarYawRef.current;
           while (diff > Math.PI) diff -= Math.PI * 2;
           while (diff < -Math.PI) diff += Math.PI * 2;
           avatarYawRef.current += diff * Math.min(1, delta * 12);
-          walkPhaseRef.current += delta * (isBoosted ? 16 : 11);
+          walkPhaseRef.current += delta * (isBoosted ? 16 : 11) * Math.min(1, mag);
+        } else if (cameraPov === "first-person") {
+          avatarYawRef.current = look.yaw;
         }
 
         // Jump physics
         if (input.jumpQueued) {
           input.jumpQueued = false;
           if (pos.y <= 0.05 && !isGameComplete) {
-            avatarVelYRef.current = gameMode === "scooter-race" ? 7.8 : 8.6;
+            avatarVelYRef.current = ridingScooter ? 7.8 : 8.6;
           }
         }
         avatarVelYRef.current -= 22 * delta;
@@ -584,21 +652,62 @@ export const CampusScene = forwardRef<CampusSceneHandle, CampusSceneProps>(
 
         avatarGroupRef.current.position.copy(pos);
         avatarGroupRef.current.rotation.y = avatarYawRef.current;
+        // Sembunyikan badan karakter saat POV 1st Person (depan muka tanpa badan!)
+        avatarGroupRef.current.visible = cameraPov !== "first-person";
 
-        // 3rd-Person Isometric Follow Camera
-        const desiredCam = new THREE.Vector3(pos.x, pos.y + 13.5, pos.z + 14.5);
-        const desiredLook = new THREE.Vector3(pos.x, pos.y + 1.0, pos.z);
-        const camLerp = 1 - Math.exp(-6.5 * delta);
-        camera.position.lerp(desiredCam, camLerp);
-        if (controlsRef.current) {
-          controlsRef.current.target.lerp(desiredLook, camLerp);
-          controlsRef.current.update();
+        // =================================================================
+        // 3 SUDUT PANDANG KAMERA (1st Person / 3rd Person / Drone View)
+        // =================================================================
+        if (cameraPov === "first-person") {
+          const eyeY = pos.y + (ridingScooter ? 1.9 : 1.62);
+          camera.position.set(pos.x, eyeY, pos.z);
+          const cosP = Math.cos(look.pitch);
+          const lookAtX = pos.x + sinY * cosP * 12;
+          const lookAtY = eyeY + Math.sin(look.pitch) * 12;
+          const lookAtZ = pos.z + cosY * cosP * 12;
+          camera.lookAt(lookAtX, lookAtY, lookAtZ);
+        } else {
+          const isDrone = cameraPov === "drone";
+          const dist = isDrone ? 24.5 : 9.8;
+          const baseHeight = isDrone ? 2.2 : 1.55;
+          const cosP = Math.cos(look.pitch);
+          const desiredCam = new THREE.Vector3(
+            pos.x - sinY * cosP * dist,
+            Math.max(1.25, pos.y + baseHeight + Math.sin(look.pitch) * dist),
+            pos.z - cosY * cosP * dist
+          );
+          const lookAhead = isDrone ? 0.5 : 2.2;
+          const desiredLook = new THREE.Vector3(
+            pos.x + sinY * lookAhead,
+            pos.y + (isDrone ? 0.8 : 1.4),
+            pos.z + cosY * lookAhead
+          );
+          const camLerp = 1 - Math.exp(-9.5 * delta);
+          camera.position.lerp(desiredCam, camLerp);
+          camera.lookAt(desiredLook);
         }
 
         // Determine active objective target for Radar Arrow & Collision Check
         let objectiveVec: THREE.Vector3 | null = null;
 
-        if (gameMode === "maba-sprint" && !isGameComplete) {
+        if (gameMode === "free-roam") {
+          let closestId: ZoneId | null = null;
+          let closestDist = 5.6;
+          for (const z of CAMPUS_ZONES) {
+            const d = Math.hypot(
+              pos.x - z.position[0],
+              pos.z - z.position[2]
+            );
+            if (d < closestDist) {
+              closestDist = d;
+              closestId = z.id;
+            }
+          }
+          if (closestId !== lastNearbyZoneRef.current) {
+            lastNearbyZoneRef.current = closestId;
+            onNearbyZoneChange(closestId);
+          }
+        } else if (gameMode === "maba-sprint" && !isGameComplete) {
           const cp = MABA_SPRINT_CHECKPOINTS[sprintIndex];
           if (cp) {
             objectiveVec = new THREE.Vector3(...cp.position);
@@ -606,13 +715,11 @@ export const CampusScene = forwardRef<CampusSceneHandle, CampusSceneProps>(
               onSprintCheckpoint(sprintIndex + 1);
             }
           }
-          // Boost pads
           for (const [bx, , bz] of SPRINT_BOOST_PADS) {
             if (Math.hypot(pos.x - bx, pos.z - bz) < 1.5) {
               boostUntilRef.current = elapsed + 4.0;
             }
           }
-          // Jumpable hurdles
           if (pos.y < 0.6 && elapsed - lastHurdleHitRef.current > 1.2) {
             for (const h of SPRINT_HURDLES) {
               if (Math.hypot(pos.x - h.pos[0], pos.z - h.pos[2]) < 1.05) {
@@ -652,11 +759,19 @@ export const CampusScene = forwardRef<CampusSceneHandle, CampusSceneProps>(
           }
         }
 
-        // Update Directional Radar Arrow above avatar
+        // Update Directional Radar Arrow (floating above avatar or ahead of horizon in 1st-person)
         if (radarRef.current) {
           if (objectiveVec && !isGameComplete) {
             radarRef.current.visible = true;
-            radarRef.current.position.set(pos.x, pos.y + 2.75, pos.z);
+            if (cameraPov === "first-person") {
+              radarRef.current.position.set(
+                pos.x + sinY * 2.4,
+                pos.y + 2.35,
+                pos.z + cosY * 2.4
+              );
+            } else {
+              radarRef.current.position.set(pos.x, pos.y + 2.75, pos.z);
+            }
             const ang = Math.atan2(
               objectiveVec.x - pos.x,
               objectiveVec.z - pos.z
@@ -754,23 +869,22 @@ export const CampusScene = forwardRef<CampusSceneHandle, CampusSceneProps>(
           />
         )}
 
-        {/* OrbitControls (Terkunci agar tidak pernah tembus bawah tanah) */}
-        <OrbitControls
-          ref={controlsRef}
-          makeDefault
-          enableDamping
-          dampingFactor={0.08}
-          enableRotate={!isPlayableMode}
-          enableZoom={!isPlayableMode}
-          enablePan={!isPlayableMode}
-          minDistance={9}
-          maxDistance={66}
-          minPolarAngle={0.25}
-          maxPolarAngle={Math.PI / 2.25}
-          onStart={() => {
-            isFlyingRef.current = false;
-          }}
-        />
+        {/* OrbitControls hanya aktif di Mode Peta Orbit / GeoGuessr / Photo Hunt */}
+        {!isPlayableMode && (
+          <OrbitControls
+            ref={controlsRef}
+            makeDefault
+            enableDamping
+            dampingFactor={0.08}
+            minDistance={9}
+            maxDistance={66}
+            minPolarAngle={0.25}
+            maxPolarAngle={Math.PI / 2.25}
+            onStart={() => {
+              isFlyingRef.current = false;
+            }}
+          />
+        )}
 
         {/* Dunia 3D Seluruh Gedung ITERA */}
         <CampusBuildings
@@ -779,14 +893,14 @@ export const CampusScene = forwardRef<CampusSceneHandle, CampusSceneProps>(
           selectedZoneId={selectedZoneId}
           energizedZones={energizedZones}
           onSelectZone={(zId) => {
-            if (gameMode === "explore") {
+            if (gameMode === "explore" || gameMode === "free-roam") {
               onSelectZone(zId);
             }
           }}
         />
 
-        {/* Pin 10 Zona (Hanya tampil di mode Explore — disembunyikan di GeoGuessr & Photo Hunt!) */}
-        {gameMode === "explore" &&
+        {/* Pin 10 Zona (Tampil di Mode Peta & Jelajah Bebas — disembunyikan di GeoGuessr & Photo Hunt!) */}
+        {(gameMode === "explore" || gameMode === "free-roam") &&
           CAMPUS_ZONES.map((zone) => (
             <FloatingZonePin
               key={zone.id}
@@ -796,22 +910,20 @@ export const CampusScene = forwardRef<CampusSceneHandle, CampusSceneProps>(
             />
           ))}
 
-        {/* =================================================================== */}
-        {/* OBJEK PERMAINAN AKTIF                                               */}
-        {/* =================================================================== */}
-
-        {/* Avatar & Radar (Game 1, 2, 3) */}
+        {/* Avatar & Radar (Jelajah Bebas & Game 1, 2, 3) */}
         {isPlayableMode && (
           <>
-            <group ref={avatarGroupRef} position={[2, 0, -11.5]}>
+            <group ref={avatarGroupRef} position={FREE_ROAM_START}>
               <PlayerAvatarMesh
-                isScooter={gameMode === "scooter-race"}
+                isScooter={
+                  gameMode === "scooter-race" ||
+                  (gameMode === "free-roam" && freeRoamScooter)
+                }
                 isBoosted={boostStateRef.current}
                 walkPhaseRef={walkPhaseRef}
               />
             </group>
-            {/* Panah Radar Arah Target di Atas Avatar */}
-            <group ref={radarRef} position={[2, 2.75, -11.5]}>
+            <group ref={radarRef} position={[2, 2.75, -11.4]}>
               <mesh position={[0, 0, 0.55]} rotation={[Math.PI / 2, 0, 0]}>
                 <coneGeometry args={[0.26, 0.72, 6]} />
                 <meshStandardMaterial
@@ -834,7 +946,6 @@ export const CampusScene = forwardRef<CampusSceneHandle, CampusSceneProps>(
                 label={`${sprintIndex + 1}/5: ${MABA_SPRINT_CHECKPOINTS[sprintIndex].title}`}
               />
             )}
-            {/* Speed Boost Pads */}
             {SPRINT_BOOST_PADS.map((p, idx) => (
               <group key={`boost-${idx}`} position={p}>
                 <mesh position={[0, 0.1, 0]} rotation={[-Math.PI / 2, 0, 0]}>
@@ -855,7 +966,6 @@ export const CampusScene = forwardRef<CampusSceneHandle, CampusSceneProps>(
                 </mesh>
               </group>
             ))}
-            {/* Rintangan Lompat */}
             {SPRINT_HURDLES.map((h, idx) => (
               <group
                 key={`hurdle-${idx}`}

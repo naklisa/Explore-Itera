@@ -9,28 +9,30 @@ import {
 } from "react";
 import { Canvas } from "@react-three/fiber";
 import {
-  ArrowDown,
   ArrowLeft,
   ArrowRight,
   ArrowUp,
   Camera,
   Check,
   CheckCircle2,
-  Compass,
   Download,
-  ExternalLink,
+  Eye,
+  Footprints,
   Gamepad2,
   HelpCircle,
+  Info,
   MapPin,
   Maximize2,
   Minimize2,
   Moon,
   RotateCcw,
   Share2,
+  Smartphone,
   Sun,
   Sunset,
   Timer,
   Trophy,
+  Video,
   X,
   Zap,
 } from "lucide-react";
@@ -51,9 +53,13 @@ import {
 import {
   CampusScene,
   type CameraFlyTarget,
+  type CameraPov,
   type CampusSceneHandle,
   type ControlInputState,
+  type LookState,
+  type TeleportTarget,
 } from "./CampusScene";
+import { VirtualJoystick } from "./VirtualJoystick";
 
 interface Campus3DExperienceProps {
   initialTimeOfDay: TimeOfDay;
@@ -70,6 +76,19 @@ interface CapturedPhoto {
   missionId: string;
   title: string;
   dataUrl: string;
+}
+
+const POV_ORDER: CameraPov[] = ["third-person", "first-person", "drone"];
+
+function getPovLabel(pov: CameraPov): string {
+  switch (pov) {
+    case "first-person":
+      return "1st Person";
+    case "drone":
+      return "Drone View";
+    default:
+      return "3rd Person";
+  }
 }
 
 function buildGeoRounds(): GeoRound[] {
@@ -93,19 +112,35 @@ function formatTimer(seconds: number): string {
 
 export default function Campus3DExperience({
   initialTimeOfDay,
-  initialGameMode = "explore",
+  initialGameMode = "free-roam",
   onClose,
 }: Campus3DExperienceProps) {
+  const containerRef = useRef<HTMLDivElement | null>(null);
   const sceneRef = useRef<CampusSceneHandle | null>(null);
+
+  // Device & Orientation detection (Analog Joystick hanya muncul di perangkat sentuh/mobile!)
+  const [isTouchDevice, setIsTouchDevice] = useState(false);
+  const [isPortrait, setIsPortrait] = useState(false);
+  const [showRotateHint, setShowRotateHint] = useState(false);
 
   // Core UI & 3D states
   const [timeOfDay, setTimeOfDay] = useState<TimeOfDay>(initialTimeOfDay);
   const [gameMode, setGameMode] = useState<GameMode>(initialGameMode);
+  const [cameraPov, setCameraPov] = useState<CameraPov>("third-person");
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [showGamePicker, setShowGamePicker] = useState(false);
   const [selectedZoneId, setSelectedZoneId] = useState<ZoneId | null>(null);
   const [flyTarget, setFlyTarget] = useState<CameraFlyTarget | null>(null);
   const flyNonceRef = useRef(1);
+
+  // Free Roam (Jelajah Bebas) states
+  const [freeRoamScooter, setFreeRoamScooter] = useState(false);
+  const [nearbyZoneId, setNearbyZoneId] = useState<ZoneId | null>(null);
+  const [visitedZones, setVisitedZones] = useState<ZoneId[]>(["gerbang"]);
+  const [teleportTarget, setTeleportTarget] = useState<TeleportTarget | null>(
+    null
+  );
+  const teleportNonceRef = useRef(1);
 
   // Shared game runtime states
   const [elapsedSec, setElapsedSec] = useState(0);
@@ -137,16 +172,24 @@ export default function Campus3DExperience({
   const [photoError, setPhotoError] = useState<string | null>(null);
   const [showPhotoAlbum, setShowPhotoAlbum] = useState(false);
 
-  // Shared 60 FPS input ref (keyboard + mobile touch D-pad)
+  // 60 FPS input & free-look refs
   const inputRef = useRef<ControlInputState>({
     moveX: 0,
     moveZ: 0,
     jumpQueued: false,
+    turnInput: 0,
   });
+  const lookRef = useRef<LookState>({ yaw: 0, pitch: 0.42 });
   const pressedKeysRef = useRef<Set<string>>(new Set());
-  const touchDirRef = useRef<{ x: number; z: number }>({ x: 0, z: 0 });
+  const analogDirRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
+  const lookPointerRef = useRef<{
+    id: number;
+    lastX: number;
+    lastY: number;
+  } | null>(null);
 
   const isPlayableMode =
+    gameMode === "free-roam" ||
     gameMode === "maba-sprint" ||
     gameMode === "energy-night" ||
     gameMode === "scooter-race";
@@ -157,9 +200,120 @@ export default function Campus3DExperience({
 
   useEffect(() => {
     if (!toastMsg) return;
-    const t = window.setTimeout(() => setToastMsg(null), 3000);
+    const t = window.setTimeout(() => setToastMsg(null), 2800);
     return () => window.clearTimeout(t);
   }, [toastMsg]);
+
+  // Detect touch device & screen orientation responsively
+  useEffect(() => {
+    const checkDevice = () => {
+      const coarse =
+        window.matchMedia?.("(pointer: coarse)").matches ||
+        navigator.maxTouchPoints > 0;
+      setIsTouchDevice(Boolean(coarse));
+      setIsPortrait(window.innerHeight > window.innerWidth);
+    };
+    checkDevice();
+    window.addEventListener("resize", checkDevice);
+    window.addEventListener("orientationchange", checkDevice);
+    return () => {
+      window.removeEventListener("resize", checkDevice);
+      window.removeEventListener("orientationchange", checkDevice);
+    };
+  }, []);
+
+  // Sync native fullscreen exit (e.g. pressing ESC or Android back gesture)
+  useEffect(() => {
+    const handleFsChange = () => {
+      if (!document.fullscreenElement) {
+        setShowRotateHint(false);
+        try {
+          screen.orientation?.unlock?.();
+        } catch {
+          // Ignore unsupported browser
+        }
+      }
+    };
+    document.addEventListener("fullscreenchange", handleFsChange);
+    return () => {
+      document.removeEventListener("fullscreenchange", handleFsChange);
+    };
+  }, []);
+
+  // Toggle Fullscreen + Auto-Rotate Landscape on Mobile!
+  const handleToggleFullscreen = useCallback(async () => {
+    if (!isFullscreen) {
+      setIsFullscreen(true);
+      try {
+        if (containerRef.current?.requestFullscreen) {
+          await containerRef.current.requestFullscreen();
+        }
+      } catch {
+        // Fallback ke CSS fixed inset-0 fullscreen (misal iOS Safari)
+      }
+      if (isTouchDevice) {
+        try {
+          const orientation = screen.orientation as ScreenOrientation & {
+            lock?: (orientation: string) => Promise<void>;
+          };
+          if (orientation?.lock) {
+            await orientation.lock("landscape");
+            setShowRotateHint(false);
+          } else {
+            setShowRotateHint(true);
+          }
+        } catch {
+          // iOS Safari memblokir orientation.lock — tampilkan saran miringkan HP
+          setShowRotateHint(true);
+        }
+      }
+    } else {
+      setIsFullscreen(false);
+      setShowRotateHint(false);
+      try {
+        screen.orientation?.unlock?.();
+      } catch {
+        // Ignore
+      }
+      try {
+        if (document.fullscreenElement) {
+          await document.exitFullscreen();
+        }
+      } catch {
+        // Ignore
+      }
+    }
+  }, [isFullscreen, isTouchDevice]);
+
+  // Clean up orientation & fullscreen on close
+  const handleCloseExperience = useCallback(async () => {
+    try {
+      screen.orientation?.unlock?.();
+      if (document.fullscreenElement) {
+        await document.exitFullscreen();
+      }
+    } catch {
+      // Ignore
+    }
+    onClose();
+  }, [onClose]);
+
+  const cycleCameraPov = useCallback(() => {
+    setCameraPov((prev) => {
+      const idx = POV_ORDER.indexOf(prev);
+      const next = POV_ORDER[(idx + 1) % POV_ORDER.length];
+      // Reset pitch ke sudut paling nyaman untuk POV baru
+      if (next === "first-person") {
+        lookRef.current.pitch = 0.04;
+      } else if (next === "drone") {
+        lookRef.current.pitch = 0.88;
+      } else {
+        lookRef.current.pitch = 0.42;
+      }
+      showToast(`Kamera: ${getPovLabel(next)}`);
+      return next;
+    });
+  }, [showToast]);
 
   const triggerFlyTo = useCallback(
     (position: [number, number, number], target: [number, number, number]) => {
@@ -179,25 +333,34 @@ export default function Campus3DExperience({
     };
   }, [isFullscreen]);
 
-  // Sync keyboard + touch inputs into inputRef
+  // Sync keyboard + analog joystick inputs into inputRef
   const syncInputVector = useCallback(() => {
     const keys = pressedKeysRef.current;
     let kx = 0;
     let kz = 0;
+    let turn = 0;
     if (keys.has("KeyA") || keys.has("ArrowLeft")) kx -= 1;
     if (keys.has("KeyD") || keys.has("ArrowRight")) kx += 1;
     if (keys.has("KeyW") || keys.has("ArrowUp")) kz -= 1;
     if (keys.has("KeyS") || keys.has("ArrowDown")) kz += 1;
+    if (keys.has("KeyQ")) turn -= 1;
+    if (keys.has("KeyE")) turn += 1;
 
-    inputRef.current.moveX = kx !== 0 ? kx : touchDirRef.current.x;
-    inputRef.current.moveZ = kz !== 0 ? kz : touchDirRef.current.z;
+    inputRef.current.moveX = kx !== 0 ? kx : analogDirRef.current.x;
+    inputRef.current.moveZ = kz !== 0 ? kz : analogDirRef.current.y;
+    inputRef.current.turnInput = turn;
   }, []);
 
   useEffect(() => {
     if (!isPlayableMode) {
       pressedKeysRef.current.clear();
-      touchDirRef.current = { x: 0, z: 0 };
-      inputRef.current = { moveX: 0, moveZ: 0, jumpQueued: false };
+      analogDirRef.current = { x: 0, y: 0 };
+      inputRef.current = {
+        moveX: 0,
+        moveZ: 0,
+        jumpQueued: false,
+        turnInput: 0,
+      };
       return;
     }
 
@@ -208,6 +371,8 @@ export default function Campus3DExperience({
           "KeyA",
           "KeyS",
           "KeyD",
+          "KeyQ",
+          "KeyE",
           "ArrowUp",
           "ArrowDown",
           "ArrowLeft",
@@ -221,6 +386,10 @@ export default function Campus3DExperience({
         inputRef.current.jumpQueued = true;
         return;
       }
+      if (e.code === "KeyV" && !e.repeat) {
+        cycleCameraPov();
+        return;
+      }
       pressedKeysRef.current.add(e.code);
       syncInputVector();
     };
@@ -232,7 +401,7 @@ export default function Campus3DExperience({
 
     const handleBlur = () => {
       pressedKeysRef.current.clear();
-      touchDirRef.current = { x: 0, z: 0 };
+      analogDirRef.current = { x: 0, y: 0 };
       syncInputVector();
     };
 
@@ -244,7 +413,7 @@ export default function Campus3DExperience({
       window.removeEventListener("keyup", handleKeyUp);
       window.removeEventListener("blur", handleBlur);
     };
-  }, [isPlayableMode, syncInputVector]);
+  }, [isPlayableMode, syncInputVector, cycleCameraPov]);
 
   // Live stopwatch for timed modes
   useEffect(() => {
@@ -278,6 +447,14 @@ export default function Campus3DExperience({
       if (nextMode === "explore") {
         setGameMode("explore");
         triggerFlyTo(OVERVIEW_CAMERA.position, OVERVIEW_CAMERA.target);
+        return;
+      }
+
+      if (nextMode === "free-roam") {
+        setFreeRoamScooter(false);
+        setNearbyZoneId(null);
+        setGameMode("free-roam");
+        showToast("Geser layar untuk putar kamera 360 derajat!");
         return;
       }
 
@@ -336,20 +513,38 @@ export default function Campus3DExperience({
   useEffect(() => {
     if (!didInitRef.current) {
       didInitRef.current = true;
-      if (initialGameMode !== "explore") {
+      if (initialGameMode !== "explore" && initialGameMode !== "free-roam") {
         startMode(initialGameMode);
       }
     }
   }, [initialGameMode, startMode]);
 
-  // Explore zone selection + fly-to
+  const handleNearbyZoneChange = useCallback((zId: ZoneId | null) => {
+    setNearbyZoneId(zId);
+    if (zId) {
+      setVisitedZones((prev) => (prev.includes(zId) ? prev : [...prev, zId]));
+    }
+  }, []);
+
+  const handleTeleportToZone = useCallback((zId: ZoneId) => {
+    const zone = getZoneById(zId);
+    teleportNonceRef.current += 1;
+    setTeleportTarget({
+      position: zone.position,
+      nonce: teleportNonceRef.current,
+    });
+    setSelectedZoneId(null);
+  }, []);
+
   const handleSelectZone = useCallback(
     (zoneId: ZoneId) => {
       const zone = getZoneById(zoneId);
       setSelectedZoneId(zoneId);
-      triggerFlyTo(zone.cameraPos, zone.cameraTarget);
+      if (gameMode === "explore") {
+        triggerFlyTo(zone.cameraPos, zone.cameraTarget);
+      }
     },
-    [triggerFlyTo]
+    [gameMode, triggerFlyTo]
   );
 
   const handleOverview = useCallback(() => {
@@ -357,7 +552,7 @@ export default function Campus3DExperience({
     triggerFlyTo(OVERVIEW_CAMERA.position, OVERVIEW_CAMERA.target);
   }, [triggerFlyTo]);
 
-  // Game 1 callback
+  // Game callbacks
   const handleSprintCheckpoint = useCallback(
     (nextIndex: number) => {
       setSprintIndex(nextIndex);
@@ -366,27 +561,23 @@ export default function Campus3DExperience({
         setFinalScore(score);
         setIsGameComplete(true);
       } else {
-        const nextCp = MABA_SPRINT_CHECKPOINTS[nextIndex];
-        showToast(`Lanjut ke ${nextCp.title}!`);
+        showToast(`Lanjut ke ${MABA_SPRINT_CHECKPOINTS[nextIndex].title}!`);
       }
     },
     [elapsedSec, showToast]
   );
 
   const handleHurdlePenalty = useCallback(() => {
-    showToast("Terkena pembatas jalan! Gunakan tombol Lompat untuk meloncati.");
+    showToast("Terkena pembatas! Tekan Lompat untuk meloncati.");
   }, [showToast]);
 
-  // Game 2 callback
   const handleEnergizeZone = useCallback(
     (zoneId: ZoneId) => {
       setEnergizedZones((prev) => {
         if (prev.includes(zoneId)) return prev;
         const updated = [...prev, zoneId];
         const node = ENERGY_NODES.find((n) => n.id === zoneId);
-        if (node) {
-          showToast(node.factReward);
-        }
+        if (node) showToast(node.factReward);
         if (updated.length >= ENERGY_NODES.length) {
           const score = Math.max(500, Math.round(1800 - elapsedSec * 10));
           setFinalScore(score);
@@ -398,7 +589,6 @@ export default function Campus3DExperience({
     [elapsedSec, showToast]
   );
 
-  // Game 3 callback
   const handleScooterRingPass = useCallback(
     (nextIndex: number) => {
       setScooterRingIndex(nextIndex);
@@ -407,7 +597,9 @@ export default function Campus3DExperience({
         setFinalScore(score);
         setIsGameComplete(true);
       } else {
-        showToast(`Ring ${nextIndex}/8 terlewati! Lanjut ke ${SCOOTER_RINGS[nextIndex].label}`);
+        showToast(
+          `Ring ${nextIndex}/8 terlewati! Lanjut ke ${SCOOTER_RINGS[nextIndex].label}`
+        );
       }
     },
     [elapsedSec, showToast]
@@ -423,7 +615,7 @@ export default function Campus3DExperience({
       setGeoCorrectCount((prev) => prev + 1);
       showToast(`Benar! Itu ${activeGeoRound.target.name}.`);
     } else {
-      showToast(`Kurang tepat — lokasi tersebut adalah ${activeGeoRound.target.name}.`);
+      showToast(`Lokasi tersebut adalah ${activeGeoRound.target.name}.`);
     }
   };
 
@@ -454,7 +646,9 @@ export default function Campus3DExperience({
       timeOfDay
     );
     if (!result.ok || !result.dataUrl) {
-      setPhotoError(result.reason ?? "Gagal memotret, coba atur posisi kamera lagi.");
+      setPhotoError(
+        result.reason ?? "Gagal memotret, coba atur posisi kamera lagi."
+      );
       return;
     }
 
@@ -465,7 +659,7 @@ export default function Campus3DExperience({
     };
     const nextPhotos = [...capturedPhotos, newPhoto];
     setCapturedPhotos(nextPhotos);
-    showToast(`Foto "${activePhotoMission.title}" tersimpan ke album!`);
+    showToast(`Foto "${activePhotoMission.title}" tersimpan!`);
 
     if (photoMissionIdx + 1 >= PHOTO_HUNT_MISSIONS.length) {
       setFinalScore(nextPhotos.length * 300);
@@ -475,7 +669,6 @@ export default function Campus3DExperience({
     }
   };
 
-  // Share score handler
   const currentGameMeta = useMemo(
     () => MINI_GAMES.find((m) => m.id === gameMode) ?? null,
     [gameMode]
@@ -499,7 +692,10 @@ export default function Campus3DExperience({
     const url = typeof window !== "undefined" ? window.location.href : "";
 
     try {
-      if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+      if (
+        typeof navigator !== "undefined" &&
+        typeof navigator.share === "function"
+      ) {
         await navigator.share({ title: `Skor ${title}`, text, url });
         setShareFeedback("Skor dibagikan.");
       } else if (navigator.clipboard?.writeText) {
@@ -512,10 +708,47 @@ export default function Campus3DExperience({
     window.setTimeout(() => setShareFeedback(null), 2800);
   };
 
-  // Touch D-Pad helper
-  const setTouchDir = (x: number, z: number) => {
-    touchDirRef.current = { x, z };
-    syncInputVector();
+  // Analog Joystick callback
+  const handleAnalogChange = useCallback(
+    (x: number, y: number) => {
+      analogDirRef.current = { x, y };
+      syncInputVector();
+    },
+    [syncInputVector]
+  );
+
+  // Free-Look 360° Touch & Mouse Drag Handler on Canvas Wrapper (playable modes)
+  const handleCanvasPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!isPlayableMode || showGamePicker || isGameComplete) return;
+    if (lookPointerRef.current !== null) return;
+    lookPointerRef.current = {
+      id: e.pointerId,
+      lastX: e.clientX,
+      lastY: e.clientY,
+    };
+  };
+
+  const handleCanvasPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const lp = lookPointerRef.current;
+    if (!lp || e.pointerId !== lp.id || !isPlayableMode) return;
+    const dx = e.clientX - lp.lastX;
+    const dy = e.clientY - lp.lastY;
+    lp.lastX = e.clientX;
+    lp.lastY = e.clientY;
+
+    const sens = e.pointerType === "touch" ? 0.0068 : 0.0052;
+    lookRef.current.yaw -= dx * sens;
+    if (cameraPov === "first-person") {
+      lookRef.current.pitch -= dy * sens * 0.8;
+    } else {
+      lookRef.current.pitch += dy * sens * 0.7;
+    }
+  };
+
+  const handleCanvasPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (lookPointerRef.current && e.pointerId === lookPointerRef.current.id) {
+      lookPointerRef.current = null;
+    }
   };
 
   const selectedZone = selectedZoneId ? getZoneById(selectedZoneId) : null;
@@ -528,52 +761,87 @@ export default function Campus3DExperience({
     : "relative overflow-hidden rounded-3xl border border-slate-200 bg-[#020617] shadow-2xl shadow-slate-900/20 dark:border-slate-800";
 
   return (
-    <div className={stageWrapperClass}>
+    <div ref={containerRef} className={stageWrapperClass}>
       {/* ===================================================================== */}
-      {/* TOP FLOATING HUD BAR                                                  */}
+      {/* TOP COMPACT RESPONSIVE HUD BAR                                        */}
       {/* ===================================================================== */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex flex-wrap items-center justify-between gap-2 p-3 sm:p-4">
-        {/* Left: Game Selector + Compass */}
-        <div className="pointer-events-auto flex flex-wrap items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => setShowGamePicker((prev) => !prev)}
-            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-[#F59E0B] px-3 py-1.5 text-xs font-extrabold text-[#0F172A] shadow-md transition hover:bg-amber-400 active:scale-95"
-          >
-            <Gamepad2 className="h-4 w-4" />
-            <span>
-              {gameMode === "explore"
-                ? "Pilih Mini-Game (5)"
-                : currentGameMeta?.title ?? "Ganti Mode"}
-            </span>
-          </button>
-
-          {gameMode !== "explore" && (
+      <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-1.5 p-2 sm:p-3">
+        {/* Left: Jelajah / Peta Orbit + Mini-Game */}
+        <div className="pointer-events-auto flex items-center gap-1 sm:gap-1.5">
+          <div className="flex items-center rounded-xl border border-white/15 bg-[#0F172A]/90 p-0.5 backdrop-blur-md">
+            <button
+              type="button"
+              onClick={() => startMode("free-roam")}
+              aria-label="Mode Jelajah Bebas"
+              className={`inline-flex h-8 items-center gap-1 rounded-lg px-2 text-[11px] font-extrabold transition sm:px-2.5 ${
+                gameMode === "free-roam"
+                  ? "bg-[#F59E0B] text-[#0F172A]"
+                  : "text-slate-300 hover:text-white"
+              }`}
+            >
+              <Footprints className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Jelajah</span>
+            </button>
             <button
               type="button"
               onClick={() => startMode("explore")}
-              className="inline-flex min-h-[38px] items-center gap-1 rounded-xl border border-white/20 bg-[#0F172A]/85 px-2.5 py-1.5 text-xs font-bold text-white backdrop-blur-md transition hover:border-[#F59E0B]"
+              aria-label="Mode Peta Orbit"
+              className={`inline-flex h-8 items-center gap-1 rounded-lg px-2 text-[11px] font-extrabold transition sm:px-2.5 ${
+                gameMode === "explore"
+                  ? "bg-[#F59E0B] text-[#0F172A]"
+                  : "text-slate-300 hover:text-white"
+              }`}
             >
-              <MapPin className="h-3.5 w-3.5 text-[#F59E0B]" />
-              <span className="hidden sm:inline">Mode Peta</span>
+              <MapPin className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Orbit</span>
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setShowGamePicker((prev) => !prev)}
+            className={`inline-flex h-9 items-center gap-1.5 rounded-xl px-2.5 text-[11px] font-extrabold shadow-md transition active:scale-95 sm:px-3 sm:text-xs ${
+              currentGameMeta
+                ? "bg-[#F59E0B] text-[#0F172A] hover:bg-amber-400"
+                : "border border-[#F59E0B]/60 bg-[#0F172A]/90 text-[#FDE68A] hover:bg-[#F59E0B] hover:text-[#0F172A]"
+            }`}
+          >
+            <Gamepad2 className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+            <span className="max-w-[90px] truncate sm:max-w-none">
+              {currentGameMeta ? currentGameMeta.title : "Game (5)"}
+            </span>
+          </button>
+        </div>
+
+        {/* Right: POV Switcher + Time Switcher + Fullscreen (Landscape) + Close */}
+        <div className="pointer-events-auto flex items-center gap-1 sm:gap-1.5">
+          {/* Tombol Ganti POV Kamera (Khusus mode jalan/bermain) */}
+          {isPlayableMode && (
+            <button
+              type="button"
+              onClick={cycleCameraPov}
+              title="Ganti sudut pandang kamera (Tombol V)"
+              className="inline-flex h-9 items-center gap-1 rounded-xl border border-sky-400/40 bg-[#0F172A]/90 px-2 text-[11px] font-extrabold text-sky-300 backdrop-blur-md transition hover:border-sky-300 hover:bg-sky-950/80 sm:px-2.5"
+            >
+              {cameraPov === "first-person" ? (
+                <Eye className="h-3.5 w-3.5" />
+              ) : (
+                <Video className="h-3.5 w-3.5" />
+              )}
+              <span className="hidden sm:inline">{getPovLabel(cameraPov)}</span>
+              <span className="sm:hidden">
+                {cameraPov === "first-person"
+                  ? "1P"
+                  : cameraPov === "drone"
+                    ? "Drone"
+                    : "3P"}
+              </span>
             </button>
           )}
 
-          {/* Indikator Kompas Utara */}
-          <span
-            title="Utara menghadap ke Jl. Terusan Ryacudu & Gerbang Utama"
-            className="hidden items-center gap-1 rounded-xl border border-white/15 bg-[#0F172A]/80 px-2.5 py-1.5 text-[11px] font-bold text-slate-200 backdrop-blur-md sm:inline-flex"
-          >
-            <Compass className="h-3.5 w-3.5 text-[#F59E0B]" />
-            Utara: Jl. Ryacudu
-          </span>
-        </div>
-
-        {/* Right: Time of Day Switcher + Fullscreen + Close 3D */}
-        <div className="pointer-events-auto flex items-center gap-1.5">
           {/* Siang / Senja / Malam */}
           {gameMode !== "energy-night" && (
-            <div className="flex items-center rounded-xl border border-white/15 bg-[#0F172A]/85 p-1 backdrop-blur-md">
+            <div className="flex items-center rounded-xl border border-white/15 bg-[#0F172A]/85 p-0.5 backdrop-blur-md">
               {(
                 [
                   { id: "day", label: "Siang", Icon: Sun },
@@ -586,24 +854,29 @@ export default function Campus3DExperience({
                   type="button"
                   onClick={() => setTimeOfDay(id)}
                   aria-label={`Ubah suasana ke ${label}`}
-                  className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-bold transition ${
+                  className={`inline-flex h-8 items-center gap-1 rounded-lg px-1.5 text-[11px] font-bold transition sm:px-2 ${
                     timeOfDay === id
                       ? "bg-[#F59E0B] text-[#0F172A]"
                       : "text-slate-300 hover:text-white"
                   }`}
                 >
                   <Icon className="h-3.5 w-3.5" />
-                  <span className="hidden md:inline">{label}</span>
+                  <span className="hidden lg:inline">{label}</span>
                 </button>
               ))}
             </div>
           )}
 
-          {/* Fullscreen Toggle */}
+          {/* Fullscreen + Auto-Landscape Mobile */}
           <button
             type="button"
-            onClick={() => setIsFullscreen((prev) => !prev)}
+            onClick={handleToggleFullscreen}
             aria-label={isFullscreen ? "Keluar layar penuh" : "Mode layar penuh"}
+            title={
+              isTouchDevice
+                ? "Layar penuh otomatis landscape"
+                : "Mode layar penuh"
+            }
             className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/15 bg-[#0F172A]/85 text-white backdrop-blur-md transition hover:border-[#F59E0B] hover:text-[#F59E0B]"
           >
             {isFullscreen ? (
@@ -613,25 +886,103 @@ export default function Campus3DExperience({
             )}
           </button>
 
-          {/* Tutup 3D (Unmount WebGL sepenuhnya) */}
+          {/* Tutup 3D */}
           <button
             type="button"
-            onClick={onClose}
+            onClick={handleCloseExperience}
             aria-label="Tutup Peta 3D"
-            className="inline-flex h-9 items-center gap-1 rounded-xl border border-rose-500/40 bg-rose-950/80 px-2.5 text-xs font-bold text-rose-200 backdrop-blur-md transition hover:bg-rose-800 hover:text-white"
+            className="flex h-9 w-9 items-center justify-center rounded-xl border border-rose-500/40 bg-rose-950/80 text-rose-200 backdrop-blur-md transition hover:bg-rose-800 hover:text-white sm:w-auto sm:gap-1 sm:px-2.5"
           >
             <X className="h-4 w-4" />
-            <span className="hidden sm:inline">Tutup</span>
+            <span className="hidden text-xs font-bold sm:inline">Tutup</span>
           </button>
         </div>
       </div>
 
+      {/* Saran Rotate Landscape (khusus iPhone / browser yang memblokir lock rotasi) */}
+      {isFullscreen && isTouchDevice && isPortrait && showRotateHint && (
+        <div className="pointer-events-auto absolute inset-x-0 top-12 z-30 flex justify-center px-3">
+          <div className="flex items-center gap-2 rounded-xl border border-amber-400/50 bg-[#0F172A]/95 px-3 py-1.5 text-[11px] font-bold text-[#FDE68A] shadow-lg">
+            <Smartphone className="h-3.5 w-3.5 shrink-0 rotate-90 text-[#F59E0B]" />
+            <span>Miringkan HP ke landscape agar layar bermain makin lega.</span>
+            <button
+              type="button"
+              onClick={() => setShowRotateHint(false)}
+              aria-label="Tutup saran rotasi"
+              className="ml-1 text-slate-400 hover:text-white"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* ===================================================================== */}
-      {/* ACTIVE MISSION TOP-CENTER PILL (For Playable Games)                   */}
+      {/* FREE ROAM HUD BAR (Compact untuk Portrait & Landscape)                */}
       {/* ===================================================================== */}
-      {isPlayableMode && !isGameComplete && (
-        <div className="pointer-events-none absolute inset-x-0 top-14 z-20 flex justify-center px-3 sm:top-16">
-          <div className="flex flex-wrap items-center justify-center gap-2 rounded-2xl border border-[#F59E0B]/40 bg-[#0F172A]/90 px-3.5 py-2 text-xs text-white shadow-lg backdrop-blur-md">
+      {gameMode === "free-roam" && (
+        <div className="pointer-events-none absolute inset-x-0 top-12 z-20 flex flex-col items-center gap-1.5 px-2 sm:top-14">
+          <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-1.5 rounded-2xl border border-white/15 bg-[#0F172A]/85 px-2.5 py-1 text-[11px] text-white shadow-lg backdrop-blur-md">
+            <span className="font-bold text-[#FDE68A]">
+              {visitedZones.length}/{CAMPUS_ZONES.length} Zona
+            </span>
+            <span className="text-slate-600">|</span>
+            <button
+              type="button"
+              onClick={() => setFreeRoamScooter((prev) => !prev)}
+              className={`inline-flex items-center gap-1 rounded-lg px-2 py-0.5 text-[11px] font-extrabold transition ${
+                freeRoamScooter
+                  ? "bg-emerald-500 text-[#0F172A]"
+                  : "bg-white/10 text-slate-200 hover:bg-white/20"
+              }`}
+            >
+              <Zap className="h-3 w-3" />
+              {freeRoamScooter ? "Skuter" : "Naik Skuter"}
+            </button>
+            <select
+              aria-label="Teleport cepat ke zona kampus"
+              value=""
+              onChange={(e) => {
+                if (e.target.value) {
+                  handleTeleportToZone(e.target.value as ZoneId);
+                }
+              }}
+              className="rounded-lg border border-white/15 bg-[#131C31] px-2 py-0.5 text-[11px] font-bold text-slate-200 focus:border-[#F59E0B] focus:outline-none"
+            >
+              <option value="" className="bg-[#0F172A] text-slate-200">
+                Teleport...
+              </option>
+              {CAMPUS_ZONES.map((z) => (
+                <option
+                  key={z.id}
+                  value={z.id}
+                  className="bg-[#0F172A] text-slate-100"
+                >
+                  {z.shortName}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {nearbyZoneId && selectedZoneId !== nearbyZoneId && (
+            <button
+              type="button"
+              onClick={() => setSelectedZoneId(nearbyZoneId)}
+              className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full border border-[#F59E0B]/70 bg-[#0F172A]/95 px-3 py-1 text-[11px] font-extrabold text-[#FDE68A] shadow-lg transition hover:bg-[#F59E0B] hover:text-[#0F172A]"
+            >
+              <Info className="h-3.5 w-3.5" />
+              Dekat {getZoneById(nearbyZoneId).shortName} — Lihat Info
+            </button>
+          )}
+        </div>
+      )}
+
+      {/* ===================================================================== */}
+      {/* ACTIVE MISSION TOP-CENTER PILL (For Timed Playable Games)             */}
+      {/* ===================================================================== */}
+      {isPlayableMode && gameMode !== "free-roam" && !isGameComplete && (
+        <div className="pointer-events-none absolute inset-x-0 top-12 z-20 flex justify-center px-3 sm:top-14">
+          <div className="flex flex-wrap items-center justify-center gap-2 rounded-2xl border border-[#F59E0B]/40 bg-[#0F172A]/90 px-3 py-1.5 text-[11px] text-white shadow-lg backdrop-blur-md sm:text-xs">
             <span className="inline-flex items-center gap-1 font-display font-extrabold text-[#F59E0B]">
               <Timer className="h-3.5 w-3.5" />
               {formatTimer(elapsedSec)}
@@ -653,7 +1004,7 @@ export default function Campus3DExperience({
                 <strong className="text-sky-300">
                   {energizedZones.length}/{ENERGY_NODES.length} Zona Nyala
                 </strong>{" "}
-                — Ikuti panah emas untuk menyalakan listrik kampus!
+                — Ikuti panah emas!
               </span>
             )}
 
@@ -669,7 +1020,7 @@ export default function Campus3DExperience({
             {isBoosted && (
               <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500 px-2 py-0.5 text-[10px] font-extrabold text-[#0F172A]">
                 <Zap className="h-3 w-3" />
-                SPEED BOOST!
+                BOOST!
               </span>
             )}
           </div>
@@ -678,30 +1029,44 @@ export default function Campus3DExperience({
 
       {/* Toast Notification */}
       {toastMsg && (
-        <div className="pointer-events-none absolute inset-x-0 top-28 z-30 flex justify-center px-4">
-          <div className="rounded-xl border border-emerald-400/40 bg-[#0F172A]/95 px-3.5 py-2 text-center text-xs font-bold text-emerald-200 shadow-lg backdrop-blur-md">
+        <div className="pointer-events-none absolute inset-x-0 top-24 z-30 flex justify-center px-4">
+          <div className="rounded-xl border border-emerald-400/40 bg-[#0F172A]/95 px-3 py-1.5 text-center text-[11px] font-bold text-emerald-200 shadow-lg backdrop-blur-md sm:text-xs">
             {toastMsg}
           </div>
         </div>
       )}
 
       {/* ===================================================================== */}
-      {/* THREE.JS / REACT THREE FIBER CANVAS                                   */}
+      {/* THREE.JS CANVAS + FREE-LOOK 360° POINTER TRACKING LAYER               */}
       {/* ===================================================================== */}
       <div
+        onPointerDown={handleCanvasPointerDown}
+        onPointerMove={handleCanvasPointerMove}
+        onPointerUp={handleCanvasPointerUp}
+        onPointerCancel={handleCanvasPointerUp}
         className={
           isFullscreen
-            ? "relative flex-1 w-full"
-            : "relative h-[500px] w-full sm:h-[580px]"
+            ? "relative flex-1 w-full touch-none select-none cursor-grab active:cursor-grabbing"
+            : "relative h-[440px] w-full touch-none select-none cursor-grab active:cursor-grabbing sm:h-[560px]"
         }
       >
+        {/* Minimal First-Person Center Dot */}
+        {isPlayableMode && cameraPov === "first-person" && !isGameComplete && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center"
+          >
+            <span className="h-1.5 w-1.5 rounded-full bg-white/75 ring-2 ring-[#0F172A]/50" />
+          </div>
+        )}
+
         <Canvas
           shadows
           dpr={[1, 1.5]}
           camera={{
             position: OVERVIEW_CAMERA.position,
-            fov: 42,
-            near: 0.5,
+            fov: 45,
+            near: 0.2,
             far: 200,
           }}
           gl={{ antialias: true, powerPreference: "high-performance" }}
@@ -710,9 +1075,14 @@ export default function Campus3DExperience({
             ref={sceneRef}
             timeOfDay={timeOfDay}
             gameMode={gameMode}
+            cameraPov={cameraPov}
             selectedZoneId={selectedZoneId}
             flyTarget={flyTarget}
             inputRef={inputRef}
+            lookRef={lookRef}
+            freeRoamScooter={freeRoamScooter}
+            teleportTarget={teleportTarget}
+            onNearbyZoneChange={handleNearbyZoneChange}
             sprintIndex={sprintIndex}
             onSprintCheckpoint={handleSprintCheckpoint}
             onBoostChanged={setIsBoosted}
@@ -728,217 +1098,192 @@ export default function Campus3DExperience({
       </div>
 
       {/* ===================================================================== */}
-      {/* MODE 1: EXPLORE — INFO CARD + QUICK JUMP BAR                          */}
+      {/* ZONE INFO CARD (Mode Orbit & Mode Jelajah Bebas)                      */}
       {/* ===================================================================== */}
-      {gameMode === "explore" && (
-        <>
-          {/* Zone Detail Overlay Card */}
-          {selectedZone && (
-            <div className="absolute bottom-16 left-3 right-3 z-20 max-h-[60%] overflow-y-auto rounded-2xl border border-white/15 bg-[#0F172A]/95 text-white shadow-2xl backdrop-blur-md sm:left-auto sm:right-4 sm:w-[370px]">
-              {selectedZone.photoSrc && (
-                <div className="relative h-32 w-full overflow-hidden bg-slate-900">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={selectedZone.photoSrc}
-                    alt={selectedZone.photoAlt ?? selectedZone.name}
-                    className="h-full w-full object-cover"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#0F172A] via-transparent to-transparent" />
-                </div>
-              )}
-
-              <div className="p-4">
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-[#F59E0B]">
-                      {selectedZone.category}
-                    </p>
-                    <h3 className="font-display text-base font-extrabold text-white">
-                      {selectedZone.name}
-                    </h3>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedZoneId(null)}
-                    aria-label="Tutup info gedung"
-                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-white/10 text-slate-300 hover:bg-white/20 hover:text-white"
-                  >
-                    <X className="h-4 w-4" />
-                  </button>
-                </div>
-
-                <p className="mt-2 text-xs leading-relaxed text-slate-300">
-                  {selectedZone.description}
-                </p>
-
-                {/* Gedung di Zona Ini */}
-                <div className="mt-2.5 flex flex-wrap gap-1">
-                  {selectedZone.buildings.map((b) => (
-                    <span
-                      key={b}
-                      className="rounded-md border border-white/10 bg-white/5 px-2 py-0.5 text-[10px] font-semibold text-slate-200"
-                    >
-                      {b}
-                    </span>
-                  ))}
-                </div>
-
-                <p className="mt-2.5 rounded-xl bg-amber-500/10 p-2.5 text-[11px] leading-relaxed text-[#FDE68A]">
-                  {selectedZone.funFact}
-                </p>
-
-                {/* Bottom Controls: Prev / Next + peta.itera.ac.id */}
-                <div className="mt-3 flex items-center justify-between gap-2 border-t border-white/10 pt-2.5">
-                  <a
-                    href="https://peta.itera.ac.id"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 text-[11px] font-bold text-[#F59E0B] hover:underline"
-                  >
-                    peta.itera.ac.id
-                    <ExternalLink className="h-3 w-3" />
-                  </a>
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const prevIdx =
-                          (selectedZoneIdx - 1 + CAMPUS_ZONES.length) %
-                          CAMPUS_ZONES.length;
-                        handleSelectZone(CAMPUS_ZONES[prevIdx].id);
-                      }}
-                      className="inline-flex h-8 items-center gap-1 rounded-lg border border-white/15 bg-white/5 px-2.5 text-[11px] font-bold text-white hover:bg-white/15"
-                    >
-                      <ArrowLeft className="h-3 w-3" />
-                      Prev
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const nextIdx =
-                          (selectedZoneIdx + 1) % CAMPUS_ZONES.length;
-                        handleSelectZone(CAMPUS_ZONES[nextIdx].id);
-                      }}
-                      className="inline-flex h-8 items-center gap-1 rounded-lg bg-[#F59E0B] px-2.5 text-[11px] font-extrabold text-[#0F172A] hover:bg-amber-400"
-                    >
-                      Next
-                      <ArrowRight className="h-3 w-3" />
-                    </button>
-                  </div>
-                </div>
-              </div>
+      {(gameMode === "explore" || gameMode === "free-roam") && selectedZone && (
+        <div
+          className={`absolute right-3 z-20 max-h-[62%] w-[calc(100%-1.5rem)] max-w-[340px] overflow-y-auto rounded-2xl border border-white/15 bg-[#0F172A]/95 text-white shadow-2xl backdrop-blur-md sm:right-4 sm:w-[360px] ${
+            gameMode === "free-roam" ? "bottom-24 sm:bottom-20" : "bottom-16"
+          }`}
+        >
+          {selectedZone.photoSrc && (
+            <div className="relative h-28 w-full overflow-hidden bg-slate-900 sm:h-32">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={selectedZone.photoSrc}
+                alt={selectedZone.photoAlt ?? selectedZone.name}
+                className="h-full w-full object-cover"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#0F172A] via-transparent to-transparent" />
             </div>
           )}
 
-          {/* Quick Jump Pill Strip (Bottom) */}
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-[#020617]/95 via-[#020617]/70 to-transparent px-3 pb-3 pt-6">
-            <div className="no-scrollbar pointer-events-auto flex items-center gap-1.5 overflow-x-auto">
+          <div className="p-3.5 sm:p-4">
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-wider text-[#F59E0B]">
+                  {selectedZone.category}
+                </p>
+                <h3 className="font-display text-sm font-extrabold text-white sm:text-base">
+                  {selectedZone.name}
+                </h3>
+              </div>
               <button
                 type="button"
-                onClick={handleOverview}
-                className={`min-h-[36px] shrink-0 rounded-full border px-3 py-1 text-xs font-bold transition ${
-                  selectedZoneId === null
-                    ? "border-[#F59E0B] bg-[#F59E0B] text-[#0F172A]"
-                    : "border-white/20 bg-[#0F172A]/85 text-slate-200 hover:border-[#F59E0B]"
-                }`}
+                onClick={() => setSelectedZoneId(null)}
+                aria-label="Tutup info gedung"
+                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-white/10 text-slate-300 hover:bg-white/20 hover:text-white"
               >
-                Overview
+                <X className="h-4 w-4" />
               </button>
-              {CAMPUS_ZONES.map((zone) => {
-                const isActive = selectedZoneId === zone.id;
-                return (
+            </div>
+
+            <p className="mt-1.5 text-xs leading-relaxed text-slate-300">
+              {selectedZone.description}
+            </p>
+
+            <div className="mt-2 flex flex-wrap gap-1">
+              {selectedZone.buildings.map((b) => (
+                <span
+                  key={b}
+                  className="rounded-md border border-white/10 bg-white/5 px-2 py-0.5 text-[10px] font-semibold text-slate-200"
+                >
+                  {b}
+                </span>
+              ))}
+            </div>
+
+            <p className="mt-2 rounded-xl bg-amber-500/10 p-2 text-[11px] leading-relaxed text-[#FDE68A]">
+              {selectedZone.funFact}
+            </p>
+
+            <div className="mt-3 flex items-center justify-end gap-1.5 border-t border-white/10 pt-2.5">
+              {gameMode === "free-roam" ? (
+                <button
+                  type="button"
+                  onClick={() => handleTeleportToZone(selectedZone.id)}
+                  className="inline-flex h-8 items-center gap-1 rounded-lg bg-[#F59E0B] px-3 text-[11px] font-extrabold text-[#0F172A] hover:bg-amber-400"
+                >
+                  Teleport ke Sini
+                </button>
+              ) : (
+                <>
                   <button
-                    key={zone.id}
                     type="button"
-                    onClick={() => handleSelectZone(zone.id)}
-                    className={`min-h-[36px] shrink-0 rounded-full border px-3 py-1 text-xs font-bold transition ${
-                      isActive
-                        ? "border-[#F59E0B] bg-[#F59E0B] text-[#0F172A]"
-                        : "border-white/20 bg-[#0F172A]/85 text-slate-200 hover:border-[#F59E0B]"
-                    }`}
+                    onClick={() => {
+                      const prevIdx =
+                        (selectedZoneIdx - 1 + CAMPUS_ZONES.length) %
+                        CAMPUS_ZONES.length;
+                      handleSelectZone(CAMPUS_ZONES[prevIdx].id);
+                    }}
+                    className="inline-flex h-8 items-center gap-1 rounded-lg border border-white/15 bg-white/5 px-2.5 text-[11px] font-bold text-white hover:bg-white/15"
                   >
-                    {zone.shortName}
+                    <ArrowLeft className="h-3 w-3" />
+                    Prev
                   </button>
-                );
-              })}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const nextIdx =
+                        (selectedZoneIdx + 1) % CAMPUS_ZONES.length;
+                      handleSelectZone(CAMPUS_ZONES[nextIdx].id);
+                    }}
+                    className="inline-flex h-8 items-center gap-1 rounded-lg bg-[#F59E0B] px-2.5 text-[11px] font-extrabold text-[#0F172A] hover:bg-amber-400"
+                  >
+                    Next
+                    <ArrowRight className="h-3 w-3" />
+                  </button>
+                </>
+              )}
             </div>
           </div>
-        </>
+        </div>
+      )}
+
+      {/* MODE ORBIT — QUICK JUMP BAR */}
+      {gameMode === "explore" && (
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-[#020617]/95 via-[#020617]/70 to-transparent px-3 pb-3 pt-6">
+          <div className="no-scrollbar pointer-events-auto flex items-center gap-1.5 overflow-x-auto">
+            <button
+              type="button"
+              onClick={handleOverview}
+              className={`min-h-[34px] shrink-0 rounded-full border px-3 py-1 text-xs font-bold transition ${
+                selectedZoneId === null
+                  ? "border-[#F59E0B] bg-[#F59E0B] text-[#0F172A]"
+                  : "border-white/20 bg-[#0F172A]/85 text-slate-200 hover:border-[#F59E0B]"
+              }`}
+            >
+              Overview
+            </button>
+            {CAMPUS_ZONES.map((zone) => {
+              const isActive = selectedZoneId === zone.id;
+              return (
+                <button
+                  key={zone.id}
+                  type="button"
+                  onClick={() => handleSelectZone(zone.id)}
+                  className={`min-h-[34px] shrink-0 rounded-full border px-3 py-1 text-xs font-bold transition ${
+                    isActive
+                      ? "border-[#F59E0B] bg-[#F59E0B] text-[#0F172A]"
+                      : "border-white/20 bg-[#0F172A]/85 text-slate-200 hover:border-[#F59E0B]"
+                  }`}
+                >
+                  {zone.shortName}
+                </button>
+              );
+            })}
+          </div>
+        </div>
       )}
 
       {/* ===================================================================== */}
-      {/* PLAYABLE GAMES CONTROLS (D-Pad Mobile + Jump + Desktop Hint)          */}
+      {/* PLAYABLE CONTROLS: ANALOG 360° (MOBILE ONLY) vs KEYBOARD (DESKTOP)    */}
       {/* ===================================================================== */}
       {isPlayableMode && !isGameComplete && (
         <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex items-end justify-between p-3 sm:p-5">
-          {/* Left: Thumb-Friendly D-Pad */}
-          <div className="pointer-events-auto grid grid-cols-3 gap-1.5 rounded-2xl border border-white/15 bg-[#0F172A]/75 p-2 backdrop-blur-md select-none touch-none">
+          {/* Mobile: Virtual Analog Joystick 360° */}
+          {isTouchDevice ? (
+            <div className="pointer-events-auto">
+              <VirtualJoystick
+                onChange={handleAnalogChange}
+                size={isFullscreen ? 114 : 104}
+              />
+            </div>
+          ) : (
             <div />
+          )}
+
+          {/* Desktop Keyboard Hint (atau Mobile Look Hint) */}
+          {isTouchDevice ? (
+            <div className="mb-1 hidden rounded-xl border border-white/10 bg-[#0F172A]/65 px-2.5 py-1 text-[10px] font-semibold text-slate-300 backdrop-blur-xs sm:block">
+              Geser sisi kanan layar untuk putar kamera 360°
+            </div>
+          ) : (
+            <div className="rounded-xl border border-white/15 bg-[#0F172A]/80 px-3.5 py-1.5 text-[11px] font-semibold text-slate-300 backdrop-blur-md">
+              <strong className="text-white">WASD</strong> Gerak •{" "}
+              <strong className="text-white">Drag Mouse / Q-E</strong> Putar
+              Kamera • <strong className="text-[#F59E0B]">Space</strong> Lompat
+              • <strong className="text-sky-300">V</strong> Ganti POV (
+              {getPovLabel(cameraPov)})
+            </div>
+          )}
+
+          {/* Mobile: Tombol Lompat Kanan Bawah */}
+          {isTouchDevice ? (
             <button
               type="button"
-              aria-label="Maju (Utara)"
-              onPointerDown={() => setTouchDir(0, -1)}
-              onPointerUp={() => setTouchDir(0, 0)}
-              onPointerLeave={() => setTouchDir(0, 0)}
-              onPointerCancel={() => setTouchDir(0, 0)}
-              className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/15 text-white active:bg-[#F59E0B] active:text-[#0F172A]"
+              onPointerDown={(e) => {
+                e.stopPropagation();
+                inputRef.current.jumpQueued = true;
+              }}
+              className="pointer-events-auto flex h-16 w-16 flex-col items-center justify-center rounded-full border-2 border-[#FDE68A] bg-[#F59E0B] font-display text-[11px] font-extrabold text-[#0F172A] shadow-xl active:scale-90 select-none touch-none"
             >
               <ArrowUp className="h-5 w-5" />
+              <span>LOMPAT</span>
             </button>
+          ) : (
             <div />
-            <button
-              type="button"
-              aria-label="Kiri (Barat)"
-              onPointerDown={() => setTouchDir(-1, 0)}
-              onPointerUp={() => setTouchDir(0, 0)}
-              onPointerLeave={() => setTouchDir(0, 0)}
-              onPointerCancel={() => setTouchDir(0, 0)}
-              className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/15 text-white active:bg-[#F59E0B] active:text-[#0F172A]"
-            >
-              <ArrowLeft className="h-5 w-5" />
-            </button>
-            <button
-              type="button"
-              aria-label="Mundur (Selatan)"
-              onPointerDown={() => setTouchDir(0, 1)}
-              onPointerUp={() => setTouchDir(0, 0)}
-              onPointerLeave={() => setTouchDir(0, 0)}
-              onPointerCancel={() => setTouchDir(0, 0)}
-              className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/15 text-white active:bg-[#F59E0B] active:text-[#0F172A]"
-            >
-              <ArrowDown className="h-5 w-5" />
-            </button>
-            <button
-              type="button"
-              aria-label="Kanan (Timur)"
-              onPointerDown={() => setTouchDir(1, 0)}
-              onPointerUp={() => setTouchDir(0, 0)}
-              onPointerLeave={() => setTouchDir(0, 0)}
-              onPointerCancel={() => setTouchDir(0, 0)}
-              className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/15 text-white active:bg-[#F59E0B] active:text-[#0F172A]"
-            >
-              <ArrowRight className="h-5 w-5" />
-            </button>
-          </div>
-
-          {/* Center Desktop Keyboard Hint */}
-          <div className="hidden rounded-xl border border-white/15 bg-[#0F172A]/75 px-3 py-1.5 text-[11px] font-semibold text-slate-300 backdrop-blur-md md:block">
-            Keyboard: <strong className="text-white">WASD / Panah</strong> untuk
-            gerak • <strong className="text-[#F59E0B]">Space</strong> untuk
-            lompat
-          </div>
-
-          {/* Right: Jump Button */}
-          <button
-            type="button"
-            onPointerDown={() => {
-              inputRef.current.jumpQueued = true;
-            }}
-            className="pointer-events-auto flex h-16 w-16 flex-col items-center justify-center rounded-full border-2 border-[#FDE68A] bg-[#F59E0B] font-display text-xs font-extrabold text-[#0F172A] shadow-xl active:scale-90 select-none touch-none sm:h-[70px] sm:w-[70px]"
-          >
-            <ArrowUp className="h-5 w-5" />
-            <span>LOMPAT</span>
-          </button>
+          )}
         </div>
       )}
 
@@ -946,14 +1291,14 @@ export default function Campus3DExperience({
       {/* GAME 4: GEOGUESSR MINI ITERA HUD                                      */}
       {/* ===================================================================== */}
       {gameMode === "geoguessr" && activeGeoRound && !isGameComplete && (
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 p-3 sm:p-4">
-          <div className="pointer-events-auto mx-auto max-w-xl rounded-2xl border border-white/15 bg-[#0F172A]/92 p-4 text-white shadow-2xl backdrop-blur-md">
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 p-2.5 sm:p-4">
+          <div className="pointer-events-auto mx-auto max-w-xl rounded-2xl border border-white/15 bg-[#0F172A]/92 p-3.5 text-white shadow-2xl backdrop-blur-md sm:p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#F59E0B]">
                   GeoGuessr Mini • Ronde {geoRoundIdx + 1} / {geoRounds.length}
                 </p>
-                <p className="text-xs text-slate-300">
+                <p className="text-[11px] text-slate-300 sm:text-xs">
                   Putar kamera untuk mengamati bangunan, lalu tebak lokasinya:
                 </p>
               </div>
@@ -963,17 +1308,17 @@ export default function Campus3DExperience({
                 className="inline-flex items-center gap-1 rounded-lg border border-white/15 bg-white/5 px-2.5 py-1 text-[11px] font-bold text-[#FDE68A] hover:bg-white/15"
               >
                 <HelpCircle className="h-3.5 w-3.5" />
-                {geoShowHint ? "Sembunyikan Petunjuk" : "Petunjuk"}
+                {geoShowHint ? "Tutup Petunjuk" : "Petunjuk"}
               </button>
             </div>
 
             {geoShowHint && (
-              <p className="mt-2 rounded-xl bg-amber-500/15 px-3 py-2 text-xs text-[#FDE68A]">
+              <p className="mt-2 rounded-xl bg-amber-500/15 px-3 py-1.5 text-xs text-[#FDE68A]">
                 {activeGeoRound.target.geoHint}
               </p>
             )}
 
-            <div className="mt-3 grid grid-cols-2 gap-2">
+            <div className="mt-2.5 grid grid-cols-2 gap-1.5 sm:gap-2">
               {activeGeoRound.options.map((opt) => {
                 const isPicked = geoSelectedId === opt.id;
                 const isRight = opt.id === activeGeoRound.target.id;
@@ -995,7 +1340,7 @@ export default function Campus3DExperience({
                     type="button"
                     disabled={geoSelectedId !== null}
                     onClick={() => handleGeoAnswer(opt.id)}
-                    className={`min-h-[42px] rounded-xl border px-3 py-2 text-left text-xs font-bold transition ${btnStyle}`}
+                    className={`min-h-[38px] rounded-xl border px-2.5 py-1.5 text-left text-[11px] font-bold transition sm:min-h-[42px] sm:px-3 sm:text-xs ${btnStyle}`}
                   >
                     {opt.name}
                   </button>
@@ -1004,9 +1349,9 @@ export default function Campus3DExperience({
             </div>
 
             {geoSelectedId !== null && (
-              <div className="mt-3 flex items-center justify-between border-t border-white/10 pt-2.5">
+              <div className="mt-2.5 flex items-center justify-between border-t border-white/10 pt-2">
                 <p className="text-xs font-semibold text-slate-300">
-                  Skor sementara:{" "}
+                  Skor:{" "}
                   <strong className="text-[#F59E0B]">
                     {geoCorrectCount}/{geoRoundIdx + 1} benar
                   </strong>
@@ -1014,11 +1359,11 @@ export default function Campus3DExperience({
                 <button
                   type="button"
                   onClick={handleGeoNext}
-                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-[#F59E0B] px-4 py-1.5 text-xs font-extrabold text-[#0F172A] hover:bg-amber-400"
+                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl bg-[#F59E0B] px-3.5 py-1.5 text-xs font-extrabold text-[#0F172A] hover:bg-amber-400"
                 >
                   {geoRoundIdx + 1 >= geoRounds.length
                     ? "Lihat Skor Akhir"
-                    : "Ronde Berikutnya"}
+                    : "Lanjut"}
                   <ArrowRight className="h-3.5 w-3.5" />
                 </button>
               </div>
@@ -1031,16 +1376,16 @@ export default function Campus3DExperience({
       {/* GAME 5: ITERA 3D PHOTO HUNT HUD                                       */}
       {/* ===================================================================== */}
       {gameMode === "photo-hunt" && activePhotoMission && !isGameComplete && (
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 p-3 sm:p-4">
-          <div className="pointer-events-auto mx-auto max-w-2xl rounded-2xl border border-white/15 bg-[#0F172A]/92 p-4 text-white shadow-2xl backdrop-blur-md">
-            <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 p-2.5 sm:p-4">
+          <div className="pointer-events-auto mx-auto max-w-2xl rounded-2xl border border-white/15 bg-[#0F172A]/92 p-3.5 text-white shadow-2xl backdrop-blur-md sm:p-4">
+            <div className="flex flex-col justify-between gap-2.5 sm:flex-row sm:items-center">
               <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex flex-wrap items-center gap-1.5">
                   <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#F59E0B]">
                     Misi Foto {photoMissionIdx + 1}/{PHOTO_HUNT_MISSIONS.length}
                   </span>
                   <span className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-bold text-[#FDE68A]">
-                    Waktu Wajib: {activePhotoMission.requiredTimeLabel}
+                    Waktu: {activePhotoMission.requiredTimeLabel}
                   </span>
                   {capturedPhotos.length > 0 && (
                     <button
@@ -1052,10 +1397,10 @@ export default function Campus3DExperience({
                     </button>
                   )}
                 </div>
-                <h3 className="mt-1 font-display text-sm font-extrabold sm:text-base">
+                <h3 className="mt-0.5 font-display text-sm font-extrabold">
                   {activePhotoMission.title}
                 </h3>
-                <p className="mt-0.5 text-xs text-slate-300">
+                <p className="text-[11px] text-slate-300 sm:text-xs">
                   {activePhotoMission.instruction}
                 </p>
               </div>
@@ -1063,7 +1408,7 @@ export default function Campus3DExperience({
               <button
                 type="button"
                 onClick={handleCapturePhoto}
-                className="inline-flex min-h-[46px] shrink-0 items-center justify-center gap-2 rounded-xl bg-[#F59E0B] px-5 py-2.5 text-xs font-extrabold text-[#0F172A] shadow-md transition hover:bg-amber-400 active:scale-95 sm:text-sm"
+                className="inline-flex min-h-[42px] shrink-0 items-center justify-center gap-2 rounded-xl bg-[#F59E0B] px-4 py-2 text-xs font-extrabold text-[#0F172A] shadow-md transition hover:bg-amber-400 active:scale-95 sm:text-sm"
               >
                 <Camera className="h-4 w-4" />
                 Jepret Foto
@@ -1076,8 +1421,7 @@ export default function Campus3DExperience({
               </p>
             )}
 
-            {/* Quick Fly Helper for Photo Hunt */}
-            <div className="no-scrollbar mt-2.5 flex items-center gap-1.5 overflow-x-auto border-t border-white/10 pt-2">
+            <div className="no-scrollbar mt-2 flex items-center gap-1.5 overflow-x-auto border-t border-white/10 pt-2">
               <span className="shrink-0 text-[10px] font-bold text-slate-400">
                 Arahkan ke:
               </span>
@@ -1093,9 +1437,8 @@ export default function Campus3DExperience({
               ))}
             </div>
 
-            {/* Mini Album Preview */}
             {showPhotoAlbum && capturedPhotos.length > 0 && (
-              <div className="mt-3 grid grid-cols-2 gap-2 border-t border-white/10 pt-3 sm:grid-cols-3">
+              <div className="mt-2.5 grid grid-cols-2 gap-2 border-t border-white/10 pt-2.5 sm:grid-cols-3">
                 {capturedPhotos.map((p) => (
                   <div
                     key={p.missionId}
@@ -1105,7 +1448,7 @@ export default function Campus3DExperience({
                     <img
                       src={p.dataUrl}
                       alt={p.title}
-                      className="h-20 w-full object-cover"
+                      className="h-16 w-full object-cover"
                     />
                     <div className="flex items-center justify-between gap-1 p-1.5">
                       <span className="truncate text-[10px] font-bold text-slate-200">
@@ -1129,19 +1472,19 @@ export default function Campus3DExperience({
       )}
 
       {/* ===================================================================== */}
-      {/* MODAL PILIH 5 MINI-GAME                                               */}
+      {/* MODAL PILIH 5 MINI-GAME + MODE EKSPLORASI                             */}
       {/* ===================================================================== */}
       {showGamePicker && (
-        <div className="absolute inset-0 z-30 flex items-center justify-center bg-[#020617]/80 p-4 backdrop-blur-sm">
-          <div className="max-h-full w-full max-w-2xl overflow-y-auto rounded-3xl border border-white/15 bg-[#0F172A] p-5 text-white shadow-2xl sm:p-6">
+        <div className="absolute inset-0 z-30 flex items-center justify-center bg-[#020617]/80 p-3 backdrop-blur-sm sm:p-4">
+          <div className="max-h-full w-full max-w-2xl overflow-y-auto rounded-3xl border border-white/15 bg-[#0F172A] p-4 text-white shadow-2xl sm:p-6">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <h3 className="font-display text-lg font-extrabold sm:text-xl">
-                  Pilih Mini-Game Kampus 3D ITERA
+                <h3 className="font-display text-base font-extrabold sm:text-xl">
+                  Pilih Mini-Game &amp; Mode 3D ITERA
                 </h3>
                 <p className="mt-0.5 text-xs text-slate-400">
-                  Semua permainan memakai peta denah asli ITERA. Pilih yang mau
-                  kamu mainkan:
+                  Pilih salah satu dari 5 mini-game seru atau kembali jelajah
+                  bebas:
                 </p>
               </div>
               <button
@@ -1154,7 +1497,7 @@ export default function Campus3DExperience({
               </button>
             </div>
 
-            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+            <div className="mt-3.5 grid gap-2.5 sm:grid-cols-2">
               {MINI_GAMES.map((game) => {
                 const isCurrent = gameMode === game.id;
                 return (
@@ -1162,7 +1505,7 @@ export default function Campus3DExperience({
                     key={game.id}
                     type="button"
                     onClick={() => startMode(game.id)}
-                    className={`group flex flex-col justify-between rounded-2xl border p-4 text-left transition active:scale-[0.99] ${
+                    className={`group flex flex-col justify-between rounded-2xl border p-3.5 text-left transition active:scale-[0.99] sm:p-4 ${
                       isCurrent
                         ? "border-[#F59E0B] bg-amber-500/10"
                         : "border-white/10 bg-[#131C31] hover:border-[#F59E0B]/70 hover:bg-[#18233C]"
@@ -1179,45 +1522,38 @@ export default function Campus3DExperience({
                           {game.durationHint}
                         </span>
                       </div>
-                      <h4 className="mt-2.5 font-display text-sm font-extrabold text-white sm:text-base">
+                      <h4 className="mt-2 font-display text-sm font-extrabold text-white">
                         {game.title}
                       </h4>
                       <p className="mt-1 text-xs leading-relaxed text-slate-300">
                         {game.tagline}
                       </p>
                     </div>
-                    <p className="mt-3 border-t border-white/10 pt-2 text-[10px] font-semibold text-[#FDE68A]">
-                      {game.controlHint}
-                    </p>
                   </button>
                 );
               })}
 
-              {/* Return to Free Explore Map */}
               <button
                 type="button"
-                onClick={() => startMode("explore")}
-                className={`flex flex-col justify-between rounded-2xl border p-4 text-left transition ${
-                  gameMode === "explore"
+                onClick={() => startMode("free-roam")}
+                className={`flex flex-col justify-between rounded-2xl border p-3.5 text-left transition sm:p-4 ${
+                  gameMode === "free-roam"
                     ? "border-[#F59E0B] bg-amber-500/10"
-                    : "border-white/10 bg-white/5 hover:border-white/30"
+                    : "border-white/10 bg-white/5 hover:border-[#F59E0B]/60"
                 }`}
               >
                 <div>
-                  <span className="rounded-full border border-white/20 bg-white/10 px-2.5 py-0.5 text-[10px] font-bold text-slate-200">
-                    Eksplorasi Bebas
+                  <span className="rounded-full border border-emerald-400/40 bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-bold text-emerald-300">
+                    Jalan &amp; Lompat Bebas
                   </span>
-                  <h4 className="mt-2.5 font-display text-sm font-extrabold text-white sm:text-base">
-                    Mode Peta Isometrik
+                  <h4 className="mt-2 font-display text-sm font-extrabold text-white">
+                    Jelajah Bebas (Tanpa Timer)
                   </h4>
                   <p className="mt-1 text-xs leading-relaxed text-slate-300">
-                    Putar bebas, zoom, tap gedung 3D, Quick Jump smooth fly-to,
-                    dan baca info lengkap 10 zona kampus ITERA.
+                    Jalan santai, lompat, ganti 3 sudut kamera, atau naik skuter
+                    keliling seluruh gedung ITERA.
                   </p>
                 </div>
-                <p className="mt-3 border-t border-white/10 pt-2 text-[10px] font-semibold text-slate-300">
-                  1 Tangan — Orbit, Zoom &amp; Tap
-                </p>
               </button>
             </div>
           </div>
@@ -1225,27 +1561,27 @@ export default function Campus3DExperience({
       )}
 
       {/* ===================================================================== */}
-      {/* KARTU SKOR AKHIR / VICTORY OVERLAY (Bisa Di-Share + Unduh PNG)        */}
+      {/* KARTU SKOR AKHIR / VICTORY OVERLAY                                    */}
       {/* ===================================================================== */}
       {isGameComplete && currentGameMeta && (
         <div className="absolute inset-0 z-30 flex items-center justify-center bg-[#020617]/80 p-4 backdrop-blur-sm">
-          <div className="max-h-full w-full max-w-md overflow-y-auto rounded-3xl border border-[#D4AF37]/50 bg-[#0F172A] p-6 text-center text-white shadow-2xl">
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#F59E0B]/20 text-[#F59E0B] ring-1 ring-[#F59E0B]/50">
-              <Trophy className="h-7 w-7" />
+          <div className="max-h-full w-full max-w-md overflow-y-auto rounded-3xl border border-[#D4AF37]/50 bg-[#0F172A] p-5 text-center text-white shadow-2xl sm:p-6">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#F59E0B]/20 text-[#F59E0B] ring-1 ring-[#F59E0B]/50 sm:h-14 sm:w-14">
+              <Trophy className="h-6 w-6 sm:h-7 sm:w-7" />
             </div>
-            <p className="mt-3 text-xs font-extrabold uppercase tracking-wider text-[#FDE68A]">
+            <p className="mt-2.5 text-xs font-extrabold uppercase tracking-wider text-[#FDE68A]">
               Misi Selesai • {currentGameMeta.title}
             </p>
-            <h3 className="mt-1 font-display text-2xl font-extrabold text-white">
+            <h3 className="mt-1 font-display text-xl font-extrabold text-white sm:text-2xl">
               {playerRank}
             </h3>
 
-            <div className="mt-4 grid grid-cols-2 gap-2.5">
+            <div className="mt-3.5 grid grid-cols-2 gap-2.5">
               <div className="rounded-2xl border border-white/10 bg-[#131C31] p-3">
                 <p className="text-[10px] font-bold uppercase text-slate-400">
                   Total Skor
                 </p>
-                <p className="mt-0.5 font-display text-xl font-extrabold text-[#F59E0B]">
+                <p className="mt-0.5 font-display text-lg font-extrabold text-[#F59E0B] sm:text-xl">
                   {finalScore.toLocaleString("id-ID")}
                 </p>
               </div>
@@ -1257,7 +1593,7 @@ export default function Campus3DExperience({
                       ? "Album Foto"
                       : "Waktu Tempuh"}
                 </p>
-                <p className="mt-0.5 font-display text-xl font-extrabold text-emerald-400">
+                <p className="mt-0.5 font-display text-lg font-extrabold text-emerald-400 sm:text-xl">
                   {gameMode === "geoguessr"
                     ? `${geoCorrectCount} / ${geoRounds.length}`
                     : gameMode === "photo-hunt"
@@ -1267,9 +1603,8 @@ export default function Campus3DExperience({
               </div>
             </div>
 
-            {/* Album Download untuk Photo Hunt */}
             {gameMode === "photo-hunt" && capturedPhotos.length > 0 && (
-              <div className="mt-4 space-y-2 text-left">
+              <div className="mt-3.5 space-y-2 text-left">
                 <p className="text-xs font-bold text-slate-300">
                   Unduh Hasil Jepretan 3D-mu (PNG):
                 </p>
@@ -1297,11 +1632,11 @@ export default function Campus3DExperience({
               </div>
             )}
 
-            <div className="mt-5 flex flex-col gap-2">
+            <div className="mt-4 flex flex-col gap-2">
               <button
                 type="button"
                 onClick={handleShareScore}
-                className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[#F59E0B] px-4 py-2.5 text-sm font-extrabold text-[#0F172A] transition hover:bg-amber-400"
+                className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl bg-[#F59E0B] px-4 py-2 text-sm font-extrabold text-[#0F172A] transition hover:bg-amber-400"
               >
                 <Share2 className="h-4 w-4" />
                 Bagikan Skor
@@ -1310,7 +1645,7 @@ export default function Campus3DExperience({
                 <button
                   type="button"
                   onClick={() => startMode(gameMode)}
-                  className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs font-bold text-white hover:bg-white/15"
+                  className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs font-bold text-white hover:bg-white/15"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
                   Main Lagi
@@ -1321,7 +1656,7 @@ export default function Campus3DExperience({
                     setIsGameComplete(false);
                     setShowGamePicker(true);
                   }}
-                  className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs font-bold text-[#FDE68A] hover:bg-white/15"
+                  className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs font-bold text-[#FDE68A] hover:bg-white/15"
                 >
                   <Gamepad2 className="h-3.5 w-3.5" />
                   Ganti Game
