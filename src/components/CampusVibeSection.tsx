@@ -3,13 +3,11 @@
 import { useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
-  Camera,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
   HelpCircle,
   RefreshCw,
-  ShieldCheck,
 } from "lucide-react";
 import { CAMPUS_GALLERY, MYTH_VS_FACT_LIST } from "@/data/campus";
 
@@ -51,11 +49,7 @@ export function CampusVibeSection() {
         {/* PART 1: GALERI SUASANA KAMPUS */}
         <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3.5 py-1 text-xs font-bold uppercase tracking-wide text-amber-900 dark:bg-amber-950/60 dark:text-amber-300">
-              <Camera className="h-3.5 w-3.5 text-amber-700 dark:text-[#F59E0B]" />
-              Vibe &amp; Kehidupan Kampus
-            </span>
-            <h1 className="mt-3 font-display text-2xl font-extrabold tracking-tight text-[#0F172A] dark:text-white sm:text-4xl">
+            <h1 className="font-display text-2xl font-extrabold tracking-tight text-[#0F172A] dark:text-white sm:text-4xl">
               Suasana Kampus &amp; Myth vs Fact ITERA
             </h1>
             <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-600 dark:text-slate-400 sm:text-base">
@@ -130,11 +124,7 @@ export function CampusVibeSection() {
         <div className="mt-12 sm:mt-16">
           <div className="mb-6 flex flex-col items-start gap-3">
             <div>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-200/80 px-3.5 py-1 text-xs font-bold uppercase tracking-wide text-[#0F172A] dark:bg-slate-800 dark:text-slate-200">
-                <ShieldCheck className="h-3.5 w-3.5 text-[#D4AF37]" />
-                Myth vs Fact Interaktif
-              </span>
-              <h2 className="mt-3 font-display text-2xl font-extrabold tracking-tight text-[#0F172A] dark:text-white">
+              <h2 className="font-display text-2xl font-extrabold tracking-tight text-[#0F172A] dark:text-white">
                 Meluruskan Mitos Populer Seputar ITERA
               </h2>
               <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-400">

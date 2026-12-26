@@ -90,7 +90,7 @@ export const SITE_CONFIG = {
       href: "/tanya-kating",
       label: "Kating",
       shortLabel: "Kating",
-      description: "WhatsApp, Instagram & Grup Maba",
+      description: "Direktori Kating & Grup WA Maba",
     },
   ] as NavItem[],
 

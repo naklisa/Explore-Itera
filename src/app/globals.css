@@ -36,6 +36,21 @@ html.dark body {
   color: #F8FAFC;
 }
 
+/* Pastikan dropdown native (<select>, <option>, <optgroup>) selalu sinkron di dark mode */
+html.dark select {
+  color-scheme: dark;
+}
+
+html.dark select option,
+html.dark select optgroup {
+  background-color: #0F172A;
+  color: #F8FAFC;
+}
+
+html.dark select optgroup {
+  color: #F59E0B;
+}
+
 /* Utility to hide scrollbars cleanly on mobile horizontal pills & carousel */
 .no-scrollbar::-webkit-scrollbar {
   display: none;

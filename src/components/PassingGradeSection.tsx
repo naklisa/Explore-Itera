@@ -4,11 +4,8 @@ import { useMemo, useState } from "react";
 import {
   AlertCircle,
   ArrowUpDown,
-  BarChart3,
   CheckCircle2,
-  ExternalLink,
   Flame,
-  Info,
   Search,
   Target,
   TrendingUp,
@@ -22,7 +19,6 @@ import {
   type ProdiItem,
   type TightnessLevel,
 } from "@/data/prodi";
-import { SITE_CONFIG } from "@/data/config";
 import { ProdiDetailModal } from "./ProdiDetailModal";
 
 type FacultyFilter = "ALL" | FacultyCode;
@@ -120,12 +116,8 @@ export function PassingGradeSection() {
       <section className="py-6 sm:py-12">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           {/* Page Header */}
-          <div className="mb-5 max-w-3xl sm:mb-7">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3.5 py-1 text-xs font-bold uppercase tracking-wide text-amber-900 dark:bg-amber-950/60 dark:text-amber-300">
-              <BarChart3 className="h-3.5 w-3.5 text-amber-700 dark:text-[#F59E0B]" />
-              Daya Tampung SNBT &amp; Estimasi Target Skor UTBK
-            </span>
-            <h1 className="mt-3 font-display text-2xl font-extrabold tracking-tight text-[#0F172A] dark:text-white sm:text-4xl">
+          <div className="mb-6 max-w-3xl sm:mb-8">
+            <h1 className="font-display text-2xl font-extrabold tracking-tight text-[#0F172A] dark:text-white sm:text-4xl">
               Peta Keketatan &amp; Passing Grade 41 Prodi ITERA
             </h1>
             <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400 sm:text-base">
@@ -140,40 +132,6 @@ export function PassingGradeSection() {
               </strong>{" "}
               ini untuk menyusun strategi pilihan prodi 1 dan pilihan prodi 2.
             </p>
-          </div>
-
-          {/* TRANSPARENT CREDIBILITY DISCLAIMER */}
-          <div className="mb-7 rounded-3xl border border-amber-300/80 bg-amber-50/70 p-5 dark:border-amber-800/70 dark:bg-amber-950/30">
-            <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
-              <div className="flex items-start gap-3">
-                <Info className="mt-0.5 h-5 w-5 shrink-0 text-amber-700 dark:text-[#F59E0B]" />
-                <div className="space-y-1 text-xs leading-relaxed text-amber-950 dark:text-amber-100 sm:text-sm">
-                  <p className="font-bold">
-                    Catatan Transparansi Data (Wajib Dibaca Calon Peserta SNBT):
-                  </p>
-                  <p>
-                    Panitia resmi{" "}
-                    <strong>
-                      SNPMB maupun ITERA tidak pernah merilis angka passing grade resmi
-                    </strong>{" "}
-                    karena seleksi SNBT memakai sistem pemeringkatan IRT tiap tahun.
-                    Kolom <strong>Daya Tampung &amp; Tren Peminat</strong> merujuk publikasi
-                    resmi PMB ITERA dan SIDATA SNPMB, sedangkan kolom{" "}
-                    <strong>Estimasi Target Skor UTBK</strong> adalah acuan belajar
-                    (non-resmi) berbasis agregasi data historis persaingan prodi.
-                  </p>
-                </div>
-              </div>
-              <a
-                href={SITE_CONFIG.officialLinks.sidataSnpmb}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex min-h-[42px] shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#0F172A] px-4 py-2 text-xs font-bold text-[#F59E0B] transition hover:bg-slate-800 dark:bg-[#F59E0B] dark:text-[#0F172A] dark:hover:bg-amber-400"
-              >
-                Cek SIDATA SNPMB Resmi
-                <ExternalLink className="h-3.5 w-3.5" />
-              </a>
-            </div>
           </div>
 
           {/* INTERACTIVE TRYOUT SCORE SIMULATOR */}
@@ -323,7 +281,7 @@ export function PassingGradeSection() {
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Cari nama prodi atau fakultas..."
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-4 text-sm text-[#0F172A] placeholder:text-slate-400 focus:border-[#0F172A] focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-[#090F1E] dark:text-white dark:placeholder:text-slate-500 dark:focus:border-[#F59E0B]"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-4 text-sm text-[#0F172A] placeholder:text-slate-400 focus:border-[#0F172A] focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-[#090F1E] dark:text-white dark:placeholder:text-slate-500 dark:focus:border-[#F59E0B] dark:focus:bg-[#0B1222]"
                 />
               </div>
 
@@ -352,12 +310,20 @@ export function PassingGradeSection() {
                   value={sortBy}
                   onChange={(e) => setSortBy(e.target.value as SortOption)}
                   aria-label="Urutkan daftar passing grade"
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs font-bold text-[#0F172A] focus:border-[#0F172A] focus:outline-none dark:border-slate-700 dark:bg-[#090F1E] dark:text-white dark:focus:border-[#F59E0B]"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs font-bold text-[#0F172A] focus:border-[#0F172A] focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-[#090F1E] dark:text-white dark:focus:border-[#F59E0B] dark:focus:bg-[#0B1222]"
                 >
-                  <option value="score-desc">Target Skor Tertinggi</option>
-                  <option value="score-asc">Peluang Paling Terbuka</option>
-                  <option value="quota-desc">Daya Tampung Terbesar</option>
-                  <option value="name-asc">Abjad A–Z</option>
+                  <option value="score-desc" className="bg-white text-[#0F172A] dark:bg-[#0F172A] dark:text-slate-100">
+                    Target Skor Tertinggi
+                  </option>
+                  <option value="score-asc" className="bg-white text-[#0F172A] dark:bg-[#0F172A] dark:text-slate-100">
+                    Peluang Paling Terbuka
+                  </option>
+                  <option value="quota-desc" className="bg-white text-[#0F172A] dark:bg-[#0F172A] dark:text-slate-100">
+                    Daya Tampung Terbesar
+                  </option>
+                  <option value="name-asc" className="bg-white text-[#0F172A] dark:bg-[#0F172A] dark:text-slate-100">
+                    Abjad A–Z
+                  </option>
                 </select>
               </div>
             </div>
