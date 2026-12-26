@@ -34,8 +34,8 @@ export function FloatingKatingFab() {
     };
   }, [isOpen]);
 
-  // Sembunyikan FAB di halaman /tanya-kating agar tidak redundan
-  if (pathname === "/tanya-kating") {
+  // Sembunyikan FAB di halaman /tanya-kating & /daftar-kating agar tidak redundan
+  if (pathname === "/tanya-kating" || pathname === "/daftar-kating") {
     return null;
   }
 

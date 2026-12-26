@@ -11,13 +11,36 @@ import {
 } from "lucide-react";
 import { SITE_CONFIG, getWhatsAppUrl } from "@/data/config";
 
-export function TanyaKatingSection() {
+import { KatingDirectorySection } from "./KatingDirectorySection";
+import type { KatingProfileWithSchool, SchoolRecord } from "@/lib/supabase/types";
+
+interface TanyaKatingSectionProps {
+  initialProfiles?: KatingProfileWithSchool[];
+  initialSchools?: SchoolRecord[];
+  isSupabaseConfigured?: boolean;
+  loadError?: string | null;
+}
+
+export function TanyaKatingSection({
+  initialProfiles = [],
+  initialSchools = [],
+  isSupabaseConfigured = false,
+  loadError = null,
+}: TanyaKatingSectionProps) {
   const { tanyaKating, officialLinks } = SITE_CONFIG;
 
   return (
     <section className="py-6 sm:py-12">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
-        {/* Main Tanya Kating Card */}
+        {/* SECTION UTAMA: DIREKTORI KATING PER ASAL SEKOLAH */}
+        <KatingDirectorySection
+          initialProfiles={initialProfiles}
+          initialSchools={initialSchools}
+          isConfigured={isSupabaseConfigured}
+          loadError={loadError}
+        />
+
+        {/* Main Tanya Kating Panitia Card */}
         <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-xl shadow-slate-200/50 dark:border-slate-800 dark:bg-[#0F172A] dark:shadow-black/30">
           {/* Header Banner */}
           <div className="bg-[#0F172A] px-6 py-8 text-white dark:border-b dark:border-slate-800 dark:bg-[#0B1222] sm:px-10 sm:py-10">
@@ -36,9 +59,9 @@ export function TanyaKatingSection() {
               </span>
             </div>
 
-            <h1 className="mt-4 max-w-2xl font-display text-2xl font-extrabold leading-tight sm:text-4xl">
+            <h2 className="mt-4 max-w-2xl font-display text-2xl font-extrabold leading-tight sm:text-3xl">
               {tanyaKating.sectionTitle}
-            </h1>
+            </h2>
             <p className="mt-2.5 max-w-2xl text-sm leading-relaxed text-slate-300 sm:text-base">
               {tanyaKating.sectionSubtitle}
             </p>
