@@ -31,7 +31,8 @@ const MENU_CARDS = [
       "Cocokkan paket mapel pilihan kelas 12, gaya belajar, dan minat kariermu dengan seluruh 41 Prodi S1 ITERA.",
     badge: "Interaktif",
     icon: Compass,
-    accent: "bg-amber-100 text-amber-800",
+    accent:
+      "bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300",
   },
   {
     href: "/prodi",
@@ -41,7 +42,7 @@ const MENU_CARDS = [
       "Cari berdasarkan nama prodi, akreditasi terbaru (Unggul s.d. Terakreditasi), mapel pendukung, dan syarat buta warna.",
     badge: "41 Prodi Lengkap",
     icon: BookOpen,
-    accent: "bg-sky-100 text-sky-800",
+    accent: "bg-sky-100 text-sky-800 dark:bg-sky-950/60 dark:text-sky-300",
   },
   {
     href: "/passing-grade",
@@ -51,7 +52,8 @@ const MENU_CARDS = [
       "Cek kuota kursi SNBT, peta prodi terketat sampai peluang tinggi, dan uji skor tryout UTBK kamu di simulator.",
     badge: "Data & Estimasi",
     icon: BarChart3,
-    accent: "bg-emerald-100 text-emerald-800",
+    accent:
+      "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300",
   },
   {
     href: "/jalur-masuk",
@@ -61,7 +63,8 @@ const MENU_CARDS = [
       "Checklist lengkap berkas PMB ITERA (pendaftaran, DIM, VERBEK, UKT/KIP-K), info beasiswa, dan biaya hidup Lampung.",
     badge: "Checklist PMB",
     icon: FileCheck2,
-    accent: "bg-indigo-100 text-indigo-800",
+    accent:
+      "bg-indigo-100 text-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-300",
   },
   {
     href: "/kampus",
@@ -71,7 +74,8 @@ const MENU_CARDS = [
       "Intip suasana asli kehidupan mahasiswa di kampus 275 hektar sekaligus meluruskan mitos seputar ITERA.",
     badge: "Eksplorasi",
     icon: Camera,
-    accent: "bg-amber-100 text-amber-800",
+    accent:
+      "bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300",
   },
   {
     href: "/tanya-kating",
@@ -81,7 +85,8 @@ const MENU_CARDS = [
       "Masih bingung pilih prodi atau mau tanya pengalaman kuliah langsung? Hubungi kakak tingkat lewat kanal cepat.",
     badge: "Fast Response",
     icon: MessageCircle,
-    accent: "bg-emerald-100 text-emerald-800",
+    accent:
+      "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300",
   },
 ];
 
@@ -104,7 +109,7 @@ export function HeroSection() {
   return (
     <>
       {/* HERO BANNER */}
-      <section className="relative overflow-hidden bg-[#0F172A] text-white">
+      <section className="relative overflow-hidden bg-[#0F172A] text-white dark:border-b dark:border-slate-800/80 dark:bg-[#0B1222]">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 opacity-20"
@@ -191,7 +196,7 @@ export function HeroSection() {
               transition={{ duration: 0.45, delay: 0.08, ease: "easeOut" }}
               className="lg:col-span-5"
             >
-              <div className="rounded-3xl border border-white/10 bg-white/[0.06] p-5 backdrop-blur-md sm:p-6">
+              <div className="rounded-3xl border border-white/10 bg-white/[0.06] p-5 backdrop-blur-md dark:border-[#D4AF37]/25 sm:p-6">
                 <div className="mb-4 flex items-center justify-between border-b border-white/10 pb-3.5">
                   <div>
                     <p className="text-[11px] font-bold uppercase tracking-wider text-[#FDE68A]">
@@ -250,14 +255,14 @@ export function HeroSection() {
       <section className="py-9 sm:py-14">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <div className="mb-8 max-w-2xl">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3.5 py-1 text-xs font-bold uppercase tracking-wide text-amber-900">
-              <Building2 className="h-3.5 w-3.5 text-amber-700" />
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3.5 py-1 text-xs font-bold uppercase tracking-wide text-amber-900 dark:bg-amber-950/60 dark:text-amber-300">
+              <Building2 className="h-3.5 w-3.5 text-amber-700 dark:text-[#F59E0B]" />
               Eksplorasi Per Menu
             </span>
-            <h2 className="mt-3 font-display text-2xl font-extrabold tracking-tight text-[#0F172A] sm:text-3xl">
+            <h2 className="mt-3 font-display text-2xl font-extrabold tracking-tight text-[#0F172A] dark:text-white sm:text-3xl">
               Mau Mulai Cari Tahu dari Mana?
             </h2>
-            <p className="mt-2 text-sm leading-relaxed text-slate-600 sm:text-base">
+            <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400 sm:text-base">
               Setiap panduan sudah dipisah ke halamannya masing-masing agar lebih
               ringkas, cepat dibuka di HP, dan enak dibaca.
             </p>
@@ -270,7 +275,7 @@ export function HeroSection() {
                 <Link
                   key={card.href}
                   href={card.href}
-                  className="group flex flex-col justify-between rounded-3xl border border-slate-200 bg-white p-5 shadow-xs transition hover:-translate-y-0.5 hover:border-[#D4AF37] hover:shadow-lg hover:shadow-slate-200/60"
+                  className="group flex flex-col justify-between rounded-3xl border border-slate-200 bg-white p-5 shadow-xs transition hover:-translate-y-0.5 hover:border-[#D4AF37] hover:shadow-lg hover:shadow-slate-200/60 dark:border-slate-800 dark:bg-[#0F172A] dark:hover:border-[#D4AF37]/80 dark:hover:shadow-black/30"
                 >
                   <div>
                     <div className="flex items-center justify-between gap-2">
@@ -279,24 +284,24 @@ export function HeroSection() {
                       >
                         <Icon className="h-5 w-5" />
                       </div>
-                      <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-600">
+                      <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
                         {card.badge}
                       </span>
                     </div>
-                    <p className="mt-4 text-[11px] font-bold uppercase tracking-wider text-[#B45309]">
+                    <p className="mt-4 text-[11px] font-bold uppercase tracking-wider text-[#B45309] dark:text-[#F59E0B]">
                       {card.subtitle}
                     </p>
-                    <h3 className="mt-1 font-display text-lg font-extrabold text-[#0F172A]">
+                    <h3 className="mt-1 font-display text-lg font-extrabold text-[#0F172A] dark:text-white">
                       {card.title}
                     </h3>
-                    <p className="mt-2 text-xs leading-relaxed text-slate-600 sm:text-sm">
+                    <p className="mt-2 text-xs leading-relaxed text-slate-600 dark:text-slate-400 sm:text-sm">
                       {card.description}
                     </p>
                   </div>
 
-                  <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-3.5 text-xs font-bold text-[#0F172A]">
+                  <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-3.5 text-xs font-bold text-[#0F172A] dark:border-slate-800 dark:text-slate-200">
                     <span>Buka halaman</span>
-                    <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-slate-100 transition group-hover:bg-[#0F172A] group-hover:text-[#F59E0B]">
+                    <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-slate-100 transition group-hover:bg-[#0F172A] group-hover:text-[#F59E0B] dark:bg-slate-800 dark:group-hover:bg-[#F59E0B] dark:group-hover:text-[#0F172A]">
                       <ArrowRight className="h-4 w-4" />
                     </span>
                   </div>
@@ -308,24 +313,24 @@ export function HeroSection() {
       </section>
 
       {/* CUPLIKAN PRODI UNGGUL & TERFAVORIT */}
-      <section className="border-t border-slate-200/80 bg-white py-12 sm:py-16">
+      <section className="border-t border-slate-200/80 bg-white py-12 dark:border-slate-800/80 dark:bg-[#090F1E] sm:py-16">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <div className="mb-7 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
             <div>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3.5 py-1 text-xs font-bold uppercase tracking-wide text-[#0F172A]">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3.5 py-1 text-xs font-bold uppercase tracking-wide text-[#0F172A] dark:bg-slate-800 dark:text-slate-200">
                 <Award className="h-3.5 w-3.5 text-[#D4AF37]" />
                 Cuplikan Pilihan Prodi
               </span>
-              <h2 className="mt-3 font-display text-2xl font-extrabold tracking-tight text-[#0F172A] sm:text-3xl">
+              <h2 className="mt-3 font-display text-2xl font-extrabold tracking-tight text-[#0F172A] dark:text-white sm:text-3xl">
                 Prodi Unggul &amp; Paling Banyak Diincar
               </h2>
-              <p className="mt-1.5 text-sm text-slate-600">
+              <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-400">
                 Tap kartu untuk melihat detail cepat, atau buka katalog untuk menjelajahi seluruh 41 prodi S1.
               </p>
             </div>
             <Link
               href="/prodi"
-              className="inline-flex min-h-[44px] w-fit items-center gap-2 rounded-xl bg-[#0F172A] px-5 py-2.5 text-xs font-bold text-[#F59E0B] transition hover:bg-slate-800 sm:text-sm"
+              className="inline-flex min-h-[44px] w-fit items-center gap-2 rounded-xl bg-[#0F172A] px-5 py-2.5 text-xs font-bold text-[#F59E0B] transition hover:bg-slate-800 dark:bg-[#F59E0B] dark:text-[#0F172A] dark:hover:bg-amber-400 sm:text-sm"
             >
               Lihat Semua 41 Prodi S1
               <ArrowRight className="h-4 w-4" />
@@ -340,11 +345,11 @@ export function HeroSection() {
                   key={prodi.id}
                   type="button"
                   onClick={() => setSelectedProdi(prodi)}
-                  className="group flex flex-col justify-between rounded-2xl border border-slate-200 bg-[#F8FAFC] p-5 text-left transition hover:-translate-y-0.5 hover:border-[#D4AF37] hover:bg-white hover:shadow-md"
+                  className="group flex flex-col justify-between rounded-2xl border border-slate-200 bg-[#F8FAFC] p-5 text-left transition hover:-translate-y-0.5 hover:border-[#D4AF37] hover:bg-white hover:shadow-md dark:border-slate-800 dark:bg-[#0F172A] dark:hover:border-[#D4AF37]/80 dark:hover:bg-[#131C31]"
                 >
                   <div>
                     <div className="flex items-start justify-between gap-2">
-                      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#0F172A] text-[#F59E0B]">
+                      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#0F172A] text-[#F59E0B] dark:bg-slate-800">
                         <ProdiIcon name={prodi.iconName} className="h-5 w-5" />
                       </div>
                       <div className="flex flex-wrap justify-end gap-1.5">
@@ -356,24 +361,24 @@ export function HeroSection() {
                         <span
                           className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
                             prodi.akreditasi === "Unggul"
-                              ? "bg-emerald-100 text-emerald-800"
-                              : "bg-amber-100 text-amber-900"
+                              ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300"
+                              : "bg-amber-100 text-amber-900 dark:bg-amber-950/70 dark:text-amber-300"
                           }`}
                         >
                           {prodi.akreditasi}
                         </span>
                       </div>
                     </div>
-                    <h3 className="mt-3.5 font-display text-base font-extrabold text-[#0F172A]">
+                    <h3 className="mt-3.5 font-display text-base font-extrabold text-[#0F172A] dark:text-white">
                       {prodi.name}
                     </h3>
-                    <p className="mt-1 text-xs leading-relaxed text-slate-600">
+                    <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
                       {prodi.tagline}
                     </p>
                   </div>
-                  <div className="mt-4 flex items-center justify-between border-t border-slate-200/70 pt-3 text-xs font-bold text-[#0F172A]">
+                  <div className="mt-4 flex items-center justify-between border-t border-slate-200/70 pt-3 text-xs font-bold text-[#0F172A] dark:border-slate-800 dark:text-slate-300">
                     <span>Daya tampung SNBT ±{prodi.dayaTampungSnbt}</span>
-                    <span className="text-[#B45309] group-hover:underline">
+                    <span className="text-[#B45309] group-hover:underline dark:text-[#F59E0B]">
                       Detail
                     </span>
                   </div>

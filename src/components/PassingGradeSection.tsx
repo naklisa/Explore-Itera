@@ -32,13 +32,13 @@ type SortOption = "score-desc" | "score-asc" | "quota-desc" | "name-asc";
 function getTightnessBadge(level: TightnessLevel): string {
   switch (level) {
     case "Sangat Ketat":
-      return "bg-rose-100 text-rose-800 border-rose-200";
+      return "bg-rose-100 text-rose-800 border-rose-200 dark:bg-rose-950/70 dark:text-rose-300 dark:border-rose-800";
     case "Ketat":
-      return "bg-amber-100 text-amber-900 border-amber-200";
+      return "bg-amber-100 text-amber-900 border-amber-200 dark:bg-amber-950/70 dark:text-amber-300 dark:border-amber-800";
     case "Moderat":
-      return "bg-sky-100 text-sky-800 border-sky-200";
+      return "bg-sky-100 text-sky-800 border-sky-200 dark:bg-sky-950/70 dark:text-sky-300 dark:border-sky-800";
     default:
-      return "bg-emerald-100 text-emerald-800 border-emerald-200";
+      return "bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-950/70 dark:text-emerald-300 dark:border-emerald-800";
   }
 }
 
@@ -121,32 +121,41 @@ export function PassingGradeSection() {
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           {/* Page Header */}
           <div className="mb-5 max-w-3xl sm:mb-7">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3.5 py-1 text-xs font-bold uppercase tracking-wide text-amber-900">
-              <BarChart3 className="h-3.5 w-3.5 text-amber-700" />
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3.5 py-1 text-xs font-bold uppercase tracking-wide text-amber-900 dark:bg-amber-950/60 dark:text-amber-300">
+              <BarChart3 className="h-3.5 w-3.5 text-amber-700 dark:text-[#F59E0B]" />
               Daya Tampung SNBT &amp; Estimasi Target Skor UTBK
             </span>
-            <h1 className="mt-3 font-display text-2xl font-extrabold tracking-tight text-[#0F172A] sm:text-4xl">
+            <h1 className="mt-3 font-display text-2xl font-extrabold tracking-tight text-[#0F172A] dark:text-white sm:text-4xl">
               Peta Keketatan &amp; Passing Grade 41 Prodi ITERA
             </h1>
-            <p className="mt-2 text-sm leading-relaxed text-slate-600 sm:text-base">
-              Gunakan perbandingan <strong>daya tampung resmi SNBT</strong> (~60%
-              porsi penerimaan ITERA, total sekitar ±{PRODI_STATS.totalSnbtQuota}{" "}
-              kursi) dan <strong>estimasi target skor belajar UTBK</strong> ini
-              untuk menyusun strategi pilihan prodi 1 dan pilihan prodi 2.
+            <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400 sm:text-base">
+              Gunakan perbandingan{" "}
+              <strong className="text-[#0F172A] dark:text-white">
+                daya tampung resmi SNBT
+              </strong>{" "}
+              (~60% porsi penerimaan ITERA, total sekitar ±
+              {PRODI_STATS.totalSnbtQuota.toLocaleString("id-ID")} kursi) dan{" "}
+              <strong className="text-[#0F172A] dark:text-white">
+                estimasi target skor belajar UTBK
+              </strong>{" "}
+              ini untuk menyusun strategi pilihan prodi 1 dan pilihan prodi 2.
             </p>
           </div>
 
           {/* TRANSPARENT CREDIBILITY DISCLAIMER */}
-          <div className="mb-7 rounded-3xl border border-amber-300/80 bg-amber-50/70 p-5">
+          <div className="mb-7 rounded-3xl border border-amber-300/80 bg-amber-50/70 p-5 dark:border-amber-800/70 dark:bg-amber-950/30">
             <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
               <div className="flex items-start gap-3">
-                <Info className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" />
-                <div className="space-y-1 text-xs leading-relaxed text-amber-950 sm:text-sm">
+                <Info className="mt-0.5 h-5 w-5 shrink-0 text-amber-700 dark:text-[#F59E0B]" />
+                <div className="space-y-1 text-xs leading-relaxed text-amber-950 dark:text-amber-100 sm:text-sm">
                   <p className="font-bold">
                     Catatan Transparansi Data (Wajib Dibaca Calon Peserta SNBT):
                   </p>
                   <p>
-                    Panitia resmi <strong>SNPMB maupun ITERA tidak pernah merilis angka passing grade resmi</strong>{" "}
+                    Panitia resmi{" "}
+                    <strong>
+                      SNPMB maupun ITERA tidak pernah merilis angka passing grade resmi
+                    </strong>{" "}
                     karena seleksi SNBT memakai sistem pemeringkatan IRT tiap tahun.
                     Kolom <strong>Daya Tampung &amp; Tren Peminat</strong> merujuk publikasi
                     resmi PMB ITERA dan SIDATA SNPMB, sedangkan kolom{" "}
@@ -159,7 +168,7 @@ export function PassingGradeSection() {
                 href={SITE_CONFIG.officialLinks.sidataSnpmb}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex min-h-[42px] shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#0F172A] px-4 py-2 text-xs font-bold text-[#F59E0B] transition hover:bg-slate-800"
+                className="inline-flex min-h-[42px] shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#0F172A] px-4 py-2 text-xs font-bold text-[#F59E0B] transition hover:bg-slate-800 dark:bg-[#F59E0B] dark:text-[#0F172A] dark:hover:bg-amber-400"
               >
                 Cek SIDATA SNPMB Resmi
                 <ExternalLink className="h-3.5 w-3.5" />
@@ -168,7 +177,7 @@ export function PassingGradeSection() {
           </div>
 
           {/* INTERACTIVE TRYOUT SCORE SIMULATOR */}
-          <div className="mb-8 rounded-3xl bg-[#0F172A] p-5 text-white shadow-xl sm:p-7">
+          <div className="mb-8 rounded-3xl bg-[#0F172A] p-5 text-white shadow-xl dark:border dark:border-[#D4AF37]/30 dark:bg-[#0B1222] sm:p-7">
             <div className="grid items-center gap-6 lg:grid-cols-12">
               <div className="lg:col-span-6">
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-[#F59E0B]/40 bg-[#F59E0B]/15 px-3 py-1 text-xs font-bold text-[#FDE68A]">
@@ -261,12 +270,12 @@ export function PassingGradeSection() {
             </div>
           </div>
 
-          {/* TOP 5 PRODI TERKETAT ITERA (Swipe strip on mobile, 5-col grid on desktop) */}
+          {/* TOP 5 PRODI TERKETAT ITERA */}
           <div className="mb-7">
             <div className="mb-3 flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <Flame className="h-5 w-5 text-rose-600" />
-                <h2 className="font-display text-base font-extrabold text-[#0F172A] sm:text-lg">
+                <Flame className="h-5 w-5 text-rose-600 dark:text-rose-400" />
+                <h2 className="font-display text-base font-extrabold text-[#0F172A] dark:text-white sm:text-lg">
                   5 Prodi dengan Persaingan Terketat di ITERA
                 </h2>
               </div>
@@ -280,19 +289,23 @@ export function PassingGradeSection() {
                   key={prodi.id}
                   type="button"
                   onClick={() => setSelectedProdi(prodi)}
-                  className="w-[70vw] max-w-[240px] shrink-0 snap-start rounded-2xl border border-rose-200/80 bg-white p-4 text-left shadow-2xs transition hover:border-rose-400 hover:shadow-md sm:w-auto sm:max-w-none"
+                  className="w-[70vw] max-w-[240px] shrink-0 snap-start rounded-2xl border border-rose-200/80 bg-white p-4 text-left shadow-2xs transition hover:border-rose-400 hover:shadow-md dark:border-rose-900/60 dark:bg-[#0F172A] dark:hover:border-rose-500/70 sm:w-auto sm:max-w-none"
                 >
                   <div className="flex items-center justify-between text-[11px] font-bold">
-                    <span className="text-rose-700">Top #{idx + 1} Ketat</span>
-                    <span className="text-slate-500">{prodi.faculty}</span>
+                    <span className="text-rose-700 dark:text-rose-400">
+                      Top #{idx + 1} Ketat
+                    </span>
+                    <span className="text-slate-500 dark:text-slate-400">
+                      {prodi.faculty}
+                    </span>
                   </div>
-                  <p className="mt-1.5 font-display text-sm font-extrabold text-[#0F172A]">
+                  <p className="mt-1.5 font-display text-sm font-extrabold text-[#0F172A] dark:text-white">
                     {prodi.name}
                   </p>
-                  <p className="mt-2 font-display text-sm font-extrabold text-[#B45309]">
+                  <p className="mt-2 font-display text-sm font-extrabold text-[#B45309] dark:text-[#F59E0B]">
                     Target {prodi.estimasiSkorMin}–{prodi.estimasiSkorMax}
                   </p>
-                  <p className="mt-0.5 text-[11px] text-slate-500">
+                  <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
                     Kuota SNBT ±{prodi.dayaTampungSnbt} kursi
                   </p>
                 </button>
@@ -301,7 +314,7 @@ export function PassingGradeSection() {
           </div>
 
           {/* FILTER & SORT CONTROLS */}
-          <div className="mb-5 space-y-3 rounded-3xl border border-slate-200 bg-white p-4 sm:p-5">
+          <div className="mb-5 space-y-3 rounded-3xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-[#0F172A] sm:p-5">
             <div className="grid gap-3 md:grid-cols-12">
               <div className="relative md:col-span-5">
                 <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -310,7 +323,7 @@ export function PassingGradeSection() {
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Cari nama prodi atau fakultas..."
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-4 text-sm text-[#0F172A] focus:border-[#0F172A] focus:bg-white focus:outline-none"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-4 text-sm text-[#0F172A] placeholder:text-slate-400 focus:border-[#0F172A] focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-[#090F1E] dark:text-white dark:placeholder:text-slate-500 dark:focus:border-[#F59E0B]"
                 />
               </div>
 
@@ -323,8 +336,8 @@ export function PassingGradeSection() {
                       onClick={() => setSelectedFaculty(fac)}
                       className={`rounded-xl px-3 py-2 text-xs font-bold transition ${
                         selectedFaculty === fac
-                          ? "bg-[#0F172A] text-[#F59E0B]"
-                          : "border border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100"
+                          ? "bg-[#0F172A] text-[#F59E0B] dark:bg-[#F59E0B] dark:text-[#0F172A]"
+                          : "border border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-[#131C31] dark:text-slate-300 dark:hover:bg-slate-800"
                       }`}
                     >
                       {fac === "ALL" ? "Semua" : fac}
@@ -339,7 +352,7 @@ export function PassingGradeSection() {
                   value={sortBy}
                   onChange={(e) => setSortBy(e.target.value as SortOption)}
                   aria-label="Urutkan daftar passing grade"
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs font-bold text-[#0F172A] focus:border-[#0F172A] focus:outline-none"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs font-bold text-[#0F172A] focus:border-[#0F172A] focus:outline-none dark:border-slate-700 dark:bg-[#090F1E] dark:text-white dark:focus:border-[#F59E0B]"
                 >
                   <option value="score-desc">Target Skor Tertinggi</option>
                   <option value="score-asc">Peluang Paling Terbuka</option>
@@ -350,8 +363,8 @@ export function PassingGradeSection() {
             </div>
 
             {/* Tightness Filter Strip */}
-            <div className="no-scrollbar flex items-center gap-2 overflow-x-auto border-t border-slate-100 pt-3">
-              <span className="shrink-0 text-xs font-semibold text-slate-500">
+            <div className="no-scrollbar flex items-center gap-2 overflow-x-auto border-t border-slate-100 pt-3 dark:border-slate-800">
+              <span className="shrink-0 text-xs font-semibold text-slate-500 dark:text-slate-400">
                 Level Keketatan:
               </span>
               {(
@@ -369,8 +382,8 @@ export function PassingGradeSection() {
                   onClick={() => setSelectedTightness(level)}
                   className={`shrink-0 rounded-full border px-3 py-1 text-xs font-bold transition ${
                     selectedTightness === level
-                      ? "border-[#0F172A] bg-[#0F172A] text-white"
-                      : "border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100"
+                      ? "border-[#0F172A] bg-[#0F172A] text-white dark:border-[#F59E0B] dark:bg-[#F59E0B] dark:text-[#0F172A]"
+                      : "border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-[#131C31] dark:text-slate-300 dark:hover:bg-slate-800"
                   }`}
                 >
                   {level === "ALL" ? "Semua Level" : level}
@@ -379,13 +392,13 @@ export function PassingGradeSection() {
             </div>
           </div>
 
-          {/* DATA TABLE (DESKTOP) & CARDS (MOBILE) FOR ALL 41 PRODI */}
-          <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
+          {/* DATA TABLE (DESKTOP) & CARDS (MOBILE) */}
+          <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-[#0F172A]">
             {/* Desktop Table */}
             <div className="hidden overflow-x-auto md:block">
               <table className="w-full border-collapse text-left text-sm">
                 <thead>
-                  <tr className="border-b border-slate-200 bg-slate-50 text-xs font-extrabold uppercase tracking-wider text-slate-600">
+                  <tr className="border-b border-slate-200 bg-slate-50 text-xs font-extrabold uppercase tracking-wider text-slate-600 dark:border-slate-800 dark:bg-[#131C31] dark:text-slate-300">
                     <th className="px-5 py-3.5">Program Studi</th>
                     <th className="px-4 py-3.5">Akreditasi</th>
                     <th className="px-4 py-3.5">Daya Tampung SNBT</th>
@@ -399,7 +412,7 @@ export function PassingGradeSection() {
                     <th className="px-4 py-3.5 text-right">Aksi</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                   {filteredList.map((prodi) => {
                     const faculty = FACULTIES[prodi.faculty];
                     const simStatus =
@@ -414,7 +427,7 @@ export function PassingGradeSection() {
                     return (
                       <tr
                         key={prodi.id}
-                        className="transition hover:bg-slate-50/80"
+                        className="transition hover:bg-slate-50/80 dark:hover:bg-[#131C31]/70"
                       >
                         <td className="px-5 py-3.5">
                           <div className="flex items-center gap-2">
@@ -423,18 +436,18 @@ export function PassingGradeSection() {
                             >
                               {prodi.faculty}
                             </span>
-                            <span className="font-display font-bold text-[#0F172A]">
+                            <span className="font-display font-bold text-[#0F172A] dark:text-white">
                               {prodi.name}
                             </span>
                           </div>
-                          <p className="mt-0.5 text-xs text-slate-500">
+                          <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
                             {prodi.peminatNote}
                           </p>
                         </td>
-                        <td className="px-4 py-3.5 text-xs font-bold text-slate-700">
+                        <td className="px-4 py-3.5 text-xs font-bold text-slate-700 dark:text-slate-300">
                           {prodi.akreditasi}
                         </td>
-                        <td className="px-4 py-3.5 font-display text-sm font-bold text-[#0F172A]">
+                        <td className="px-4 py-3.5 font-display text-sm font-bold text-[#0F172A] dark:text-slate-100">
                           ±{prodi.dayaTampungSnbt} kursi
                         </td>
                         <td className="px-4 py-3.5">
@@ -447,26 +460,26 @@ export function PassingGradeSection() {
                           </span>
                         </td>
                         <td className="px-4 py-3.5">
-                          <span className="font-display text-sm font-extrabold text-[#0F172A]">
+                          <span className="font-display text-sm font-extrabold text-[#0F172A] dark:text-[#F59E0B]">
                             {prodi.estimasiSkorMin} – {prodi.estimasiSkorMax}
                           </span>
                         </td>
                         {parsedScore !== null && (
                           <td className="px-4 py-3.5">
                             {simStatus === "aman" && (
-                              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-bold text-emerald-800">
+                              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-bold text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300">
                                 <CheckCircle2 className="h-3.5 w-3.5" />
                                 Di Atas Target
                               </span>
                             )}
                             {simStatus === "kompetitif" && (
-                              <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-1 text-xs font-bold text-amber-900">
+                              <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-1 text-xs font-bold text-amber-900 dark:bg-amber-950/70 dark:text-amber-300">
                                 <TrendingUp className="h-3.5 w-3.5" />
                                 Kompetitif
                               </span>
                             )}
                             {simStatus === "boost" && (
-                              <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2.5 py-1 text-xs font-bold text-rose-800">
+                              <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2.5 py-1 text-xs font-bold text-rose-800 dark:bg-rose-950/70 dark:text-rose-300">
                                 <AlertCircle className="h-3.5 w-3.5" />
                                 Perlu +{prodi.estimasiSkorMin - parsedScore}
                               </span>
@@ -477,7 +490,7 @@ export function PassingGradeSection() {
                           <button
                             type="button"
                             onClick={() => setSelectedProdi(prodi)}
-                            className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-[#0F172A] transition hover:border-[#0F172A] hover:bg-[#0F172A] hover:text-[#F59E0B]"
+                            className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-[#0F172A] transition hover:border-[#0F172A] hover:bg-[#0F172A] hover:text-[#F59E0B] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:border-[#F59E0B] dark:hover:bg-[#F59E0B] dark:hover:text-[#0F172A]"
                           >
                             Detail
                           </button>
@@ -490,7 +503,7 @@ export function PassingGradeSection() {
             </div>
 
             {/* Mobile Stacked Cards */}
-            <div className="divide-y divide-slate-100 md:hidden">
+            <div className="divide-y divide-slate-100 dark:divide-slate-800 md:hidden">
               {filteredList.map((prodi) => {
                 const faculty = FACULTIES[prodi.faculty];
                 const simStatus =
@@ -507,7 +520,7 @@ export function PassingGradeSection() {
                     key={prodi.id}
                     type="button"
                     onClick={() => setSelectedProdi(prodi)}
-                    className="block w-full p-4 text-left transition active:bg-slate-50"
+                    className="block w-full p-4 text-left transition active:bg-slate-50 dark:active:bg-[#131C31]"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div>
@@ -525,7 +538,7 @@ export function PassingGradeSection() {
                             {prodi.tingkatKeketatan}
                           </span>
                         </div>
-                        <h3 className="mt-1.5 font-display text-base font-extrabold text-[#0F172A]">
+                        <h3 className="mt-1.5 font-display text-base font-extrabold text-[#0F172A] dark:text-white">
                           {prodi.name}
                         </h3>
                       </div>
@@ -533,29 +546,29 @@ export function PassingGradeSection() {
                         <p className="text-[10px] font-semibold uppercase text-slate-400">
                           Target Skor
                         </p>
-                        <p className="font-display text-sm font-extrabold text-[#B45309]">
+                        <p className="font-display text-sm font-extrabold text-[#B45309] dark:text-[#F59E0B]">
                           {prodi.estimasiSkorMin}–{prodi.estimasiSkorMax}
                         </p>
                       </div>
                     </div>
 
-                    <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+                    <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
                       <span>
                         Kuota SNBT ±{prodi.dayaTampungSnbt} • Akreditasi{" "}
                         {prodi.akreditasi}
                       </span>
                       {simStatus === "aman" && (
-                        <span className="font-bold text-emerald-700">
+                        <span className="font-bold text-emerald-700 dark:text-emerald-400">
                           Di Atas Target
                         </span>
                       )}
                       {simStatus === "kompetitif" && (
-                        <span className="font-bold text-amber-700">
+                        <span className="font-bold text-amber-700 dark:text-[#F59E0B]">
                           Zona Kompetitif
                         </span>
                       )}
                       {simStatus === "boost" && parsedScore !== null && (
-                        <span className="font-bold text-rose-700">
+                        <span className="font-bold text-rose-700 dark:text-rose-400">
                           Perlu +{prodi.estimasiSkorMin - parsedScore}
                         </span>
                       )}

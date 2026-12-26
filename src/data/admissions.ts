@@ -230,7 +230,8 @@ export const OFFICIAL_BERKAS_STAGES: DocumentStage[] = [
 export const COLOR_BLIND_SUMMARY = [
   {
     policy: "Wajib Normal (Tidak Buta Warna)",
-    badgeClass: "bg-rose-50 text-rose-800 border-rose-200",
+    badgeClass:
+      "bg-rose-50 text-rose-800 border-rose-200 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800/70",
     description:
       "Diperlukan pada prodi yang berkaitan erat dengan identifikasi warna sampel kimia/biologi, batuan, desain visual, maupun persinyalan.",
     examples:
@@ -238,7 +239,8 @@ export const COLOR_BLIND_SUMMARY = [
   },
   {
     policy: "Boleh Buta Warna Parsial",
-    badgeClass: "bg-amber-50 text-amber-800 border-amber-200",
+    badgeClass:
+      "bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800/70",
     description:
       "Masih menoleransi buta warna sebagian (parsial), namun perlu verifikasi dokter saat registrasi.",
     examples:
@@ -246,7 +248,8 @@ export const COLOR_BLIND_SUMMARY = [
   },
   {
     policy: "Boleh Buta Warna Total / Seluruhnya",
-    badgeClass: "bg-emerald-50 text-emerald-800 border-emerald-200",
+    badgeClass:
+      "bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800/70",
     description:
       "Terbuka sepenuhnya tanpa pembatasan penglihatan warna.",
     examples:

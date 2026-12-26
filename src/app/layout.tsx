@@ -3,6 +3,8 @@ import { SITE_CONFIG } from "@/data/config";
 import { AppShell } from "@/components/AppShell";
 import "./globals.css";
 
+const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem('itera-expo-theme');var isDark=t==='dark'||(!t&&window.matchMedia('(prefers-color-scheme: dark)').matches);if(isDark){document.documentElement.classList.add('dark');}else{document.documentElement.classList.remove('dark');}}catch(e){}})();`;
+
 export const metadata: Metadata = {
   title: {
     default: SITE_CONFIG.siteTitle,
@@ -34,7 +36,10 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0F172A",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#0F172A" },
+    { media: "(prefers-color-scheme: dark)", color: "#020617" },
+  ],
   width: "device-width",
   initialScale: 1,
 };
@@ -45,8 +50,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="id">
-      <body className="min-h-screen bg-[#F8FAFC] text-[#0F172A] antialiased">
+    <html lang="id" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
+      <body className="min-h-screen bg-[#F8FAFC] text-[#0F172A] antialiased dark:bg-[#020617] dark:text-slate-100">
         <AppShell>{children}</AppShell>
       </body>
     </html>

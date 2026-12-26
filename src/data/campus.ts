@@ -1,11 +1,10 @@
 /**
  * DATA VIBE KAMPUS (GALERI & MYTH VS FACT ITERA)
  * ----------------------------------------------------------------------
- * CARA MENGGANTI FOTO ASLI KAMPUS:
- * 1. Simpan foto asli (.jpg / .webp / .png) ke folder: `public/images/campus/`
- *    Contoh: `public/images/campus/gku-itera.jpg`
- * 2. Ubah properti `imageSrc` pada masing-masing objek di `CAMPUS_GALLERY`.
- * 3. Rasio foto yang disarankan: Landscape 16:10 atau 4:3 (ukuran < 500KB agar cepat di HP).
+ * Foto asli kampus tersimpan lokal di `public/images/campus/` agar cepat
+ * dimuat di HP dan tidak bergantung pada hotlink eksternal saat acara expo.
+ * Jika ingin mengganti dengan dokumentasi pribadi panitia, cukup timpa
+ * file gambar di `public/images/campus/` dan sesuaikan path `imageSrc`.
  */
 
 export interface CampusSpot {
@@ -14,7 +13,7 @@ export interface CampusSpot {
   subtitle: string;
   badge: string;
   description: string;
-  /** Path gambar di folder public/. Ganti dengan foto asli .jpg/.webp sebelum deploy final */
+  /** Path gambar lokal di folder public/images/campus/ */
   imageSrc: string;
   imageAlt: string;
   photoHint: string;
@@ -28,10 +27,9 @@ export const CAMPUS_GALLERY: CampusSpot[] = [
     badge: "Spot Ikonik",
     description:
       "Gedung berarsitektur modern yang menjadi pusat aktivitas mahasiswa baru di Tahap Persiapan Bersama (TPB). Ruang kelas nyaman ber-AC, luas, dan menjadi spot foto wajib mahasiswa ITERA.",
-    // GANTI FOTO ASLI: simpan di public/images/campus/gku-itera.jpg lalu ubah path ini
-    imageSrc: "/images/campus/gku-itera.svg",
+    imageSrc: "/images/campus/gku-itera.jpg",
     imageAlt: "Gedung Kuliah Umum (GKU) Institut Teknologi Sumatera",
-    photoHint: "Ganti file: public/images/campus/gku-itera.svg",
+    photoHint: "Foto lokal: public/images/campus/gku-itera.jpg",
   },
   {
     id: "embung-itera",
@@ -40,10 +38,9 @@ export const CAMPUS_GALLERY: CampusSpot[] = [
     badge: "Favorit Sore",
     description:
       "ITERA memiliki kawasan embung luas yang berfungsi sekaligus sebagai ruang terbuka hijau dan penyejuk kampus. Menjelang sore, area pinggir embung jadi tempat favorit berolahraga dan menikmati senja.",
-    // GANTI FOTO ASLI: simpan di public/images/campus/embung-itera.jpg lalu ubah path ini
-    imageSrc: "/images/campus/embung-itera.svg",
-    imageAlt: "Pemandangan sore di Embung ITERA",
-    photoHint: "Ganti file: public/images/campus/embung-itera.svg",
+    imageSrc: "/images/campus/embung-itera.jpg",
+    imageAlt: "Pemandangan senja dan refleksi air di Embung ITERA",
+    photoHint: "Foto lokal: public/images/campus/embung-itera.jpg",
   },
   {
     id: "kebun-raya-itera",
@@ -51,11 +48,10 @@ export const CAMPUS_GALLERY: CampusSpot[] = [
     subtitle: "Paru-Paru Hijau & Laboratorium Alam Kampus",
     badge: "Asri & Luas",
     description:
-      "Tidak banyak kampus yang memiliki Kebun Raya sendiri di dalam kawasannya. Luasnya puluhan hektar dengan koleksi flora khas Sumatera, area labirin estetik, dan lintasan jogging yang sejuk.",
-    // GANTI FOTO ASLI: simpan di public/images/campus/kebun-raya-itera.jpg lalu ubah path ini
-    imageSrc: "/images/campus/kebun-raya-itera.svg",
-    imageAlt: "Kawasan hijau Kebun Raya ITERA",
-    photoHint: "Ganti file: public/images/campus/kebun-raya-itera.svg",
+      "Tidak banyak kampus yang memiliki Kebun Raya sendiri di dalam kawasannya. Luasnya 75,5 hektar dengan koleksi flora pamah Sumatera, area labirin estetik, dan lintasan jogging yang sejuk.",
+    imageSrc: "/images/campus/kebun-raya-itera.jpg",
+    imageAlt: "Gerbang utama kawasan hijau Kebun Raya ITERA",
+    photoHint: "Foto lokal: public/images/campus/kebun-raya-itera.jpg",
   },
   {
     id: "oail-itera",
@@ -63,23 +59,21 @@ export const CAMPUS_GALLERY: CampusSpot[] = [
     subtitle: "Pusat Riset Langit & Teleskop Sumatera",
     badge: "Fasilitas Langka",
     description:
-      "Observatorium Astronomi ITERA Lampung (OAIL) menjadi salah satu pusat pengamatan langit modern di Indonesia — rutin menggelar pengamatan bulan, planet, gerhana, hingga riset antariksa.",
-    // GANTI FOTO ASLI: simpan di public/images/campus/oail-itera.jpg lalu ubah path ini
-    imageSrc: "/images/campus/oail-itera.svg",
-    imageAlt: "Observatorium Astronomi ITERA Lampung (OAIL)",
-    photoHint: "Ganti file: public/images/campus/oail-itera.svg",
+      "Observatorium Astronomi ITERA Lampung (OAIL) menjadi salah satu pusat pengamatan langit modern di Indonesia — dilengkapi kubah teleskop robotik OZT-ALTS untuk pengamatan bulan, planet, hingga riset antariksa.",
+    imageSrc: "/images/campus/oail-itera.webp",
+    imageAlt: "Kubah teleskop Observatorium Astronomi ITERA Lampung (OAIL)",
+    photoHint: "Foto lokal: public/images/campus/oail-itera.webp",
   },
   {
     id: "ukm-himpunan",
-    title: "Kegiatan UKM & Himpunan",
+    title: "Kegiatan UKM, Himpunan & Expo",
     subtitle: "Aktif, Solid, & Kaya Ruang Pengembangan Diri",
     badge: "Campus Life",
     description:
-      "Mulai dari UKM robotika, musik, fotografi, olahraga, e-sport, pecinta alam, hingga Himpunan Mahasiswa Prodi yang solid — kuliah di ITERA membuka banyak ruang untuk mengasah soft skill dan relasi.",
-    // GANTI FOTO ASLI: simpan di public/images/campus/ukm-himpunan.jpg lalu ubah path ini
-    imageSrc: "/images/campus/ukm-himpunan.svg",
-    imageAlt: "Keseruan kegiatan UKM dan Himpunan Mahasiswa ITERA",
-    photoHint: "Ganti file: public/images/campus/ukm-himpunan.svg",
+      "Mulai dari UKM robotika, musik, fotografi, olahraga, e-sport, pecinta alam, pameran karya prodi, hingga Himpunan Mahasiswa yang solid — kuliah di ITERA membuka banyak ruang untuk mengasah soft skill dan relasi.",
+    imageSrc: "/images/campus/ukm-himpunan.webp",
+    imageAlt: "Aktivitas pameran karya dan mahasiswa ITERA saat acara kampus",
+    photoHint: "Foto lokal: public/images/campus/ukm-himpunan.webp",
   },
 ];
 

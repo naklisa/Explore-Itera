@@ -134,21 +134,25 @@ export function QuizSection() {
         <div className="mx-auto max-w-4xl px-4 sm:px-6">
           {/* Page Heading */}
           <div className="mb-5 text-center sm:mb-7">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-amber-900 sm:px-3.5 sm:text-xs">
-              <Compass className="h-3.5 w-3.5 text-amber-700" />
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-amber-900 dark:bg-amber-950/60 dark:text-amber-300 sm:px-3.5 sm:text-xs">
+              <Compass className="h-3.5 w-3.5 text-amber-700 dark:text-[#F59E0B]" />
               18 Soal • Kurikulum Merdeka
             </span>
-            <h1 className="mt-2.5 font-display text-2xl font-extrabold tracking-tight text-[#0F172A] sm:mt-3 sm:text-4xl">
+            <h1 className="mt-2.5 font-display text-2xl font-extrabold tracking-tight text-[#0F172A] dark:text-white sm:mt-3 sm:text-4xl">
               Cocok Masuk Prodi ITERA Mana?
             </h1>
-            <p className="mx-auto mt-2 max-w-2xl text-xs leading-relaxed text-slate-600 sm:text-base">
+            <p className="mx-auto mt-2 max-w-2xl text-xs leading-relaxed text-slate-600 dark:text-slate-400 sm:text-base">
               Dirancang khusus untuk siswa kelas 12 Kurikulum Merdeka (lintas paket
               mata pelajaran pilihan). Jawab 18 pertanyaan untuk memetakan
-              kecocokanmu ke seluruh <strong>41 Program Studi S1 ITERA</strong>.
+              kecocokanmu ke seluruh{" "}
+              <strong className="text-[#0F172A] dark:text-white">
+                41 Program Studi S1 ITERA
+              </strong>
+              .
             </p>
           </div>
 
-          {/* 4-Stage Stepper Pills (Ultra-compact 4-col on mobile) */}
+          {/* 4-Stage Stepper Pills */}
           <div className="mb-4 grid grid-cols-4 gap-1.5 sm:mb-5 sm:gap-2">
             {QUIZ_STAGES.map((stage) => {
               const isCurrent =
@@ -160,10 +164,10 @@ export function QuizSection() {
                   key={stage.number}
                   className={`rounded-xl border px-2 py-2 text-center transition sm:rounded-2xl sm:px-3 sm:py-2.5 sm:text-left ${
                     isCurrent
-                      ? "border-[#0F172A] bg-[#0F172A] text-white shadow-xs"
+                      ? "border-[#0F172A] bg-[#0F172A] text-white shadow-xs dark:border-[#F59E0B] dark:bg-[#F59E0B] dark:text-[#0F172A]"
                       : isDone
-                        ? "border-emerald-200 bg-emerald-50/70 text-emerald-900"
-                        : "border-slate-200 bg-white text-slate-500"
+                        ? "border-emerald-200 bg-emerald-50/70 text-emerald-900 dark:border-emerald-800/70 dark:bg-emerald-950/40 dark:text-emerald-300"
+                        : "border-slate-200 bg-white text-slate-500 dark:border-slate-800 dark:bg-[#0F172A] dark:text-slate-400"
                   }`}
                 >
                   <div className="flex items-center justify-center text-[10px] font-bold uppercase tracking-wider sm:justify-between">
@@ -179,21 +183,21 @@ export function QuizSection() {
           </div>
 
           {/* Quiz Card */}
-          <div className="overflow-hidden rounded-3xl border border-slate-200/90 bg-white shadow-xl shadow-slate-200/50">
+          <div className="overflow-hidden rounded-3xl border border-slate-200/90 bg-white shadow-xl shadow-slate-200/50 dark:border-slate-800 dark:bg-[#0F172A] dark:shadow-black/30">
             {/* Progress Bar Header */}
-            <div className="border-b border-slate-100 bg-slate-50/90 px-5 py-4 sm:px-8">
-              <div className="flex items-center justify-between text-xs font-semibold text-slate-600">
+            <div className="border-b border-slate-100 bg-slate-50/90 px-5 py-4 dark:border-slate-800 dark:bg-[#0B1222] sm:px-8">
+              <div className="flex items-center justify-between text-xs font-semibold text-slate-600 dark:text-slate-300">
                 <span className="flex items-center gap-2">
                   {isFinished ? (
                     <>
                       <Trophy className="h-4 w-4 text-[#D4AF37]" />
-                      <span className="font-bold text-[#0F172A]">
+                      <span className="font-bold text-[#0F172A] dark:text-white">
                         Analisis Selesai — Rekomendasi Siap
                       </span>
                     </>
                   ) : (
                     <>
-                      <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#0F172A] text-[11px] font-bold text-[#F59E0B]">
+                      <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#0F172A] text-[11px] font-bold text-[#F59E0B] dark:bg-[#F59E0B] dark:text-[#0F172A]">
                         {currentIndex + 1}
                       </span>
                       <span>
@@ -202,14 +206,14 @@ export function QuizSection() {
                     </>
                   )}
                 </span>
-                <span className="font-display font-bold text-[#0F172A]">
+                <span className="font-display font-bold text-[#0F172A] dark:text-[#F59E0B]">
                   {progressPercent}%
                 </span>
               </div>
 
-              <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-slate-200">
+              <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
                 <motion.div
-                  className="h-full rounded-full bg-gradient-to-r from-[#0F172A] via-[#D4AF37] to-[#F59E0B]"
+                  className="h-full rounded-full bg-gradient-to-r from-[#0F172A] via-[#D4AF37] to-[#F59E0B] dark:from-[#D4AF37] dark:to-[#F59E0B]"
                   initial={false}
                   animate={{ width: `${progressPercent}%` }}
                   transition={{ duration: 0.25, ease: "easeOut" }}
@@ -228,13 +232,13 @@ export function QuizSection() {
                     exit={{ opacity: 0, x: -16 }}
                     transition={{ duration: 0.18, ease: "easeOut" }}
                   >
-                    <p className="text-xs font-bold uppercase tracking-wider text-[#B45309]">
+                    <p className="text-xs font-bold uppercase tracking-wider text-[#B45309] dark:text-[#F59E0B]">
                       Tahap {currentQuestion.stageNumber} — {currentQuestion.stage}
                     </p>
-                    <h2 className="mt-1.5 font-display text-lg font-extrabold leading-snug text-[#0F172A] sm:text-2xl">
+                    <h2 className="mt-1.5 font-display text-lg font-extrabold leading-snug text-[#0F172A] dark:text-white sm:text-2xl">
                       {currentQuestion.question}
                     </h2>
-                    <p className="mt-1.5 text-xs text-slate-500 sm:text-sm">
+                    <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400 sm:text-sm">
                       {currentQuestion.helperText}
                     </p>
 
@@ -252,15 +256,15 @@ export function QuizSection() {
                             }
                             className={`group flex w-full items-start gap-3.5 rounded-2xl border p-4 text-left transition-all active:scale-[0.99] ${
                               isSelected
-                                ? "border-[#0F172A] bg-[#0F172A] text-white shadow-md"
-                                : "border-slate-200 bg-white text-[#0F172A] hover:border-[#F59E0B] hover:bg-amber-50/40"
+                                ? "border-[#0F172A] bg-[#0F172A] text-white shadow-md dark:border-[#F59E0B] dark:bg-[#F59E0B]/15 dark:text-white"
+                                : "border-slate-200 bg-white text-[#0F172A] hover:border-[#F59E0B] hover:bg-amber-50/40 dark:border-slate-800 dark:bg-[#131C31] dark:text-slate-100 dark:hover:border-[#F59E0B]/70 dark:hover:bg-[#18233C]"
                             }`}
                           >
                             <span
                               className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition ${
                                 isSelected
                                   ? "bg-[#F59E0B] text-[#0F172A]"
-                                  : "bg-slate-100 text-[#0F172A] group-hover:bg-amber-100"
+                                  : "bg-slate-100 text-[#0F172A] group-hover:bg-amber-100 dark:bg-slate-800 dark:text-[#F59E0B] dark:group-hover:bg-amber-950/60"
                               }`}
                             >
                               <QuizIcon name={option.icon} className="h-5 w-5" />
@@ -268,7 +272,9 @@ export function QuizSection() {
                             <div className="min-w-0 flex-1">
                               <p
                                 className={`text-sm font-bold leading-snug sm:text-base ${
-                                  isSelected ? "text-white" : "text-[#0F172A]"
+                                  isSelected
+                                    ? "text-white"
+                                    : "text-[#0F172A] dark:text-white"
                                 }`}
                               >
                                 {option.label}
@@ -277,7 +283,7 @@ export function QuizSection() {
                                 className={`mt-0.5 text-xs leading-relaxed sm:text-sm ${
                                   isSelected
                                     ? "text-slate-300"
-                                    : "text-slate-500"
+                                    : "text-slate-500 dark:text-slate-400"
                                 }`}
                               >
                                 {option.sublabel}
@@ -287,7 +293,7 @@ export function QuizSection() {
                               className={`mt-1 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border transition ${
                                 isSelected
                                   ? "border-[#F59E0B] bg-[#F59E0B] text-[#0F172A]"
-                                  : "border-slate-300 text-transparent group-hover:border-[#F59E0B]"
+                                  : "border-slate-300 text-transparent group-hover:border-[#F59E0B] dark:border-slate-600"
                               }`}
                             >
                               <Check className="h-3.5 w-3.5" />
@@ -303,7 +309,7 @@ export function QuizSection() {
                         type="button"
                         onClick={handlePrev}
                         disabled={currentIndex === 0}
-                        className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40 sm:text-sm"
+                        className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40 dark:text-slate-300 dark:hover:bg-slate-800 sm:text-sm"
                       >
                         <ArrowLeft className="h-4 w-4" />
                         Sebelumnya
@@ -319,7 +325,7 @@ export function QuizSection() {
                               setIsFinished(true);
                             }
                           }}
-                          className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-[#0F172A] px-4 py-2 text-xs font-bold text-white transition hover:bg-slate-800 sm:text-sm"
+                          className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-[#0F172A] px-4 py-2 text-xs font-bold text-white transition hover:bg-slate-800 dark:bg-[#F59E0B] dark:text-[#0F172A] dark:hover:bg-amber-400 sm:text-sm"
                         >
                           {currentIndex + 1 === totalQuestions
                             ? "Lihat Hasil"
@@ -338,7 +344,7 @@ export function QuizSection() {
                     transition={{ duration: 0.25 }}
                   >
                     {/* Top Result Banner */}
-                    <div className="mb-6 rounded-2xl bg-[#0F172A] p-5 text-white sm:p-6">
+                    <div className="mb-6 rounded-2xl bg-[#0F172A] p-5 text-white dark:border dark:border-[#D4AF37]/30 dark:bg-[#0B1222] sm:p-6">
                       <div className="flex flex-wrap items-center justify-between gap-3">
                         <div>
                           <p className="text-xs font-bold uppercase tracking-wider text-[#FDE68A]">
@@ -370,8 +376,8 @@ export function QuizSection() {
                             key={rec.prodi.id}
                             className={`rounded-2xl border p-4 transition sm:p-5 ${
                               isTop
-                                ? "border-[#D4AF37] bg-amber-50/35 ring-1 ring-[#D4AF37]/30"
-                                : "border-slate-200 bg-white"
+                                ? "border-[#D4AF37] bg-amber-50/35 ring-1 ring-[#D4AF37]/30 dark:border-[#D4AF37]/60 dark:bg-amber-950/20"
+                                : "border-slate-200 bg-white dark:border-slate-800 dark:bg-[#131C31]"
                             }`}
                           >
                             <div className="flex flex-wrap items-start justify-between gap-3">
@@ -379,8 +385,8 @@ export function QuizSection() {
                                 <div
                                   className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${
                                     isTop
-                                      ? "bg-[#0F172A] text-[#F59E0B]"
-                                      : "bg-slate-100 text-[#0F172A]"
+                                      ? "bg-[#0F172A] text-[#F59E0B] dark:bg-[#F59E0B] dark:text-[#0F172A]"
+                                      : "bg-slate-100 text-[#0F172A] dark:bg-slate-800 dark:text-[#F59E0B]"
                                   }`}
                                 >
                                   <ProdiIcon
@@ -390,7 +396,7 @@ export function QuizSection() {
                                 </div>
                                 <div>
                                   <div className="flex flex-wrap items-center gap-1.5">
-                                    <span className="text-xs font-extrabold text-[#B45309]">
+                                    <span className="text-xs font-extrabold text-[#B45309] dark:text-[#F59E0B]">
                                       #{index + 1} Rekomendasi
                                     </span>
                                     <span
@@ -398,35 +404,35 @@ export function QuizSection() {
                                     >
                                       {rec.prodi.faculty}
                                     </span>
-                                    <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-bold text-[#0F172A]">
+                                    <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-bold text-[#0F172A] dark:bg-slate-800 dark:text-slate-200">
                                       <Award className="h-3 w-3 text-[#D4AF37]" />
                                       {rec.prodi.akreditasi}
                                     </span>
-                                    <span className="rounded-full bg-[#0F172A] px-2 py-0.5 text-[11px] font-bold text-[#F59E0B]">
+                                    <span className="rounded-full bg-[#0F172A] px-2 py-0.5 text-[11px] font-bold text-[#F59E0B] dark:bg-[#F59E0B] dark:text-[#0F172A]">
                                       {rec.matchPercent}% Cocok
                                     </span>
                                   </div>
-                                  <h3 className="mt-1 font-display text-lg font-extrabold text-[#0F172A]">
+                                  <h3 className="mt-1 font-display text-lg font-extrabold text-[#0F172A] dark:text-white">
                                     {rec.prodi.name}
                                   </h3>
                                 </div>
                               </div>
                             </div>
 
-                            <p className="mt-3 text-xs leading-relaxed text-slate-600 sm:text-sm">
+                            <p className="mt-3 text-xs leading-relaxed text-slate-600 dark:text-slate-300 sm:text-sm">
                               {rec.reason}
                             </p>
 
-                            {/* Mapel Pendukung SNBP (Kurikulum Merdeka) */}
+                            {/* Mapel Pendukung SNBP */}
                             <div className="mt-3 flex flex-wrap items-center gap-1.5">
-                              <span className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-500">
+                              <span className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-500 dark:text-slate-400">
                                 <GraduationCap className="h-3.5 w-3.5 text-[#D4AF37]" />
                                 Mapel Pendukung SNBP:
                               </span>
                               {rec.prodi.mapelPendukung.map((mapel) => (
                                 <span
                                   key={mapel}
-                                  className="rounded-md bg-amber-100/80 px-2 py-0.5 text-[11px] font-bold text-amber-950"
+                                  className="rounded-md bg-amber-100/80 px-2 py-0.5 text-[11px] font-bold text-amber-950 dark:bg-amber-950/60 dark:text-amber-300"
                                 >
                                   {mapel}
                                 </span>
@@ -435,7 +441,7 @@ export function QuizSection() {
 
                             {/* Prospek Kerja */}
                             <div className="mt-3.5">
-                              <p className="mb-1.5 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                              <p className="mb-1.5 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                                 <Briefcase className="h-3.5 w-3.5 text-[#D4AF37]" />
                                 Prospek Kerja Utama
                               </p>
@@ -443,7 +449,7 @@ export function QuizSection() {
                                 {rec.prodi.prospekKerja.slice(0, 3).map((job) => (
                                   <span
                                     key={job}
-                                    className="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700"
+                                    className="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700 dark:bg-slate-800 dark:text-slate-200"
                                   >
                                     {job}
                                   </span>
@@ -455,9 +461,9 @@ export function QuizSection() {
                               <button
                                 type="button"
                                 onClick={() => setSelectedProdi(rec.prodi)}
-                                className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-[#0F172A] px-4 py-2 text-xs font-bold text-white transition hover:bg-slate-800 sm:text-sm"
+                                className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-[#0F172A] px-4 py-2 text-xs font-bold text-white transition hover:bg-slate-800 dark:bg-[#F59E0B] dark:text-[#0F172A] dark:hover:bg-amber-400 sm:text-sm"
                               >
-                                <Eye className="h-4 w-4 text-[#F59E0B]" />
+                                <Eye className="h-4 w-4 text-[#F59E0B] dark:text-[#0F172A]" />
                                 Lihat Detail Prodi
                               </button>
                               <a
@@ -466,9 +472,9 @@ export function QuizSection() {
                                 )}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:border-emerald-400 hover:bg-emerald-50 hover:text-emerald-800 sm:text-sm"
+                                className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:border-emerald-400 hover:bg-emerald-50 hover:text-emerald-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-emerald-600 dark:hover:bg-emerald-950/60 dark:hover:text-emerald-300 sm:text-sm"
                               >
-                                <MessageCircle className="h-4 w-4 text-emerald-600" />
+                                <MessageCircle className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
                                 Tanya Kating
                               </a>
                             </div>
@@ -478,7 +484,7 @@ export function QuizSection() {
                     </div>
 
                     {/* Result Bottom Controls */}
-                    <div className="mt-6 flex flex-col gap-2.5 border-t border-slate-100 pt-5 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="mt-6 flex flex-col gap-2.5 border-t border-slate-100 pt-5 dark:border-slate-800 sm:flex-row sm:items-center sm:justify-between">
                       <div className="flex flex-col gap-2.5 sm:flex-row">
                         <button
                           type="button"
@@ -491,7 +497,7 @@ export function QuizSection() {
                         <button
                           type="button"
                           onClick={handleRestart}
-                          className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-bold text-slate-700 transition hover:bg-slate-50 active:scale-[0.98]"
+                          className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-bold text-slate-700 transition hover:bg-slate-50 active:scale-[0.98] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
                         >
                           <RotateCcw className="h-4 w-4" />
                           Ulangi Kuis
@@ -501,7 +507,7 @@ export function QuizSection() {
                       {shareFeedback && (
                         <span
                           role="status"
-                          className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-700"
+                          className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300"
                         >
                           <Check className="h-4 w-4" />
                           {shareFeedback}

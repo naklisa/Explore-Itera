@@ -8,7 +8,7 @@ export function Footer() {
   const { officialLinks, navItems, accreditationInstitution } = SITE_CONFIG;
 
   return (
-    <footer className="border-t border-slate-200 bg-[#0F172A] pb-24 pt-12 text-slate-300 sm:pb-12">
+    <footer className="border-t border-slate-200 bg-[#0F172A] pb-24 pt-12 text-slate-300 dark:border-slate-800 dark:bg-[#070C18] sm:pb-12">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <div className="grid gap-8 md:grid-cols-12">
           {/* Brand & Logo ITERA */}
