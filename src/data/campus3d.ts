@@ -14,11 +14,14 @@ export type TimeOfDay = "day" | "sunset" | "night";
 
 export type GameMode =
   | "explore"
+  | "free-roam"
   | "maba-sprint"
   | "energy-night"
   | "scooter-race"
   | "geoguessr"
   | "photo-hunt";
+
+export const FREE_ROAM_START: [number, number, number] = [2.0, 0, -11.4];
 
 export type ZoneId =
   | "gerbang"
@@ -287,7 +290,7 @@ export function getZoneById(id: ZoneId): CampusZone {
 // ============================================================================
 
 export interface MiniGameMeta {
-  id: Exclude<GameMode, "explore">;
+  id: Exclude<GameMode, "explore" | "free-roam">;
   title: string;
   tagline: string;
   controlHint: string;
