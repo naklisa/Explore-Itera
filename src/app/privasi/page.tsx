@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowLeft, Database, Eye, Lock, ShieldCheck, UserCheck } from "lucide-react";
+import { ArrowLeft, Database, Eye, Lock, UserCheck } from "lucide-react";
 
 export const metadata: Metadata = {
   title: "Kebijakan Privasi",
@@ -60,11 +60,7 @@ export default function PrivasiPage() {
         <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-lg shadow-slate-200/40 dark:border-slate-800 dark:bg-[#0F172A] dark:shadow-black/30">
           {/* Header */}
           <div className="bg-[#0F172A] px-6 py-8 text-white dark:border-b dark:border-slate-800 dark:bg-[#0B1222] sm:px-8">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#F59E0B]/40 bg-[#F59E0B]/15 px-3 py-1 text-xs font-bold text-[#FDE68A]">
-              <ShieldCheck className="h-3.5 w-3.5 text-[#F59E0B]" />
-              Kebijakan Privasi • Explore ITERA
-            </span>
-            <h1 className="mt-4 font-display text-2xl font-extrabold leading-tight sm:text-3xl">
+            <h1 className="font-display text-2xl font-extrabold leading-tight sm:text-3xl">
               Kebijakan Privasi &amp; Penggunaan Data
             </h1>
             <p className="mt-2 text-xs leading-relaxed text-slate-300 sm:text-sm">

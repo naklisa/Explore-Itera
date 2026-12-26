@@ -155,11 +155,7 @@ export function KatingDirectorySection({
       {/* Header Direktori */}
       <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
         <div>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3.5 py-1 text-xs font-bold uppercase tracking-wide text-amber-900 dark:bg-amber-950/60 dark:text-amber-300">
-            <Users className="h-3.5 w-3.5 text-amber-700 dark:text-[#F59E0B]" />
-            Direktori Kating ITERA per Asal Sekolah
-          </span>
-          <h1 className="mt-3 font-display text-2xl font-extrabold tracking-tight text-[#0F172A] dark:text-white sm:text-4xl">
+          <h1 className="font-display text-2xl font-extrabold tracking-tight text-[#0F172A] dark:text-white sm:text-4xl">
             Cari Kakak Tingkat dari SMA-mu di ITERA
           </h1>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-600 dark:text-slate-400 sm:text-base">
@@ -189,7 +185,7 @@ export function KatingDirectorySection({
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Cari nama kating, nama prodi, atau nama sekolah asal..."
             aria-label="Cari kakak tingkat ITERA berdasarkan nama, prodi, atau sekolah"
-            className="w-full rounded-2xl border border-slate-200 bg-slate-50 py-3 pl-11 pr-10 text-sm text-[#0F172A] placeholder:text-slate-400 transition focus:border-[#0F172A] focus:bg-white focus:outline-none focus:ring-4 focus:ring-amber-400/20 dark:border-slate-700 dark:bg-[#090F1E] dark:text-white dark:placeholder:text-slate-500 dark:focus:border-[#F59E0B]"
+            className="w-full rounded-2xl border border-slate-200 bg-slate-50 py-3 pl-11 pr-10 text-sm text-[#0F172A] placeholder:text-slate-400 transition focus:border-[#0F172A] focus:bg-white focus:outline-none focus:ring-4 focus:ring-amber-400/20 dark:border-slate-700 dark:bg-[#090F1E] dark:text-white dark:placeholder:text-slate-500 dark:focus:border-[#F59E0B] dark:focus:bg-[#0B1222]"
           />
           {searchQuery && (
             <button

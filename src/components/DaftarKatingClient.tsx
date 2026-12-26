@@ -187,7 +187,7 @@ export function DaftarKatingClient({
       return "File harus berupa gambar (JPG, PNG, atau WebP).";
     }
     if (file.size > MAX_UPLOAD_BYTES) {
-      return "Ukuran gambar maksimal 2 MB. Kompres atau pilih foto lain.";
+      return "Ukuran gambar maksimal 1 MB. Kompres atau pilih foto lain.";
     }
     return null;
   };
@@ -481,19 +481,13 @@ export function DaftarKatingClient({
           <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-xl shadow-slate-200/50 dark:border-slate-800 dark:bg-[#0F172A] dark:shadow-black/30">
             {/* Dark Navy Top Header */}
             <div className="bg-[#0F172A] px-6 py-8 text-white dark:border-b dark:border-slate-800 dark:bg-[#0B1222] sm:px-8">
-              <div className="flex items-center gap-3">
-                <div className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-xl bg-white p-1.5">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={SITE_CONFIG.logoPath}
-                    alt="Logo Resmi ITERA"
-                    className="h-full w-full object-contain"
-                  />
-                </div>
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#F59E0B]/40 bg-[#F59E0B]/15 px-3 py-1 text-xs font-bold text-[#FDE68A]">
-                  <ShieldCheck className="h-3.5 w-3.5 text-[#F59E0B]" />
-                  Portal Khusus Mahasiswa ITERA
-                </span>
+              <div className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-xl bg-white p-1.5">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={SITE_CONFIG.logoPath}
+                  alt="Logo Resmi ITERA"
+                  className="h-full w-full object-contain"
+                />
               </div>
               <h1 className="mt-4 font-display text-2xl font-extrabold leading-tight sm:text-3xl">
                 Daftar Sebagai Kakak Tingkat Expo ITERA
@@ -696,7 +690,7 @@ export function DaftarKatingClient({
                 {/* 8. Foto Profil Upload */}
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
-                    Foto Profil (Opsional • Maks. 2 MB)
+                    Foto Profil (Opsional • Maks. 1 MB)
                   </label>
                   <div className="mt-2.5 flex flex-wrap items-center gap-4">
                     {avatarPreview ? (
@@ -759,7 +753,7 @@ export function DaftarKatingClient({
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
                     placeholder="Contoh: Budi Santoso"
-                    className="mt-2 w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-[#0F172A] placeholder:text-slate-400 focus:border-[#0F172A] focus:bg-white focus:outline-none focus:ring-4 focus:ring-amber-400/20 dark:border-slate-700 dark:bg-[#090F1E] dark:text-white dark:placeholder:text-slate-500 dark:focus:border-[#F59E0B]"
+                    className="mt-2 w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-[#0F172A] placeholder:text-slate-400 focus:border-[#0F172A] focus:bg-white focus:outline-none focus:ring-4 focus:ring-amber-400/20 dark:border-slate-700 dark:bg-[#090F1E] dark:text-white dark:placeholder:text-slate-500 dark:focus:border-[#F59E0B] dark:focus:bg-[#0B1222]"
                   />
                 </div>
 
@@ -792,11 +786,20 @@ export function DaftarKatingClient({
                     required={!showAddSchool}
                     value={schoolId}
                     onChange={(e) => setSchoolId(e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-medium text-[#0F172A] focus:border-[#0F172A] focus:bg-white focus:outline-none focus:ring-4 focus:ring-amber-400/20 dark:border-slate-700 dark:bg-[#090F1E] dark:text-white dark:focus:border-[#F59E0B]"
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-medium text-[#0F172A] focus:border-[#0F172A] focus:bg-white focus:outline-none focus:ring-4 focus:ring-amber-400/20 dark:border-slate-700 dark:bg-[#090F1E] dark:text-white dark:focus:border-[#F59E0B] dark:focus:bg-[#0B1222]"
                   >
-                    <option value="">-- Pilih Asal Sekolahmu --</option>
+                    <option
+                      value=""
+                      className="bg-white text-[#0F172A] dark:bg-[#0F172A] dark:text-slate-100"
+                    >
+                      -- Pilih Asal Sekolahmu --
+                    </option>
                     {schools.map((school) => (
-                      <option key={school.id} value={school.id}>
+                      <option
+                        key={school.id}
+                        value={school.id}
+                        className="bg-white text-[#0F172A] dark:bg-[#0F172A] dark:text-slate-100"
+                      >
                         {school.name}
                         {school.city ? ` (${school.city})` : ""}
                       </option>
@@ -861,7 +864,7 @@ export function DaftarKatingClient({
 
                       <div>
                         <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300">
-                          Logo SMA (Opsional • PNG/JPG/WebP maks. 2 MB)
+                          Logo SMA (Opsional • PNG/JPG/WebP maks. 1 MB)
                         </label>
                         <div className="mt-1.5 flex flex-wrap items-center gap-3">
                           {newSchoolLogoPreview && (
@@ -941,15 +944,20 @@ export function DaftarKatingClient({
                       required
                       value={prodiId}
                       onChange={(e) => setProdiId(e.target.value)}
-                      className="mt-2 w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-medium text-[#0F172A] focus:border-[#0F172A] focus:bg-white focus:outline-none focus:ring-4 focus:ring-amber-400/20 dark:border-slate-700 dark:bg-[#090F1E] dark:text-white dark:focus:border-[#F59E0B]"
+                      className="mt-2 w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-medium text-[#0F172A] focus:border-[#0F172A] focus:bg-white focus:outline-none focus:ring-4 focus:ring-amber-400/20 dark:border-slate-700 dark:bg-[#090F1E] dark:text-white dark:focus:border-[#F59E0B] dark:focus:bg-[#0B1222]"
                     >
                       {groupedProdi.map((group) => (
                         <optgroup
                           key={group.code}
                           label={`${group.code} — ${group.facultyName}`}
+                          className="bg-slate-100 font-bold text-[#0F172A] dark:bg-[#0B1222] dark:text-[#F59E0B]"
                         >
                           {group.items.map((p) => (
-                            <option key={p.id} value={p.id}>
+                            <option
+                              key={p.id}
+                              value={p.id}
+                              className="bg-white font-normal text-[#0F172A] dark:bg-[#0F172A] dark:text-slate-100"
+                            >
                               {p.name}
                             </option>
                           ))}
@@ -970,10 +978,14 @@ export function DaftarKatingClient({
                       required
                       value={angkatan}
                       onChange={(e) => setAngkatan(Number(e.target.value))}
-                      className="mt-2 w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-medium text-[#0F172A] focus:border-[#0F172A] focus:bg-white focus:outline-none focus:ring-4 focus:ring-amber-400/20 dark:border-slate-700 dark:bg-[#090F1E] dark:text-white dark:focus:border-[#F59E0B]"
+                      className="mt-2 w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-medium text-[#0F172A] focus:border-[#0F172A] focus:bg-white focus:outline-none focus:ring-4 focus:ring-amber-400/20 dark:border-slate-700 dark:bg-[#090F1E] dark:text-white dark:focus:border-[#F59E0B] dark:focus:bg-[#0B1222]"
                     >
                       {ANGKATAN_OPTIONS.map((year) => (
-                        <option key={year} value={year}>
+                        <option
+                          key={year}
+                          value={year}
+                          className="bg-white text-[#0F172A] dark:bg-[#0F172A] dark:text-slate-100"
+                        >
                           {year}
                         </option>
                       ))}
@@ -1009,7 +1021,7 @@ export function DaftarKatingClient({
                     value={tagline}
                     onChange={(e) => setTagline(e.target.value)}
                     placeholder="Contoh: Bisa tanya soal SNBT, ngoding, & kosan Airan"
-                    className="mt-2 w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-[#0F172A] placeholder:text-slate-400 focus:border-[#0F172A] focus:bg-white focus:outline-none focus:ring-4 focus:ring-amber-400/20 dark:border-slate-700 dark:bg-[#090F1E] dark:text-white dark:placeholder:text-slate-500 dark:focus:border-[#F59E0B]"
+                    className="mt-2 w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-[#0F172A] placeholder:text-slate-400 focus:border-[#0F172A] focus:bg-white focus:outline-none focus:ring-4 focus:ring-amber-400/20 dark:border-slate-700 dark:bg-[#090F1E] dark:text-white dark:placeholder:text-slate-500 dark:focus:border-[#F59E0B] dark:focus:bg-[#0B1222]"
                   />
                 </div>
 

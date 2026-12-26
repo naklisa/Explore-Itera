@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowLeft,
@@ -8,10 +9,13 @@ import {
   Award,
   Briefcase,
   Check,
+  Clock,
   Compass,
   Eye,
   GraduationCap,
+  Layers,
   MessageCircle,
+  Play,
   RotateCcw,
   Share2,
   Trophy,
@@ -23,11 +27,11 @@ import {
   type QuizRecommendation,
 } from "@/data/quiz";
 import { FACULTIES, type ProdiItem } from "@/data/prodi";
-import { getWhatsAppUrl } from "@/data/config";
 import { ProdiIcon, QuizIcon } from "./ProdiIcon";
 import { ProdiDetailModal } from "./ProdiDetailModal";
 
 export function QuizSection() {
+  const [hasStarted, setHasStarted] = useState(false);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [isFinished, setIsFinished] = useState(false);
@@ -73,6 +77,7 @@ export function QuizSection() {
     setAnswers({});
     setCurrentIndex(0);
     setIsFinished(false);
+    setHasStarted(true);
     setShareFeedback(null);
   };
 
@@ -134,11 +139,7 @@ export function QuizSection() {
         <div className="mx-auto max-w-4xl px-4 sm:px-6">
           {/* Page Heading */}
           <div className="mb-5 text-center sm:mb-7">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-amber-900 dark:bg-amber-950/60 dark:text-amber-300 sm:px-3.5 sm:text-xs">
-              <Compass className="h-3.5 w-3.5 text-amber-700 dark:text-[#F59E0B]" />
-              18 Soal • Kurikulum Merdeka
-            </span>
-            <h1 className="mt-2.5 font-display text-2xl font-extrabold tracking-tight text-[#0F172A] dark:text-white sm:mt-3 sm:text-4xl">
+            <h1 className="font-display text-2xl font-extrabold tracking-tight text-[#0F172A] dark:text-white sm:text-4xl">
               Cocok Masuk Prodi ITERA Mana?
             </h1>
             <p className="mx-auto mt-2 max-w-2xl text-xs leading-relaxed text-slate-600 dark:text-slate-400 sm:text-base">
@@ -152,38 +153,117 @@ export function QuizSection() {
             </p>
           </div>
 
-          {/* 4-Stage Stepper Pills */}
-          <div className="mb-4 grid grid-cols-4 gap-1.5 sm:mb-5 sm:gap-2">
-            {QUIZ_STAGES.map((stage) => {
-              const isCurrent =
-                !isFinished && currentQuestion.stageNumber === stage.number;
-              const isDone =
-                isFinished || currentQuestion.stageNumber > stage.number;
-              return (
-                <div
-                  key={stage.number}
-                  className={`rounded-xl border px-2 py-2 text-center transition sm:rounded-2xl sm:px-3 sm:py-2.5 sm:text-left ${
-                    isCurrent
-                      ? "border-[#0F172A] bg-[#0F172A] text-white shadow-xs dark:border-[#F59E0B] dark:bg-[#F59E0B] dark:text-[#0F172A]"
-                      : isDone
-                        ? "border-emerald-200 bg-emerald-50/70 text-emerald-900 dark:border-emerald-800/70 dark:bg-emerald-950/40 dark:text-emerald-300"
-                        : "border-slate-200 bg-white text-slate-500 dark:border-slate-800 dark:bg-[#0F172A] dark:text-slate-400"
-                  }`}
-                >
-                  <div className="flex items-center justify-center text-[10px] font-bold uppercase tracking-wider sm:justify-between">
-                    <span>Tahap {stage.number}</span>
-                    <span className="hidden sm:inline">{stage.range}</span>
-                  </div>
-                  <p className="mt-0.5 hidden truncate text-xs font-extrabold sm:block">
-                    {stage.title}
+          {!hasStarted ? (
+            /* LAYAR PEMBUKA KUIS SEBELUM MULAI */
+            <motion.div
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.25 }}
+              className="overflow-hidden rounded-3xl border border-slate-200/90 bg-white shadow-xl shadow-slate-200/50 dark:border-slate-800 dark:bg-[#0F172A] dark:shadow-black/30"
+            >
+              <div className="bg-[#0F172A] px-6 py-7 text-center text-white dark:border-b dark:border-slate-800 dark:bg-[#0B1222] sm:px-8 sm:py-9">
+                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#F59E0B]/15 text-[#F59E0B] ring-1 ring-[#F59E0B]/35">
+                  <Compass className="h-7 w-7" />
+                </div>
+                <h2 className="mt-4 font-display text-xl font-extrabold sm:text-2xl">
+                  Siap Cek Kecocokan Jurusanmu di ITERA?
+                </h2>
+                <p className="mx-auto mt-2 max-w-xl text-xs leading-relaxed text-slate-300 sm:text-sm">
+                  Tidak ada jawaban benar atau salah. Jawab santai sesuai mata
+                  pelajaran pilihan, gaya belajar, dan karier impianmu agar hasil
+                  rekomendasi Top 3 Prodi makin akurat.
+                </p>
+
+                <div className="mt-5 flex flex-wrap items-center justify-center gap-2 text-xs font-semibold text-slate-200">
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3 py-1.5">
+                    <Layers className="h-3.5 w-3.5 text-[#F59E0B]" />
+                    18 Pertanyaan (4 Tahap)
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3 py-1.5">
+                    <Clock className="h-3.5 w-3.5 text-[#F59E0B]" />
+                    Estimasi 2–3 Menit
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3 py-1.5">
+                    <GraduationCap className="h-3.5 w-3.5 text-[#F59E0B]" />
+                    Hasil Top 3 dari 41 Prodi
+                  </span>
+                </div>
+              </div>
+
+              <div className="p-6 sm:p-8">
+                <p className="text-center text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  Gambaran 4 Tahap Kuis
+                </p>
+                <div className="mt-3 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+                  {QUIZ_STAGES.map((stage) => (
+                    <div
+                      key={stage.number}
+                      className="rounded-2xl border border-slate-200 bg-slate-50 p-3.5 dark:border-slate-800 dark:bg-[#131C31]"
+                    >
+                      <div className="flex items-center justify-between text-[11px] font-bold text-[#B45309] dark:text-[#F59E0B]">
+                        <span>Tahap {stage.number}</span>
+                        <span className="text-slate-500 dark:text-slate-400">
+                          {stage.range}
+                        </span>
+                      </div>
+                      <p className="mt-1 font-display text-sm font-extrabold text-[#0F172A] dark:text-white">
+                        {stage.title}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="mt-7 flex flex-col items-center">
+                  <button
+                    type="button"
+                    onClick={() => setHasStarted(true)}
+                    className="inline-flex min-h-[54px] w-full items-center justify-center gap-2.5 rounded-2xl bg-[#F59E0B] px-8 py-3.5 font-display text-base font-extrabold text-[#0F172A] shadow-lg shadow-amber-500/20 transition hover:bg-amber-400 active:scale-[0.98] sm:w-auto sm:min-w-[240px]"
+                  >
+                    <Play className="h-4 w-4 fill-current" />
+                    Ayo Mulai
+                    <ArrowRight className="h-4 w-4" />
+                  </button>
+                  <p className="mt-2.5 text-center text-[11px] text-slate-500 dark:text-slate-400">
+                    Gratis tanpa login — hasil bisa langsung dibagikan atau
+                    diulangi kapan saja.
                   </p>
                 </div>
-              );
-            })}
-          </div>
+              </div>
+            </motion.div>
+          ) : (
+            <>
+              {/* 4-Stage Stepper Pills */}
+              <div className="mb-4 grid grid-cols-4 gap-1.5 sm:mb-5 sm:gap-2">
+                {QUIZ_STAGES.map((stage) => {
+                  const isCurrent =
+                    !isFinished && currentQuestion.stageNumber === stage.number;
+                  const isDone =
+                    isFinished || currentQuestion.stageNumber > stage.number;
+                  return (
+                    <div
+                      key={stage.number}
+                      className={`rounded-xl border px-2 py-2 text-center transition sm:rounded-2xl sm:px-3 sm:py-2.5 sm:text-left ${
+                        isCurrent
+                          ? "border-[#0F172A] bg-[#0F172A] text-white shadow-xs dark:border-[#F59E0B] dark:bg-[#F59E0B] dark:text-[#0F172A]"
+                          : isDone
+                            ? "border-emerald-200 bg-emerald-50/70 text-emerald-900 dark:border-emerald-800/70 dark:bg-emerald-950/40 dark:text-emerald-300"
+                            : "border-slate-200 bg-white text-slate-500 dark:border-slate-800 dark:bg-[#0F172A] dark:text-slate-400"
+                      }`}
+                    >
+                      <div className="flex items-center justify-center text-[10px] font-bold uppercase tracking-wider sm:justify-between">
+                        <span>Tahap {stage.number}</span>
+                        <span className="hidden sm:inline">{stage.range}</span>
+                      </div>
+                      <p className="mt-0.5 hidden truncate text-xs font-extrabold sm:block">
+                        {stage.title}
+                      </p>
+                    </div>
+                  );
+                })}
+              </div>
 
-          {/* Quiz Card */}
-          <div className="overflow-hidden rounded-3xl border border-slate-200/90 bg-white shadow-xl shadow-slate-200/50 dark:border-slate-800 dark:bg-[#0F172A] dark:shadow-black/30">
+              {/* Quiz Card */}
+              <div className="overflow-hidden rounded-3xl border border-slate-200/90 bg-white shadow-xl shadow-slate-200/50 dark:border-slate-800 dark:bg-[#0F172A] dark:shadow-black/30">
             {/* Progress Bar Header */}
             <div className="border-b border-slate-100 bg-slate-50/90 px-5 py-4 dark:border-slate-800 dark:bg-[#0B1222] sm:px-8">
               <div className="flex items-center justify-between text-xs font-semibold text-slate-600 dark:text-slate-300">
@@ -466,17 +546,13 @@ export function QuizSection() {
                                 <Eye className="h-4 w-4 text-[#F59E0B] dark:text-[#0F172A]" />
                                 Lihat Detail Prodi
                               </button>
-                              <a
-                                href={getWhatsAppUrl(
-                                  `Halo kak, aku habis ikut kuis 18 pertanyaan ITERA dan hasilnya cocok di ${rec.prodi.name}. Boleh tanya-tanya soal prodi ini?`
-                                )}
-                                target="_blank"
-                                rel="noopener noreferrer"
+                              <Link
+                                href="/tanya-kating"
                                 className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:border-emerald-400 hover:bg-emerald-50 hover:text-emerald-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-emerald-600 dark:hover:bg-emerald-950/60 dark:hover:text-emerald-300 sm:text-sm"
                               >
                                 <MessageCircle className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
                                 Tanya Kating
-                              </a>
+                              </Link>
                             </div>
                           </div>
                         );
@@ -519,6 +595,8 @@ export function QuizSection() {
               </AnimatePresence>
             </div>
           </div>
+            </>
+          )}
         </div>
       </section>
 

@@ -4,8 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowRight, Instagram, MessageCircle, Users, X } from "lucide-react";
-import { SITE_CONFIG, getWhatsAppUrl } from "@/data/config";
+import { ArrowRight, MessageCircle, Search, Users, X } from "lucide-react";
+import { SITE_CONFIG } from "@/data/config";
 
 export function FloatingKatingFab() {
   const pathname = usePathname();
@@ -63,41 +63,24 @@ export function FloatingKatingFab() {
             </div>
 
             <div className="space-y-1">
-              <a
-                href={getWhatsAppUrl()}
-                target="_blank"
-                rel="noopener noreferrer"
+              <Link
+                href="/tanya-kating"
                 onClick={() => setIsOpen(false)}
-                className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-xs font-bold text-[#0F172A] transition hover:bg-emerald-50 hover:text-emerald-800 dark:text-slate-100 dark:hover:bg-emerald-950/60 dark:hover:text-emerald-300"
+                className="flex items-center justify-between gap-2.5 rounded-xl px-3 py-2.5 text-xs font-bold text-[#0F172A] transition hover:bg-emerald-50 hover:text-emerald-800 dark:text-slate-100 dark:hover:bg-emerald-950/60 dark:hover:text-emerald-300"
               >
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-600 text-white">
-                  <MessageCircle className="h-4 w-4" />
-                </span>
-                <div>
-                  <p>Chat WA Kating</p>
-                  <p className="text-[10px] font-medium text-slate-500 dark:text-slate-400">
-                    Tanya langsung via WhatsApp
-                  </p>
+                <div className="flex items-center gap-2.5">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-600 text-white">
+                    <Search className="h-4 w-4" />
+                  </span>
+                  <div>
+                    <p>Cari Kating SMA-mu</p>
+                    <p className="text-[10px] font-medium text-slate-500 dark:text-slate-400">
+                      Direktori kating per sekolah
+                    </p>
+                  </div>
                 </div>
-              </a>
-
-              <a
-                href={tanyaKating.instagramUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={() => setIsOpen(false)}
-                className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-xs font-bold text-[#0F172A] transition hover:bg-pink-50 hover:text-pink-800 dark:text-slate-100 dark:hover:bg-pink-950/50 dark:hover:text-pink-300"
-              >
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-tr from-amber-500 via-pink-500 to-purple-600 text-white">
-                  <Instagram className="h-4 w-4" />
-                </span>
-                <div>
-                  <p>Instagram Expo</p>
-                  <p className="text-[10px] font-medium text-slate-500 dark:text-slate-400">
-                    {tanyaKating.instagramHandle}
-                  </p>
-                </div>
-              </a>
+                <ArrowRight className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+              </Link>
 
               <a
                 href={tanyaKating.mabaGroupUrl}
@@ -116,15 +99,6 @@ export function FloatingKatingFab() {
                   </p>
                 </div>
               </a>
-
-              <Link
-                href="/tanya-kating"
-                onClick={() => setIsOpen(false)}
-                className="mt-1 flex items-center justify-between rounded-xl border-t border-slate-100 px-3 py-2 text-[11px] font-bold text-slate-600 transition hover:bg-slate-50 hover:text-[#0F172A] dark:border-slate-800 dark:text-slate-400 dark:hover:bg-slate-800/80 dark:hover:text-white"
-              >
-                <span>Buka halaman Tanya Kating</span>
-                <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
             </div>
           </motion.div>
         )}

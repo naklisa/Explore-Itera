@@ -1,6 +1,6 @@
 export const ITERA_STUDENT_DOMAIN = "@student.itera.ac.id";
 export const KATING_ASSETS_BUCKET = "kating-assets";
-export const MAX_UPLOAD_BYTES = 2 * 1024 * 1024; // 2 MB
+export const MAX_UPLOAD_BYTES = 1 * 1024 * 1024; // 1 MB
 
 export interface SchoolRecord {
   id: string;

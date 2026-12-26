@@ -130,6 +130,131 @@ export const JALUR_MASUK_LIST: JalurMasukItem[] = [
   },
 ];
 
+export interface UktGroupItem {
+  golongan: number;
+  label: string;
+  nominal: number;
+  tier: "Rendah" | "Menengah" | "Atas";
+  note: string;
+}
+
+/**
+ * SEBARAN 12 GOLONGAN UKT ITERA (PER SEMESTER)
+ * Sumber acuan resmi: pmb.itera.ac.id & Keputusan Rektor ITERA.
+ */
+export const UKT_ITERA_DATA = {
+  title: "Sebaran 12 Golongan UKT S1 ITERA",
+  badge: "12 Golongan Berkeadilan",
+  rangeLabel: "Rp 500.000 – Rp 9.500.000 / semester",
+  kipLabel: "KIP-Kuliah: Rp 0 (Bebas UKT)",
+  summary:
+    "Uang Kuliah Tunggal (UKT) ITERA dibagi ke dalam 12 golongan dari nominal terkecil hingga tertinggi per semester. Besaran UKT untuk jalur reguler (SNBP & SNBT) ditetapkan secara berkeadilan berdasarkan verifikasi kemampuan ekonomi orang tua/wali melalui Data Induk Mahasiswa (DIM), dan sudah mencakup biaya praktikum serta fasilitas akademik tanpa pungutan tambahan per SKS.",
+  maxNominal: 9500000,
+  groups: [
+    {
+      golongan: 1,
+      label: "Golongan 1",
+      nominal: 500000,
+      tier: "Rendah",
+      note: "Kelompok subsidi tertinggi bagi keluarga dengan keterbatasan ekonomi",
+    },
+    {
+      golongan: 2,
+      label: "Golongan 2",
+      nominal: 1000000,
+      tier: "Rendah",
+      note: "Kelompok ekonomi rendah sesuai hasil verifikasi berkas DIM",
+    },
+    {
+      golongan: 3,
+      label: "Golongan 3",
+      nominal: 2000000,
+      tier: "Rendah",
+      note: "Transisi golongan rendah menuju menengah bawah",
+    },
+    {
+      golongan: 4,
+      label: "Golongan 4",
+      nominal: 2750000,
+      tier: "Menengah",
+      note: "Kelompok ekonomi menengah bawah",
+    },
+    {
+      golongan: 5,
+      label: "Golongan 5",
+      nominal: 3500000,
+      tier: "Menengah",
+      note: "Kelompok ekonomi menengah standar",
+    },
+    {
+      golongan: 6,
+      label: "Golongan 6",
+      nominal: 4250000,
+      tier: "Menengah",
+      note: "Kelompok ekonomi menengah",
+    },
+    {
+      golongan: 7,
+      label: "Golongan 7",
+      nominal: 5000000,
+      tier: "Menengah",
+      note: "Kelompok ekonomi menengah atas",
+    },
+    {
+      golongan: 8,
+      label: "Golongan 8",
+      nominal: 5750000,
+      tier: "Menengah",
+      note: "Kelompok ekonomi menengah atas lanjutan",
+    },
+    {
+      golongan: 9,
+      label: "Golongan 9",
+      nominal: 6500000,
+      tier: "Atas",
+      note: "Kelompok ekonomi mampu",
+    },
+    {
+      golongan: 10,
+      label: "Golongan 10",
+      nominal: 7250000,
+      tier: "Atas",
+      note: "Kelompok ekonomi mampu lanjutan",
+    },
+    {
+      golongan: 11,
+      label: "Golongan 11",
+      nominal: 8000000,
+      tier: "Atas",
+      note: "Kelompok ekonomi atas",
+    },
+    {
+      golongan: 12,
+      label: "Golongan 12",
+      nominal: 9500000,
+      tier: "Atas",
+      note: "Nominal puncak tertinggi di mayoritas prodi (sebagian prodi mulai Rp 8,8 jt – Rp 9,5 jt)",
+    },
+  ] as UktGroupItem[],
+  highlights: [
+    {
+      title: "Penetapan Jalur SNBP & SNBT",
+      detail:
+        "Golongan UKT ditetapkan setelah lulus seleksi berdasarkan verifikasi data ekonomi di DIM (penghasilan orang tua, daya listrik, jumlah tanggungan keluarga, dan kondisi rumah).",
+    },
+    {
+      title: "Bebas UKT Bagi Penerima KIP-Kuliah",
+      detail:
+        "Mahasiswa penerima KIP-Kuliah dibebaskan dari pembayaran UKT (Rp 0) sampai lulus tepat waktu sekaligus memperoleh bantuan biaya hidup bulanan.",
+    },
+    {
+      title: "Ketentuan Jalur Mandiri (SMMPTN-Barat)",
+      detail:
+        "Peserta jalur mandiri umumnya dikenakan UKT golongan atas serta Iuran Pengembangan Institusi (IPI/SPI) yang dibayarkan satu kali di awal perkuliahan sesuai SK Rektor.",
+    },
+  ],
+};
+
 export interface DocumentStage {
   id: string;
   stageTitle: string;

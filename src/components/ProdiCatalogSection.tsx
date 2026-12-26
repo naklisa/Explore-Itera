@@ -7,13 +7,11 @@ import {
   Eye,
   FileCheck2,
   Search,
-  SlidersHorizontal,
   X,
 } from "lucide-react";
 import {
   FACULTIES,
   PRODI_LIST,
-  PRODI_STATS,
   type AccreditationGrade,
   type FacultyCode,
   type ProdiItem,
@@ -29,17 +27,6 @@ const ACCREDITATION_ORDER: AccreditationGrade[] = [
   "Baik Sekali",
   "Baik",
   "Terakreditasi",
-];
-
-const QUICK_SEARCH_CHIPS = [
-  { label: "Informatika / AI", query: "informatika" },
-  { label: "Mapel Ekonomi", query: "ekonomi" },
-  { label: "Mapel Geografi", query: "geografi" },
-  { label: "Mapel Kimia", query: "kimia" },
-  { label: "Mapel Biologi", query: "biologi" },
-  { label: "Seni Budaya", query: "seni budaya" },
-  { label: "Energi & Tambang", query: "energi" },
-  { label: "Skincare & Obat", query: "skincare" },
 ];
 
 function getAccBadgeClasses(grade: AccreditationGrade): string {
@@ -168,11 +155,7 @@ export function ProdiCatalogSection() {
           {/* Header */}
           <div className="mb-5 flex flex-col justify-between gap-3 sm:mb-7 md:flex-row md:items-end">
             <div>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3.5 py-1 text-xs font-bold uppercase tracking-wide text-amber-900 dark:bg-amber-950/60 dark:text-amber-300">
-                <SlidersHorizontal className="h-3.5 w-3.5 text-amber-700 dark:text-[#F59E0B]" />
-                Katalog Lengkap • {PRODI_STATS.total} Prodi S1 ITERA
-              </span>
-              <h1 className="mt-3 font-display text-2xl font-extrabold tracking-tight text-[#0F172A] dark:text-white sm:text-4xl">
+              <h1 className="font-display text-2xl font-extrabold tracking-tight text-[#0F172A] dark:text-white sm:text-4xl">
                 Seluruh 41 Program Studi S1 &amp; Akreditasi Terbaru
               </h1>
               <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-600 dark:text-slate-400 sm:text-base">
@@ -221,32 +204,6 @@ export function ProdiCatalogSection() {
                   <X className="h-4 w-4" />
                 </button>
               )}
-            </div>
-
-            <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-0.5">
-              <span className="shrink-0 text-xs font-semibold text-slate-500 dark:text-slate-400">
-                Cari cepat:
-              </span>
-              {QUICK_SEARCH_CHIPS.map((chip) => {
-                const isActive =
-                  searchQuery.trim().toLowerCase() === chip.query;
-                return (
-                  <button
-                    key={chip.label}
-                    type="button"
-                    onClick={() =>
-                      setSearchQuery(isActive ? "" : chip.query)
-                    }
-                    className={`shrink-0 rounded-full border px-3 py-1 text-xs font-semibold transition ${
-                      isActive
-                        ? "border-[#0F172A] bg-[#0F172A] text-[#F59E0B] dark:border-[#F59E0B] dark:bg-[#F59E0B] dark:text-[#0F172A]"
-                        : "border-slate-200 bg-slate-50 text-slate-600 hover:border-amber-400 hover:bg-amber-50 dark:border-slate-700 dark:bg-[#131C31] dark:text-slate-300 dark:hover:border-[#F59E0B]/70 dark:hover:text-white"
-                    }`}
-                  >
-                    {chip.label}
-                  </button>
-                );
-              })}
             </div>
 
             {/* Faculty Filter Tabs */}

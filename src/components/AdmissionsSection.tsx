@@ -4,8 +4,8 @@ import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   BadgeCheck,
+  Banknote,
   Bike,
-  BookOpenCheck,
   CalendarClock,
   Check,
   CheckCircle2,
@@ -27,10 +27,25 @@ import {
   COLOR_BLIND_SUMMARY,
   JALUR_MASUK_LIST,
   OFFICIAL_BERKAS_STAGES,
+  UKT_ITERA_DATA,
   type JalurMasukItem,
   type LivingCostItem,
+  type UktGroupItem,
 } from "@/data/admissions";
 import { SITE_CONFIG } from "@/data/config";
+
+type AdmissionsTabId = JalurMasukItem["id"] | "ukt";
+
+function getUktTierBadge(tier: UktGroupItem["tier"]): string {
+  switch (tier) {
+    case "Rendah":
+      return "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300";
+    case "Menengah":
+      return "bg-sky-100 text-sky-800 dark:bg-sky-950/70 dark:text-sky-300";
+    default:
+      return "bg-amber-100 text-amber-900 dark:bg-amber-950/70 dark:text-amber-300";
+  }
+}
 
 const COST_ICON_MAP: Record<
   LivingCostItem["icon"],
@@ -43,13 +58,14 @@ const COST_ICON_MAP: Record<
 };
 
 export function AdmissionsSection() {
-  const [activeJalurId, setActiveJalurId] =
-    useState<JalurMasukItem["id"]>("snbp");
+  const [activeTabId, setActiveTabId] = useState<AdmissionsTabId>("snbp");
   const [checkedDocs, setCheckedDocs] = useState<Record<string, boolean>>({});
 
   const activeJalur =
-    JALUR_MASUK_LIST.find((item) => item.id === activeJalurId) ??
-    JALUR_MASUK_LIST[0];
+    activeTabId === "ukt"
+      ? null
+      : (JALUR_MASUK_LIST.find((item) => item.id === activeTabId) ??
+        JALUR_MASUK_LIST[0]);
 
   const totalDocs = OFFICIAL_BERKAS_STAGES.reduce(
     (sum, stage) => sum + stage.items.length,
@@ -66,42 +82,38 @@ export function AdmissionsSection() {
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         {/* Page Heading */}
         <div className="mb-6 max-w-3xl sm:mb-8">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3.5 py-1 text-xs font-bold uppercase tracking-wide text-amber-900 dark:bg-amber-950/60 dark:text-amber-300">
-            <BookOpenCheck className="h-3.5 w-3.5 text-amber-700 dark:text-[#F59E0B]" />
-            Panduan PMB Resmi, Berkas &amp; Biaya Hidup
-          </span>
-          <h1 className="mt-3 font-display text-2xl font-extrabold tracking-tight text-[#0F172A] dark:text-white sm:text-4xl">
-            Jalur Masuk, Checklist Berkas PMB &amp; Biaya Hidup Lampung
+          <h1 className="font-display text-2xl font-extrabold tracking-tight text-[#0F172A] dark:text-white sm:text-4xl">
+            Jalur Masuk, Sebaran UKT &amp; Berkas PMB ITERA
           </h1>
           <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400 sm:text-base">
-            Panduan terstruktur mulai dari persiapan pendaftaran di 4 jalur
-            masuk ITERA, berkas daftar ulang resmi (DIM &amp; VERBEK), ketentuan
-            buta warna, peluang beasiswa, hingga estimasi biaya hidup di sekitar
-            kampus.
+            Panduan terstruktur mulai dari persiapan 4 jalur seleksi masuk ITERA,
+            sebaran 12 golongan UKT, berkas daftar ulang resmi (DIM &amp;
+            VERBEK), ketentuan buta warna, peluang beasiswa, hingga estimasi
+            biaya hidup di Lampung.
           </p>
         </div>
 
-        {/* PART 1: 4 JALUR MASUK TABS */}
+        {/* PART 1: 4 JALUR MASUK + SEBARAN UKT TABS */}
         <div className="rounded-3xl border border-slate-200/90 bg-white p-5 shadow-lg shadow-slate-200/40 dark:border-slate-800 dark:bg-[#0F172A] dark:shadow-black/30 sm:p-7">
-          <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
             <h2 className="font-display text-lg font-extrabold text-[#0F172A] dark:text-white sm:text-xl">
-              4 Jalur Seleksi Masuk S1 ITERA
+              Jalur Seleksi &amp; Sebaran UKT S1 ITERA
             </h2>
 
             <div
               role="tablist"
-              aria-label="Jalur masuk ITERA"
-              className="grid grid-cols-2 gap-1.5 rounded-2xl bg-slate-100 p-1.5 dark:bg-[#090F1E] sm:grid-cols-4"
+              aria-label="Jalur masuk dan sebaran UKT ITERA"
+              className="grid grid-cols-2 gap-1.5 rounded-2xl bg-slate-100 p-1.5 dark:bg-[#090F1E] sm:grid-cols-5"
             >
               {JALUR_MASUK_LIST.map((jalur) => {
-                const isActive = jalur.id === activeJalurId;
+                const isActive = jalur.id === activeTabId;
                 return (
                   <button
                     key={jalur.id}
                     role="tab"
                     type="button"
                     aria-selected={isActive}
-                    onClick={() => setActiveJalurId(jalur.id)}
+                    onClick={() => setActiveTabId(jalur.id)}
                     className={`min-h-[40px] rounded-xl px-3 py-2 text-xs font-bold transition sm:text-sm ${
                       isActive
                         ? "bg-[#0F172A] text-[#F59E0B] shadow-xs dark:bg-[#F59E0B] dark:text-[#0F172A]"
@@ -112,96 +124,223 @@ export function AdmissionsSection() {
                   </button>
                 );
               })}
+              <button
+                role="tab"
+                type="button"
+                aria-selected={activeTabId === "ukt"}
+                onClick={() => setActiveTabId("ukt")}
+                className={`col-span-2 min-h-[40px] rounded-xl px-3 py-2 text-xs font-bold transition sm:col-span-1 sm:text-sm ${
+                  activeTabId === "ukt"
+                    ? "bg-[#0F172A] text-[#F59E0B] shadow-xs dark:bg-[#F59E0B] dark:text-[#0F172A]"
+                    : "text-slate-600 hover:text-[#0F172A] dark:text-slate-300 dark:hover:text-white"
+                }`}
+              >
+                Sebaran UKT
+              </button>
             </div>
           </div>
 
           <AnimatePresence mode="wait">
-            <motion.div
-              key={activeJalur.id}
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.2 }}
-              className="mt-6"
-            >
-              <div className="rounded-2xl border border-slate-200/80 bg-[#F8FAFC] p-4 dark:border-slate-800 dark:bg-[#131C31] sm:p-5">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="rounded-full bg-[#0F172A] px-3 py-1 text-xs font-bold text-[#F59E0B] dark:bg-[#F59E0B] dark:text-[#0F172A]">
-                    {activeJalur.badge}
-                  </span>
-                  <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-900 dark:bg-amber-950/60 dark:text-amber-300">
-                    {activeJalur.quotaHint}
-                  </span>
-                  <span className="inline-flex items-center gap-1 rounded-full bg-white px-3 py-1 text-xs font-medium text-slate-600 ring-1 ring-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-700">
-                    <CalendarClock className="h-3.5 w-3.5 text-slate-500 dark:text-slate-400" />
-                    {activeJalur.timelineHint}
-                  </span>
-                </div>
-                <h3 className="mt-3 font-display text-lg font-extrabold text-[#0F172A] dark:text-white">
-                  {activeJalur.name} — {activeJalur.fullName}
-                </h3>
-                <p className="mt-1.5 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
-                  {activeJalur.summary}
-                </p>
-              </div>
-
-              {/* 3-Column Details */}
-              <div className="mt-4 grid gap-4 lg:grid-cols-3">
-                <div className="rounded-2xl border border-slate-200/80 bg-white p-4 dark:border-slate-800 dark:bg-[#131C31] sm:p-5">
-                  <h4 className="mb-3 flex items-center gap-2 font-display text-xs font-extrabold uppercase tracking-wider text-[#0F172A] dark:text-white">
-                    <BadgeCheck className="h-4 w-4 text-sky-600 dark:text-sky-400" />
-                    Syarat &amp; Ketentuan Umum
-                  </h4>
-                  <ul className="space-y-2.5">
-                    {activeJalur.syaratUtama.map((syarat) => (
-                      <li
-                        key={syarat}
-                        className="flex items-start gap-2 text-xs leading-relaxed text-slate-600 dark:text-slate-300 sm:text-sm"
-                      >
-                        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-sky-600 dark:text-sky-400" />
-                        <span>{syarat}</span>
-                      </li>
-                    ))}
-                  </ul>
+            {activeJalur ? (
+              <motion.div
+                key={activeJalur.id}
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.2 }}
+                className="mt-6"
+              >
+                <div className="rounded-2xl border border-slate-200/80 bg-[#F8FAFC] p-4 dark:border-slate-800 dark:bg-[#131C31] sm:p-5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="rounded-full bg-[#0F172A] px-3 py-1 text-xs font-bold text-[#F59E0B] dark:bg-[#F59E0B] dark:text-[#0F172A]">
+                      {activeJalur.badge}
+                    </span>
+                    <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-900 dark:bg-amber-950/60 dark:text-amber-300">
+                      {activeJalur.quotaHint}
+                    </span>
+                    <span className="inline-flex items-center gap-1 rounded-full bg-white px-3 py-1 text-xs font-medium text-slate-600 ring-1 ring-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-700">
+                      <CalendarClock className="h-3.5 w-3.5 text-slate-500 dark:text-slate-400" />
+                      {activeJalur.timelineHint}
+                    </span>
+                  </div>
+                  <h3 className="mt-3 font-display text-lg font-extrabold text-[#0F172A] dark:text-white">
+                    {activeJalur.name} — {activeJalur.fullName}
+                  </h3>
+                  <p className="mt-1.5 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+                    {activeJalur.summary}
+                  </p>
                 </div>
 
-                <div className="rounded-2xl border border-emerald-200/80 bg-emerald-50/35 p-4 dark:border-emerald-900/60 dark:bg-emerald-950/25 sm:p-5">
-                  <h4 className="mb-3 flex items-center gap-2 font-display text-xs font-extrabold uppercase tracking-wider text-[#0F172A] dark:text-emerald-200">
-                    <FileText className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />
-                    Berkas Tahap Pendaftaran
-                  </h4>
-                  <ul className="space-y-2.5">
-                    {activeJalur.berkasPendaftaran.map((doc) => (
-                      <li
-                        key={doc}
-                        className="flex items-start gap-2 text-xs leading-relaxed text-slate-700 dark:text-slate-200 sm:text-sm"
-                      >
-                        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
-                        <span>{doc}</span>
-                      </li>
-                    ))}
-                  </ul>
+                {/* 3-Column Details */}
+                <div className="mt-4 grid gap-4 lg:grid-cols-3">
+                  <div className="rounded-2xl border border-slate-200/80 bg-white p-4 dark:border-slate-800 dark:bg-[#131C31] sm:p-5">
+                    <h4 className="mb-3 flex items-center gap-2 font-display text-xs font-extrabold uppercase tracking-wider text-[#0F172A] dark:text-white">
+                      <BadgeCheck className="h-4 w-4 text-sky-600 dark:text-sky-400" />
+                      Syarat &amp; Ketentuan Umum
+                    </h4>
+                    <ul className="space-y-2.5">
+                      {activeJalur.syaratUtama.map((syarat) => (
+                        <li
+                          key={syarat}
+                          className="flex items-start gap-2 text-xs leading-relaxed text-slate-600 dark:text-slate-300 sm:text-sm"
+                        >
+                          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-sky-600 dark:text-sky-400" />
+                          <span>{syarat}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  <div className="rounded-2xl border border-emerald-200/80 bg-emerald-50/35 p-4 dark:border-emerald-900/60 dark:bg-emerald-950/25 sm:p-5">
+                    <h4 className="mb-3 flex items-center gap-2 font-display text-xs font-extrabold uppercase tracking-wider text-[#0F172A] dark:text-emerald-200">
+                      <FileText className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />
+                      Berkas Tahap Pendaftaran
+                    </h4>
+                    <ul className="space-y-2.5">
+                      {activeJalur.berkasPendaftaran.map((doc) => (
+                        <li
+                          key={doc}
+                          className="flex items-start gap-2 text-xs leading-relaxed text-slate-700 dark:text-slate-200 sm:text-sm"
+                        >
+                          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                          <span>{doc}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  <div className="rounded-2xl border border-amber-200/80 bg-amber-50/40 p-4 dark:border-amber-900/60 dark:bg-amber-950/25 sm:p-5">
+                    <h4 className="mb-3 flex items-center gap-2 font-display text-xs font-extrabold uppercase tracking-wider text-[#0F172A] dark:text-amber-200">
+                      <Lightbulb className="h-4 w-4 text-amber-600 dark:text-[#F59E0B]" />
+                      Strategi Persiapan
+                    </h4>
+                    <ul className="space-y-2.5">
+                      {activeJalur.tipsLolos.map((tip) => (
+                        <li
+                          key={tip}
+                          className="flex items-start gap-2 text-xs leading-relaxed text-slate-700 dark:text-slate-200 sm:text-sm"
+                        >
+                          <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#F59E0B]" />
+                          <span>{tip}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
+              </motion.div>
+            ) : (
+              /* TAB KE-5: SEBARAN 12 GOLONGAN UKT ITERA */
+              <motion.div
+                key="ukt"
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.2 }}
+                className="mt-6 space-y-5"
+              >
+                <div className="rounded-2xl border border-slate-200/80 bg-[#F8FAFC] p-4 dark:border-slate-800 dark:bg-[#131C31] sm:p-5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#0F172A] px-3 py-1 text-xs font-bold text-[#F59E0B] dark:bg-[#F59E0B] dark:text-[#0F172A]">
+                      <Banknote className="h-3.5 w-3.5" />
+                      {UKT_ITERA_DATA.badge}
+                    </span>
+                    <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-900 dark:bg-amber-950/60 dark:text-amber-300">
+                      {UKT_ITERA_DATA.rangeLabel}
+                    </span>
+                    <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300">
+                      {UKT_ITERA_DATA.kipLabel}
+                    </span>
+                  </div>
+                  <h3 className="mt-3 font-display text-lg font-extrabold text-[#0F172A] dark:text-white">
+                    {UKT_ITERA_DATA.title}
+                  </h3>
+                  <p className="mt-1.5 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+                    {UKT_ITERA_DATA.summary}
+                  </p>
                 </div>
 
-                <div className="rounded-2xl border border-amber-200/80 bg-amber-50/40 p-4 dark:border-amber-900/60 dark:bg-amber-950/25 sm:p-5">
-                  <h4 className="mb-3 flex items-center gap-2 font-display text-xs font-extrabold uppercase tracking-wider text-[#0F172A] dark:text-amber-200">
-                    <Lightbulb className="h-4 w-4 text-amber-600 dark:text-[#F59E0B]" />
-                    Strategi Persiapan
-                  </h4>
-                  <ul className="space-y-2.5">
-                    {activeJalur.tipsLolos.map((tip) => (
-                      <li
-                        key={tip}
-                        className="flex items-start gap-2 text-xs leading-relaxed text-slate-700 dark:text-slate-200 sm:text-sm"
+                {/* Grid 12 Golongan dari Paling Kecil ke Paling Besar */}
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  {UKT_ITERA_DATA.groups.map((item) => {
+                    const widthPct = Math.max(
+                      8,
+                      Math.round((item.nominal / UKT_ITERA_DATA.maxNominal) * 100)
+                    );
+                    return (
+                      <div
+                        key={item.golongan}
+                        className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs dark:border-slate-800 dark:bg-[#131C31]"
                       >
-                        <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#F59E0B]" />
-                        <span>{tip}</span>
-                      </li>
-                    ))}
-                  </ul>
+                        <div>
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-display text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                              {item.label}
+                            </span>
+                            <span
+                              className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${getUktTierBadge(
+                                item.tier
+                              )}`}
+                            >
+                              {item.tier}
+                            </span>
+                          </div>
+                          <p className="mt-1.5 font-display text-lg font-extrabold text-[#0F172A] dark:text-white">
+                            Rp {item.nominal.toLocaleString("id-ID")}
+                            <span className="ml-1 text-xs font-medium text-slate-500 dark:text-slate-400">
+                              / sem
+                            </span>
+                          </p>
+                          <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+                            {item.note}
+                          </p>
+                        </div>
+
+                        <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                          <div
+                            className="h-full rounded-full bg-gradient-to-r from-[#0F172A] via-[#D4AF37] to-[#F59E0B] dark:from-[#D4AF37] dark:to-[#F59E0B]"
+                            style={{ width: `${widthPct}%` }}
+                          />
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
-              </div>
-            </motion.div>
+
+                {/* 3 Catatan Penting + Link Resmi */}
+                <div className="grid gap-3.5 md:grid-cols-3">
+                  {UKT_ITERA_DATA.highlights.map((hl) => (
+                    <div
+                      key={hl.title}
+                      className="rounded-2xl border border-slate-200/80 bg-[#F8FAFC] p-4 dark:border-slate-800 dark:bg-[#131C31]"
+                    >
+                      <h4 className="font-display text-xs font-extrabold uppercase tracking-wider text-[#0F172A] dark:text-[#F59E0B]">
+                        {hl.title}
+                      </h4>
+                      <p className="mt-1.5 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+                        {hl.detail}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="flex flex-col items-start justify-between gap-3 rounded-2xl border border-amber-200/80 bg-amber-50/50 p-4 dark:border-amber-900/60 dark:bg-amber-950/25 sm:flex-row sm:items-center">
+                  <p className="text-xs leading-relaxed text-amber-950 dark:text-amber-200">
+                    Nominal per golongan dapat memiliki sedikit penyesuaian antar
+                    program studi mengikuti Keputusan Rektor ITERA tahun akademik
+                    berjalan.
+                  </p>
+                  <a
+                    href={SITE_CONFIG.officialLinks.pmb}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-xl bg-[#0F172A] px-4 py-2 text-xs font-bold text-[#F59E0B] transition hover:bg-slate-800 dark:bg-[#F59E0B] dark:text-[#0F172A] dark:hover:bg-amber-400"
+                  >
+                    Cek Tabel Resmi di PMB ITERA
+                    <ExternalLink className="h-3.5 w-3.5" />
+                  </a>
+                </div>
+              </motion.div>
+            )}
           </AnimatePresence>
         </div>
 

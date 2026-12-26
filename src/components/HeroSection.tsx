@@ -5,10 +5,8 @@ import Link from "next/link";
 import { motion } from "framer-motion";
 import {
   ArrowRight,
-  Award,
   BarChart3,
   BookOpen,
-  Building2,
   Camera,
   CheckCircle2,
   Compass,
@@ -57,10 +55,10 @@ const MENU_CARDS = [
   },
   {
     href: "/jalur-masuk",
-    title: "Jalur Masuk, Berkas & Biaya",
-    subtitle: "SNBP, SNBT, SMMPTN-Barat, USMPK",
+    title: "Jalur Masuk, UKT & Berkas",
+    subtitle: "SNBP, SNBT, Mandiri & Sebaran UKT",
     description:
-      "Checklist lengkap berkas PMB ITERA (pendaftaran, DIM, VERBEK, UKT/KIP-K), info beasiswa, dan biaya hidup Lampung.",
+      "Checklist lengkap berkas PMB ITERA (pendaftaran, DIM, VERBEK), sebaran 12 golongan UKT, info beasiswa, dan biaya hidup Lampung.",
     badge: "Checklist PMB",
     icon: FileCheck2,
     accent:
@@ -80,10 +78,10 @@ const MENU_CARDS = [
   {
     href: "/tanya-kating",
     title: "Tanya Kakak Tingkat",
-    subtitle: "WhatsApp, Instagram & Grup Maba",
+    subtitle: "Direktori Kating & Grup WA Maba",
     description:
-      "Masih bingung pilih prodi atau mau tanya pengalaman kuliah langsung? Hubungi kakak tingkat lewat kanal cepat.",
-    badge: "Fast Response",
+      "Cari kakak tingkat ITERA dari asal SMA-mu dan gabung grup WA calon maba untuk ngobrol santai soal jurusan & kuliah.",
+    badge: "Direktori Kating",
     icon: MessageCircle,
     accent:
       "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300",
@@ -255,11 +253,7 @@ export function HeroSection() {
       <section className="py-9 sm:py-14">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <div className="mb-8 max-w-2xl">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3.5 py-1 text-xs font-bold uppercase tracking-wide text-amber-900 dark:bg-amber-950/60 dark:text-amber-300">
-              <Building2 className="h-3.5 w-3.5 text-amber-700 dark:text-[#F59E0B]" />
-              Eksplorasi Per Menu
-            </span>
-            <h2 className="mt-3 font-display text-2xl font-extrabold tracking-tight text-[#0F172A] dark:text-white sm:text-3xl">
+            <h2 className="font-display text-2xl font-extrabold tracking-tight text-[#0F172A] dark:text-white sm:text-3xl">
               Mau Mulai Cari Tahu dari Mana?
             </h2>
             <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400 sm:text-base">
@@ -317,11 +311,7 @@ export function HeroSection() {
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <div className="mb-7 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
             <div>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3.5 py-1 text-xs font-bold uppercase tracking-wide text-[#0F172A] dark:bg-slate-800 dark:text-slate-200">
-                <Award className="h-3.5 w-3.5 text-[#D4AF37]" />
-                Cuplikan Pilihan Prodi
-              </span>
-              <h2 className="mt-3 font-display text-2xl font-extrabold tracking-tight text-[#0F172A] dark:text-white sm:text-3xl">
+              <h2 className="font-display text-2xl font-extrabold tracking-tight text-[#0F172A] dark:text-white sm:text-3xl">
                 Prodi Unggul &amp; Paling Banyak Diincar
               </h2>
               <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-400">
