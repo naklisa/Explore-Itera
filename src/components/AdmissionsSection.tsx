@@ -62,10 +62,10 @@ export function AdmissionsSection() {
   };
 
   return (
-    <section className="py-10 sm:py-14">
+    <section className="py-6 sm:py-12">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         {/* Page Heading */}
-        <div className="mb-8 max-w-3xl">
+        <div className="mb-6 max-w-3xl sm:mb-8">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3.5 py-1 text-xs font-bold uppercase tracking-wide text-amber-900">
             <BookOpenCheck className="h-3.5 w-3.5 text-amber-700" />
             Panduan PMB Resmi, Berkas &amp; Biaya Hidup

@@ -123,8 +123,8 @@ export function HeroSection() {
           className="pointer-events-none absolute -bottom-24 left-0 h-72 w-72 rounded-full bg-sky-500/15 blur-3xl"
         />
 
-        <div className="relative mx-auto max-w-6xl px-4 pb-14 pt-10 sm:px-6 sm:pb-20 sm:pt-16">
-          <div className="grid items-center gap-10 lg:grid-cols-12">
+        <div className="relative mx-auto max-w-6xl px-4 pb-10 pt-7 sm:px-6 sm:pb-16 sm:pt-14">
+          <div className="grid items-center gap-7 lg:grid-cols-12 lg:gap-10">
             {/* Left Copy */}
             <motion.div
               initial={{ opacity: 0, y: 14 }}
@@ -247,7 +247,7 @@ export function HeroSection() {
       </section>
 
       {/* BENTO MENU PINTAS KE SEMUA HALAMAN */}
-      <section className="py-12 sm:py-16">
+      <section className="py-9 sm:py-14">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <div className="mb-8 max-w-2xl">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3.5 py-1 text-xs font-bold uppercase tracking-wide text-amber-900">

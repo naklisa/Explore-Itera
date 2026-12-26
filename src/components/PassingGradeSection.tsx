@@ -117,10 +117,10 @@ export function PassingGradeSection() {
 
   return (
     <>
-      <section className="py-10 sm:py-14">
+      <section className="py-6 sm:py-12">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           {/* Page Header */}
-          <div className="mb-7 max-w-3xl">
+          <div className="mb-5 max-w-3xl sm:mb-7">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3.5 py-1 text-xs font-bold uppercase tracking-wide text-amber-900">
               <BarChart3 className="h-3.5 w-3.5 text-amber-700" />
               Daya Tampung SNBT &amp; Estimasi Target Skor UTBK
@@ -261,21 +261,26 @@ export function PassingGradeSection() {
             </div>
           </div>
 
-          {/* TOP 5 PRODI TERKETAT ITERA */}
-          <div className="mb-8">
-            <div className="mb-3 flex items-center gap-2">
-              <Flame className="h-5 w-5 text-rose-600" />
-              <h2 className="font-display text-lg font-extrabold text-[#0F172A]">
-                5 Prodi dengan Persaingan Terketat di ITERA
-              </h2>
+          {/* TOP 5 PRODI TERKETAT ITERA (Swipe strip on mobile, 5-col grid on desktop) */}
+          <div className="mb-7">
+            <div className="mb-3 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Flame className="h-5 w-5 text-rose-600" />
+                <h2 className="font-display text-base font-extrabold text-[#0F172A] sm:text-lg">
+                  5 Prodi dengan Persaingan Terketat di ITERA
+                </h2>
+              </div>
+              <span className="text-[11px] font-medium text-slate-400 sm:hidden">
+                Geser
+              </span>
             </div>
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+            <div className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-1 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 lg:grid-cols-5">
               {top5Competitive.map((prodi, idx) => (
                 <button
                   key={prodi.id}
                   type="button"
                   onClick={() => setSelectedProdi(prodi)}
-                  className="rounded-2xl border border-rose-200/80 bg-white p-4 text-left shadow-2xs transition hover:border-rose-400 hover:shadow-md"
+                  className="w-[70vw] max-w-[240px] shrink-0 snap-start rounded-2xl border border-rose-200/80 bg-white p-4 text-left shadow-2xs transition hover:border-rose-400 hover:shadow-md sm:w-auto sm:max-w-none"
                 >
                   <div className="flex items-center justify-between text-[11px] font-bold">
                     <span className="text-rose-700">Top #{idx + 1} Ketat</span>

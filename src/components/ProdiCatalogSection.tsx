@@ -142,10 +142,10 @@ export function ProdiCatalogSection() {
 
   return (
     <>
-      <section className="py-10 sm:py-14">
+      <section className="py-6 sm:py-12">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           {/* Header */}
-          <div className="mb-8 flex flex-col justify-between gap-4 md:flex-row md:items-end">
+          <div className="mb-5 flex flex-col justify-between gap-3 sm:mb-7 md:flex-row md:items-end">
             <div>
               <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3.5 py-1 text-xs font-bold uppercase tracking-wide text-amber-900">
                 <SlidersHorizontal className="h-3.5 w-3.5 text-amber-700" />
@@ -230,11 +230,11 @@ export function ProdiCatalogSection() {
             </div>
 
             {/* Faculty Filter Tabs */}
-            <div className="flex flex-col gap-3 border-t border-slate-100 pt-3.5 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-col gap-2.5 border-t border-slate-100 pt-3 sm:flex-row sm:items-center sm:justify-between">
               <div
                 role="tablist"
                 aria-label="Filter fakultas ITERA"
-                className="flex flex-wrap gap-2"
+                className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5"
               >
                 {facultyTabs.map((tab) => {
                   const isActive = selectedFaculty === tab.id;
@@ -245,7 +245,7 @@ export function ProdiCatalogSection() {
                       type="button"
                       aria-selected={isActive}
                       onClick={() => setSelectedFaculty(tab.id)}
-                      className={`min-h-[40px] rounded-xl px-3.5 py-2 text-xs font-bold transition sm:text-sm ${
+                      className={`min-h-[38px] shrink-0 rounded-xl px-3 py-1.5 text-xs font-bold transition sm:px-3.5 sm:py-2 sm:text-sm ${
                         isActive
                           ? "bg-[#0F172A] text-white shadow-xs"
                           : "border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"

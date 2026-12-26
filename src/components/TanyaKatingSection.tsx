@@ -15,7 +15,7 @@ export function TanyaKatingSection() {
   const { tanyaKating, officialLinks } = SITE_CONFIG;
 
   return (
-    <section className="py-10 sm:py-14">
+    <section className="py-6 sm:py-12">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         {/* Main Tanya Kating Card */}
         <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-xl shadow-slate-200/50">

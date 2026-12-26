@@ -48,49 +48,49 @@ export const SITE_CONFIG = {
     { value: "Rp 1,1–1,7 Jt", label: "Estimasi Hidup / Bulan" },
   ] as HeroStat[],
 
-  // Navigasi Multi-Page (Setiap item membuka halaman terpisah)
+  // Navigasi Multi-Page (Label 1 kata ringkas di desktop + keterangan di Side Drawer mobile)
   navItems: [
     {
       href: "/",
       label: "Beranda",
       shortLabel: "Beranda",
-      description: "Ringkasan profil ITERA, fakta kunci, dan akses cepat ke seluruh fitur.",
+      description: "Ringkasan profil ITERA & menu pintas",
     },
     {
       href: "/kuis",
-      label: "Kuis Prodi",
+      label: "Kuis",
       shortLabel: "Kuis",
-      description: "18 pertanyaan berbasis Kurikulum Merdeka untuk menemukan 3 prodi ITERA paling cocok.",
+      description: "18 soal minat Kurikulum Merdeka",
     },
     {
       href: "/prodi",
-      label: "41 Prodi S1",
+      label: "Prodi",
       shortLabel: "Prodi",
-      description: "Katalog lengkap 41 prodi FTI, FTIK, dan FS lengkap dengan akreditasi dan syarat buta warna.",
+      description: "41 Prodi S1 & akreditasi terbaru",
     },
     {
       href: "/passing-grade",
-      label: "Passing Grade",
+      label: "Keketatan",
       shortLabel: "Keketatan",
-      description: "Daya tampung SNBT, peta keketatan prodi, estimasi target skor UTBK, dan simulator skor.",
+      description: "Daya tampung & estimasi skor UTBK",
     },
     {
       href: "/jalur-masuk",
-      label: "Jalur & Berkas",
+      label: "Jalur",
       shortLabel: "Jalur",
-      description: "Panduan SNBP, SNBT, SMMPTN-Barat, USMPK, checklist berkas PMB, beasiswa, dan biaya hidup.",
+      description: "SNBP, SNBT, berkas PMB & biaya",
     },
     {
       href: "/kampus",
-      label: "Vibe Kampus",
+      label: "Kampus",
       shortLabel: "Kampus",
-      description: "Galeri spot ikonik ITERA serta kartu interaktif Myth vs Fact kehidupan kuliah.",
+      description: "Galeri spot & Myth vs Fact",
     },
     {
       href: "/tanya-kating",
-      label: "Tanya Kating",
+      label: "Kating",
       shortLabel: "Kating",
-      description: "Hubungi langsung kakak tingkat via WhatsApp, Instagram, atau grup calon mahasiswa baru.",
+      description: "WhatsApp, Instagram & Grup Maba",
     },
   ] as NavItem[],
 

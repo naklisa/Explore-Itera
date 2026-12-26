@@ -130,26 +130,26 @@ export function QuizSection() {
 
   return (
     <>
-      <section className="py-10 sm:py-14">
+      <section className="py-6 sm:py-12">
         <div className="mx-auto max-w-4xl px-4 sm:px-6">
           {/* Page Heading */}
-          <div className="mb-7 text-center">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3.5 py-1 text-xs font-bold uppercase tracking-wide text-amber-900">
+          <div className="mb-5 text-center sm:mb-7">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-amber-900 sm:px-3.5 sm:text-xs">
               <Compass className="h-3.5 w-3.5 text-amber-700" />
-              18 Pertanyaan Spesifik • Kurikulum Merdeka Fase F
+              18 Soal • Kurikulum Merdeka
             </span>
-            <h1 className="mt-3 font-display text-2xl font-extrabold tracking-tight text-[#0F172A] sm:text-4xl">
+            <h1 className="mt-2.5 font-display text-2xl font-extrabold tracking-tight text-[#0F172A] sm:mt-3 sm:text-4xl">
               Cocok Masuk Prodi ITERA Mana?
             </h1>
-            <p className="mx-auto mt-2.5 max-w-2xl text-sm leading-relaxed text-slate-600 sm:text-base">
+            <p className="mx-auto mt-2 max-w-2xl text-xs leading-relaxed text-slate-600 sm:text-base">
               Dirancang khusus untuk siswa kelas 12 Kurikulum Merdeka (lintas paket
-              mata pelajaran pilihan). Jawab 18 pertanyaan terstruktur untuk
-              memetakan kecocokanmu ke seluruh <strong>41 Program Studi S1 ITERA</strong>.
+              mata pelajaran pilihan). Jawab 18 pertanyaan untuk memetakan
+              kecocokanmu ke seluruh <strong>41 Program Studi S1 ITERA</strong>.
             </p>
           </div>
 
-          {/* 4-Stage Stepper Pills */}
-          <div className="mb-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {/* 4-Stage Stepper Pills (Ultra-compact 4-col on mobile) */}
+          <div className="mb-4 grid grid-cols-4 gap-1.5 sm:mb-5 sm:gap-2">
             {QUIZ_STAGES.map((stage) => {
               const isCurrent =
                 !isFinished && currentQuestion.stageNumber === stage.number;
@@ -158,7 +158,7 @@ export function QuizSection() {
               return (
                 <div
                   key={stage.number}
-                  className={`rounded-2xl border px-3 py-2.5 text-left transition ${
+                  className={`rounded-xl border px-2 py-2 text-center transition sm:rounded-2xl sm:px-3 sm:py-2.5 sm:text-left ${
                     isCurrent
                       ? "border-[#0F172A] bg-[#0F172A] text-white shadow-xs"
                       : isDone
@@ -166,11 +166,11 @@ export function QuizSection() {
                         : "border-slate-200 bg-white text-slate-500"
                   }`}
                 >
-                  <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider">
+                  <div className="flex items-center justify-center text-[10px] font-bold uppercase tracking-wider sm:justify-between">
                     <span>Tahap {stage.number}</span>
-                    <span>{stage.range}</span>
+                    <span className="hidden sm:inline">{stage.range}</span>
                   </div>
-                  <p className="mt-0.5 truncate text-xs font-extrabold">
+                  <p className="mt-0.5 hidden truncate text-xs font-extrabold sm:block">
                     {stage.title}
                   </p>
                 </div>

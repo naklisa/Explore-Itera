@@ -46,7 +46,7 @@ export function CampusVibeSection() {
   };
 
   return (
-    <section className="py-10 sm:py-14">
+    <section className="py-6 sm:py-12">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         {/* PART 1: GALERI SUASANA KAMPUS */}
         <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
