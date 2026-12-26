@@ -129,12 +129,18 @@ export function Footer() {
           </div>
         </div>
 
-        <div className="mt-8 border-t border-white/10 pt-5 text-[11px] text-slate-400">
-          <p>
+        <div className="mt-8 flex flex-col justify-between gap-3 border-t border-white/10 pt-5 text-[11px] text-slate-400 sm:flex-row sm:items-center">
+          <p className="max-w-3xl">
             Seluruh informasi disusun sebagai panduan edukasi calon mahasiswa baru.
             Untuk pengumuman jadwal final, SK akreditasi terbaru, dan ketentuan registrasi
             resmi, selalu rujuk portal PMB ITERA dan SNPMB.
           </p>
+          <Link
+            href="/privasi"
+            className="w-fit shrink-0 font-semibold text-slate-300 underline-offset-4 transition hover:text-[#F59E0B] hover:underline"
+          >
+            Kebijakan Privasi
+          </Link>
         </div>
       </div>
     </footer>
