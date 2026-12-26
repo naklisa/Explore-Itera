@@ -46,19 +46,19 @@ export function CampusVibeSection() {
   };
 
   return (
-    <section className="py-6 sm:py-12">
+    <section className="pb-24 pt-6 sm:pb-28 sm:pt-12">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         {/* PART 1: GALERI SUASANA KAMPUS */}
         <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3.5 py-1 text-xs font-bold uppercase tracking-wide text-amber-900">
-              <Camera className="h-3.5 w-3.5 text-amber-700" />
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3.5 py-1 text-xs font-bold uppercase tracking-wide text-amber-900 dark:bg-amber-950/60 dark:text-amber-300">
+              <Camera className="h-3.5 w-3.5 text-amber-700 dark:text-[#F59E0B]" />
               Vibe &amp; Kehidupan Kampus
             </span>
-            <h1 className="mt-3 font-display text-2xl font-extrabold tracking-tight text-[#0F172A] sm:text-4xl">
+            <h1 className="mt-3 font-display text-2xl font-extrabold tracking-tight text-[#0F172A] dark:text-white sm:text-4xl">
               Suasana Kampus &amp; Myth vs Fact ITERA
             </h1>
-            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-600 sm:text-base">
+            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-600 dark:text-slate-400 sm:text-base">
               Geser galeri untuk melihat spot ikonik di kawasan kampus 275 hektar
               — mulai dari Gedung Kuliah Umum, Embung, Kebun Raya, hingga
               Observatorium Astronomi OAIL.
@@ -70,7 +70,7 @@ export function CampusVibeSection() {
               type="button"
               onClick={() => scrollGallery("left")}
               aria-label="Geser galeri ke kiri"
-              className="flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-[#0F172A] shadow-2xs transition hover:border-[#0F172A] hover:bg-slate-50"
+              className="flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-[#0F172A] shadow-2xs transition hover:border-[#0F172A] hover:bg-slate-50 dark:border-slate-700 dark:bg-[#0F172A] dark:text-slate-200 dark:hover:border-[#F59E0B]"
             >
               <ChevronLeft className="h-5 w-5" />
             </button>
@@ -78,7 +78,7 @@ export function CampusVibeSection() {
               type="button"
               onClick={() => scrollGallery("right")}
               aria-label="Geser galeri ke kanan"
-              className="flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-[#0F172A] shadow-2xs transition hover:border-[#0F172A] hover:bg-slate-50"
+              className="flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-[#0F172A] shadow-2xs transition hover:border-[#0F172A] hover:bg-slate-50 dark:border-slate-700 dark:bg-[#0F172A] dark:text-slate-200 dark:hover:border-[#F59E0B]"
             >
               <ChevronRight className="h-5 w-5" />
             </button>
@@ -93,7 +93,7 @@ export function CampusVibeSection() {
           {CAMPUS_GALLERY.map((spot) => (
             <article
               key={spot.id}
-              className="flex w-[84vw] max-w-[360px] shrink-0 snap-start flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm transition hover:border-[#D4AF37] sm:w-[340px]"
+              className="flex w-[84vw] max-w-[360px] shrink-0 snap-start flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm transition hover:border-[#D4AF37] dark:border-slate-800 dark:bg-[#0F172A] dark:hover:border-[#D4AF37]/80 sm:w-[340px]"
             >
               <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#0F172A]">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -109,13 +109,13 @@ export function CampusVibeSection() {
               </div>
 
               <div className="flex flex-1 flex-col p-5">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-[#B45309]">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-[#B45309] dark:text-[#F59E0B]">
                   {spot.subtitle}
                 </p>
-                <h2 className="mt-1 font-display text-lg font-extrabold text-[#0F172A]">
+                <h2 className="mt-1 font-display text-lg font-extrabold text-[#0F172A] dark:text-white">
                   {spot.title}
                 </h2>
-                <p className="mt-2 text-xs leading-relaxed text-slate-600 sm:text-sm">
+                <p className="mt-2 text-xs leading-relaxed text-slate-600 dark:text-slate-400 sm:text-sm">
                   {spot.description}
                 </p>
               </div>
@@ -128,16 +128,16 @@ export function CampusVibeSection() {
 
         {/* PART 2: MYTH VS FACT INTERAKTIF */}
         <div className="mt-12 sm:mt-16">
-          <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+          <div className="mb-6 flex flex-col items-start gap-3">
             <div>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-200/80 px-3.5 py-1 text-xs font-bold uppercase tracking-wide text-[#0F172A]">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-200/80 px-3.5 py-1 text-xs font-bold uppercase tracking-wide text-[#0F172A] dark:bg-slate-800 dark:text-slate-200">
                 <ShieldCheck className="h-3.5 w-3.5 text-[#D4AF37]" />
                 Myth vs Fact Interaktif
               </span>
-              <h2 className="mt-3 font-display text-2xl font-extrabold tracking-tight text-[#0F172A]">
+              <h2 className="mt-3 font-display text-2xl font-extrabold tracking-tight text-[#0F172A] dark:text-white">
                 Meluruskan Mitos Populer Seputar ITERA
               </h2>
-              <p className="mt-1.5 text-sm text-slate-600">
+              <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-400">
                 Tap setiap kartu mitos di bawah ini untuk membuka fakta aslinya
                 dari pengalaman kuliah di ITERA.
               </p>
@@ -146,7 +146,7 @@ export function CampusVibeSection() {
             <button
               type="button"
               onClick={toggleAllMyths}
-              className="inline-flex min-h-[40px] w-fit items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-[#0F172A] shadow-2xs transition hover:border-[#0F172A]"
+              className="inline-flex min-h-[40px] w-fit items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-[#0F172A] shadow-2xs transition hover:border-[#0F172A] dark:border-slate-700 dark:bg-[#0F172A] dark:text-slate-100 dark:hover:border-[#F59E0B]"
             >
               <RefreshCw className="h-3.5 w-3.5" />
               {allRevealed ? "Tutup Semua Fakta" : "Buka Semua Fakta"}
@@ -164,8 +164,8 @@ export function CampusVibeSection() {
                   aria-pressed={isFactVisible}
                   className={`group relative flex min-h-[225px] w-full flex-col justify-between overflow-hidden rounded-3xl border p-5 text-left transition-all active:scale-[0.99] ${
                     isFactVisible
-                      ? "border-[#0F172A] bg-[#0F172A] text-white shadow-lg"
-                      : "border-slate-200 bg-white text-[#0F172A] hover:border-[#D4AF37] hover:shadow-md"
+                      ? "border-[#0F172A] bg-[#0F172A] text-white shadow-lg dark:border-[#F59E0B]/60 dark:bg-[#13203B]"
+                      : "border-slate-200 bg-white text-[#0F172A] hover:border-[#D4AF37] hover:shadow-md dark:border-slate-800 dark:bg-[#0F172A] dark:text-white dark:hover:border-[#D4AF37]/80"
                   }`}
                 >
                   <AnimatePresence mode="wait" initial={false}>
@@ -180,22 +180,22 @@ export function CampusVibeSection() {
                       >
                         <div>
                           <div className="flex items-center justify-between gap-2">
-                            <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-wide text-rose-700">
+                            <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-wide text-rose-700 dark:bg-rose-950/70 dark:text-rose-300">
                               <HelpCircle className="h-3.5 w-3.5" />
                               Mitos
                             </span>
-                            <span className="text-[11px] font-semibold text-slate-500">
+                            <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
                               {item.category}
                             </span>
                           </div>
-                          <p className="mt-4 font-display text-base font-extrabold leading-snug text-[#0F172A] sm:text-lg">
+                          <p className="mt-4 font-display text-base font-extrabold leading-snug text-[#0F172A] dark:text-white sm:text-lg">
                             {item.myth}
                           </p>
                         </div>
 
-                        <div className="mt-6 flex items-center justify-between border-t border-slate-100 pt-3 text-xs font-bold text-[#B45309]">
+                        <div className="mt-6 flex items-center justify-between border-t border-slate-100 pt-3 text-xs font-bold text-[#B45309] dark:border-slate-800 dark:text-[#F59E0B]">
                           <span>Tap untuk cek faktanya</span>
-                          <span className="rounded-full bg-amber-100 px-2.5 py-1 text-[11px] text-amber-900 transition group-hover:bg-[#F59E0B] group-hover:text-[#0F172A]">
+                          <span className="rounded-full bg-amber-100 px-2.5 py-1 text-[11px] text-amber-900 transition group-hover:bg-[#F59E0B] group-hover:text-[#0F172A] dark:bg-amber-950/70 dark:text-amber-300">
                             Buka Fakta
                           </span>
                         </div>

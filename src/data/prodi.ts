@@ -83,21 +83,24 @@ export const FACULTIES: Record<FacultyCode, FacultyInfo> = {
     name: "Fakultas Teknologi Industri",
     shortDesc:
       "21 prodi S1 di bidang rekayasa industri, perangkat lunak, manufaktur, energi, kebumian, pangan, dan teknologi hayati.",
-    badgeColor: "bg-sky-50 text-sky-800 border-sky-200",
+    badgeColor:
+      "bg-sky-50 text-sky-800 border-sky-200 dark:bg-sky-950/60 dark:text-sky-300 dark:border-sky-800/70",
   },
   FTIK: {
     code: "FTIK",
     name: "Fakultas Teknologi Infrastruktur dan Kewilayahan",
     shortDesc:
       "11 prodi S1 di bidang konstruksi, tata kota, arsitektur, desain visual, lingkungan, kelautan, transportasi rel, dan pariwisata.",
-    badgeColor: "bg-amber-50 text-amber-800 border-amber-200",
+    badgeColor:
+      "bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800/70",
   },
   FS: {
     code: "FS",
     name: "Fakultas Sains",
     shortDesc:
       "9 prodi S1 di bidang sains fundamental dan terapan: farmasi, sains data, aktuaria, atmosfer-antariksa, kimia, biologi, fisika, dan matematika.",
-    badgeColor: "bg-emerald-50 text-emerald-800 border-emerald-200",
+    badgeColor:
+      "bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800/70",
   },
 };
 

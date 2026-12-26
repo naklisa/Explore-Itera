@@ -14,9 +14,12 @@ import {
   Home,
   Menu,
   MessageCircle,
+  Moon,
+  Sun,
   X,
 } from "lucide-react";
 import { SITE_CONFIG, getWhatsAppUrl } from "@/data/config";
+import { useTheme } from "./ThemeProvider";
 
 const ROUTE_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   "/": Home,
@@ -30,6 +33,7 @@ const ROUTE_ICONS: Record<string, React.ComponentType<{ className?: string }>> =
 
 export function Navbar() {
   const pathname = usePathname();
+  const { toggleTheme } = useTheme();
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   const isRouteActive = (href: string) => {
@@ -37,12 +41,10 @@ export function Navbar() {
     return pathname === href || pathname.startsWith(`${href}/`);
   };
 
-  // Tutup drawer otomatis saat pindah halaman
   useEffect(() => {
     setDrawerOpen(false);
   }, [pathname]);
 
-  // Kunci scroll body & dukung tombol Escape saat drawer terbuka
   useEffect(() => {
     if (!drawerOpen) return;
     const prevOverflow = document.body.style.overflow;
@@ -60,7 +62,7 @@ export function Navbar() {
   return (
     <>
       {/* Slim Single-Row Sticky Header (~56px mobile, ~60px desktop) */}
-      <header className="sticky top-0 z-40 h-14 border-b border-slate-200/85 bg-white/95 backdrop-blur-md lg:h-[60px]">
+      <header className="sticky top-0 z-40 h-14 border-b border-slate-200/85 bg-white/95 backdrop-blur-md transition-colors dark:border-slate-800/90 dark:bg-[#0B1222]/95 lg:h-[60px]">
         <div className="mx-auto flex h-full max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
           {/* Compact Brand: Official ITERA Logo + ITERA 2027 */}
           <Link
@@ -68,7 +70,7 @@ export function Navbar() {
             className="group flex shrink-0 items-center gap-2.5 focus:outline-none"
             aria-label="Beranda ITERA 2027"
           >
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-slate-200/90 bg-white p-0.5 shadow-2xs transition-transform duration-200 group-hover:scale-105 sm:h-9 sm:w-9">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-slate-200/90 bg-white p-0.5 shadow-2xs transition-transform duration-200 group-hover:scale-105 dark:border-slate-700 sm:h-9 sm:w-9">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={SITE_CONFIG.logoPath}
@@ -76,45 +78,67 @@ export function Navbar() {
                 className="h-full w-full object-contain"
               />
             </div>
-            <span className="font-display text-sm font-extrabold tracking-tight text-[#0F172A] sm:text-base">
+            <span className="font-display text-sm font-extrabold tracking-tight text-[#0F172A] dark:text-white sm:text-base">
               ITERA <span className="text-[#D4AF37]">2027</span>
             </span>
           </Link>
 
-          {/* Desktop Clean 1-Word Navigation */}
-          <nav
-            aria-label="Navigasi utama"
-            className="hidden items-center gap-1 lg:flex"
-          >
-            {SITE_CONFIG.navItems.map((item) => {
-              const active = isRouteActive(item.href);
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={`rounded-full px-3.5 py-1.5 text-sm font-bold transition-colors ${
-                    active
-                      ? "bg-[#0F172A] text-[#F59E0B] shadow-2xs"
-                      : "text-slate-600 hover:bg-slate-100 hover:text-[#0F172A]"
-                  }`}
-                >
-                  {item.label}
-                </Link>
-              );
-            })}
-          </nav>
+          {/* Desktop Clean 1-Word Navigation + Theme Toggle */}
+          <div className="hidden items-center gap-1 lg:flex">
+            <nav aria-label="Navigasi utama" className="flex items-center gap-1">
+              {SITE_CONFIG.navItems.map((item) => {
+                const active = isRouteActive(item.href);
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className={`rounded-full px-3.5 py-1.5 text-sm font-bold transition-colors ${
+                      active
+                        ? "bg-[#0F172A] text-[#F59E0B] shadow-2xs dark:bg-[#F59E0B] dark:text-[#0F172A]"
+                        : "text-slate-600 hover:bg-slate-100 hover:text-[#0F172A] dark:text-slate-300 dark:hover:bg-slate-800/80 dark:hover:text-white"
+                    }`}
+                  >
+                    {item.label}
+                  </Link>
+                );
+              })}
+            </nav>
 
-          {/* Mobile & Tablet Menu Trigger Button (Right-Hand Thumb-Friendly) */}
-          <button
-            type="button"
-            onClick={() => setDrawerOpen(true)}
-            aria-label="Buka menu navigasi"
-            aria-expanded={drawerOpen}
-            aria-controls="mobile-side-drawer"
-            className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-[#0F172A] transition hover:border-[#0F172A] hover:bg-white active:scale-95 lg:hidden"
-          >
-            <Menu className="h-5 w-5" />
-          </button>
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label="Ganti tema terang atau gelap"
+              title="Ganti Tema (Terang / Gelap)"
+              className="ml-2 inline-flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-slate-50 text-slate-700 transition hover:border-[#0F172A] hover:bg-white active:scale-95 dark:border-slate-700 dark:bg-slate-800/80 dark:text-[#F59E0B] dark:hover:border-[#F59E0B]"
+            >
+              <Moon className="block h-4 w-4 dark:hidden" />
+              <Sun className="hidden h-4 w-4 dark:block" />
+            </button>
+          </div>
+
+          {/* Mobile & Tablet Controls: Compact Theme Toggle + Menu Trigger */}
+          <div className="flex items-center gap-2 lg:hidden">
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label="Ganti tema terang atau gelap"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-700 transition hover:border-[#0F172A] hover:bg-white active:scale-95 dark:border-slate-700 dark:bg-slate-800/80 dark:text-[#F59E0B]"
+            >
+              <Moon className="block h-4 w-4 dark:hidden" />
+              <Sun className="hidden h-4 w-4 dark:block" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setDrawerOpen(true)}
+              aria-label="Buka menu navigasi"
+              aria-expanded={drawerOpen}
+              aria-controls="mobile-side-drawer"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-[#0F172A] transition hover:border-[#0F172A] hover:bg-white active:scale-95 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-100"
+            >
+              <Menu className="h-5 w-5" />
+            </button>
+          </div>
         </div>
       </header>
 
@@ -135,7 +159,7 @@ export function Navbar() {
               exit={{ opacity: 0 }}
               transition={{ duration: 0.2 }}
               onClick={() => setDrawerOpen(false)}
-              className="fixed inset-0 bg-[#0F172A]/60 backdrop-blur-xs"
+              className="fixed inset-0 bg-[#020617]/70 backdrop-blur-xs"
             />
 
             {/* Right Slide-In Sidebar Panel */}
@@ -144,12 +168,12 @@ export function Navbar() {
               animate={{ x: 0 }}
               exit={{ x: "100%" }}
               transition={{ type: "tween", duration: 0.24, ease: "easeOut" }}
-              className="fixed inset-y-0 right-0 flex w-[84vw] max-w-[320px] flex-col bg-white shadow-2xl"
+              className="fixed inset-y-0 right-0 flex w-[84vw] max-w-[320px] flex-col bg-white shadow-2xl dark:border-l dark:border-slate-800 dark:bg-[#0F172A]"
             >
               {/* Drawer Header */}
-              <div className="flex h-14 items-center justify-between border-b border-slate-100 px-4">
+              <div className="flex h-14 items-center justify-between border-b border-slate-100 px-4 dark:border-slate-800">
                 <div className="flex items-center gap-2.5">
-                  <div className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-white p-0.5">
+                  <div className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-white p-0.5 dark:border-slate-700">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={SITE_CONFIG.logoPath}
@@ -158,10 +182,10 @@ export function Navbar() {
                     />
                   </div>
                   <div className="leading-tight">
-                    <p className="font-display text-sm font-extrabold text-[#0F172A]">
+                    <p className="font-display text-sm font-extrabold text-[#0F172A] dark:text-white">
                       ITERA <span className="text-[#D4AF37]">2027</span>
                     </p>
-                    <p className="text-[10px] font-medium text-slate-500">
+                    <p className="text-[10px] font-medium text-slate-500 dark:text-slate-400">
                       Panduan Calon Maba
                     </p>
                   </div>
@@ -171,13 +195,13 @@ export function Navbar() {
                   type="button"
                   onClick={() => setDrawerOpen(false)}
                   aria-label="Tutup menu navigasi"
-                  className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 text-slate-700 transition hover:bg-slate-200 active:scale-95"
+                  className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 text-slate-700 transition hover:bg-slate-200 active:scale-95 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
                 >
                   <X className="h-5 w-5" />
                 </button>
               </div>
 
-              {/* Drawer Nav List (Vertical Thumb-Friendly Items) */}
+              {/* Drawer Nav List */}
               <nav
                 aria-label="Menu halaman mobile"
                 className="flex-1 space-y-1.5 overflow-y-auto px-3 py-4"
@@ -192,15 +216,15 @@ export function Navbar() {
                       onClick={() => setDrawerOpen(false)}
                       className={`flex items-center gap-3 rounded-2xl px-3.5 py-3 transition active:scale-[0.98] ${
                         active
-                          ? "bg-[#0F172A] text-white shadow-sm"
-                          : "text-[#0F172A] hover:bg-slate-100"
+                          ? "bg-[#0F172A] text-white shadow-sm dark:bg-[#F59E0B]/15 dark:text-white dark:ring-1 dark:ring-[#F59E0B]/40"
+                          : "text-[#0F172A] hover:bg-slate-100 dark:text-slate-100 dark:hover:bg-slate-800/80"
                       }`}
                     >
                       <span
                         className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
                           active
                             ? "bg-[#F59E0B] text-[#0F172A]"
-                            : "bg-slate-100 text-[#0F172A]"
+                            : "bg-slate-100 text-[#0F172A] dark:bg-slate-800 dark:text-[#F59E0B]"
                         }`}
                       >
                         <Icon className="h-4 w-4" />
@@ -208,14 +232,18 @@ export function Navbar() {
                       <div className="min-w-0 flex-1">
                         <p
                           className={`font-display text-sm font-extrabold leading-tight ${
-                            active ? "text-white" : "text-[#0F172A]"
+                            active
+                              ? "text-white"
+                              : "text-[#0F172A] dark:text-slate-100"
                           }`}
                         >
                           {item.label}
                         </p>
                         <p
                           className={`mt-0.5 truncate text-[11px] ${
-                            active ? "text-slate-300" : "text-slate-500"
+                            active
+                              ? "text-slate-300"
+                              : "text-slate-500 dark:text-slate-400"
                           }`}
                         >
                           {item.description}
@@ -232,7 +260,7 @@ export function Navbar() {
               </nav>
 
               {/* Drawer Footer Quick Action */}
-              <div className="border-t border-slate-100 bg-slate-50 p-4">
+              <div className="border-t border-slate-100 bg-slate-50 p-4 dark:border-slate-800 dark:bg-[#090F1E]">
                 <a
                   href={getWhatsAppUrl()}
                   target="_blank"
