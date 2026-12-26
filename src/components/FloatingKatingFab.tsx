@@ -1,0 +1,142 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import { Instagram, MessageCircle, Users, X } from "lucide-react";
+import { SITE_CONFIG, getWhatsAppUrl } from "@/data/config";
+
+export function FloatingKatingFab() {
+  const [isOpen, setIsOpen] = useState(false);
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const { tanyaKating } = SITE_CONFIG;
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleOutsideClick = (event: MouseEvent) => {
+      if (
+        containerRef.current &&
+        !containerRef.current.contains(event.target as Node)
+      ) {
+        setIsOpen(false);
+      }
+    };
+    const handleEsc = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setIsOpen(false);
+    };
+    document.addEventListener("mousedown", handleOutsideClick);
+    window.addEventListener("keydown", handleEsc);
+    return () => {
+      document.removeEventListener("mousedown", handleOutsideClick);
+      window.removeEventListener("keydown", handleEsc);
+    };
+  }, [isOpen]);
+
+  return (
+    <div
+      ref={containerRef}
+      className="fixed bottom-4 right-4 z-40 flex flex-col items-end gap-2.5 sm:bottom-6 sm:right-6"
+    >
+      <AnimatePresence>
+        {isOpen && (
+          <motion.div
+            initial={{ opacity: 0, y: 12, scale: 0.95 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 10, scale: 0.95 }}
+            transition={{ duration: 0.18 }}
+            className="w-64 overflow-hidden rounded-2xl border border-slate-200 bg-white p-2 shadow-2xl shadow-slate-900/20"
+          >
+            <div className="px-3 py-2">
+              <p className="font-display text-xs font-extrabold uppercase tracking-wider text-[#0F172A]">
+                Akses Cepat Kating
+              </p>
+              <p className="text-[11px] text-slate-500">
+                Pilih kanal yang paling nyaman buatmu:
+              </p>
+            </div>
+
+            <div className="space-y-1">
+              <a
+                href={getWhatsAppUrl()}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => setIsOpen(false)}
+                className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-xs font-bold text-[#0F172A] transition hover:bg-emerald-50 hover:text-emerald-800"
+              >
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-600 text-white">
+                  <MessageCircle className="h-4 w-4" />
+                </span>
+                <div>
+                  <p>Chat WA Kating</p>
+                  <p className="text-[10px] font-medium text-slate-500">
+                    Tanya langsung via WhatsApp
+                  </p>
+                </div>
+              </a>
+
+              <a
+                href={tanyaKating.instagramUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => setIsOpen(false)}
+                className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-xs font-bold text-[#0F172A] transition hover:bg-pink-50 hover:text-pink-800"
+              >
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-tr from-amber-500 via-pink-500 to-purple-600 text-white">
+                  <Instagram className="h-4 w-4" />
+                </span>
+                <div>
+                  <p>Instagram Expo</p>
+                  <p className="text-[10px] font-medium text-slate-500">
+                    {tanyaKating.instagramHandle}
+                  </p>
+                </div>
+              </a>
+
+              <a
+                href={tanyaKating.mabaGroupUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => setIsOpen(false)}
+                className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-xs font-bold text-[#0F172A] transition hover:bg-amber-50 hover:text-amber-900"
+              >
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#0F172A] text-[#F59E0B]">
+                  <Users className="h-4 w-4" />
+                </span>
+                <div>
+                  <p>Grup WA Calon Maba</p>
+                  <p className="text-[10px] font-medium text-slate-500">
+                    Khusus alumni SMA
+                  </p>
+                </div>
+              </a>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Main Compact FAB Pill */}
+      <button
+        type="button"
+        onClick={() => setIsOpen((prev) => !prev)}
+        aria-expanded={isOpen}
+        aria-label="Buka menu cepat Tanya Kating"
+        className="inline-flex min-h-[48px] items-center gap-2 rounded-full bg-[#0F172A] px-4 py-3 text-xs font-extrabold text-white shadow-xl shadow-slate-900/30 ring-2 ring-[#F59E0B]/80 transition hover:bg-slate-800 active:scale-95 sm:px-5 sm:text-sm"
+      >
+        {isOpen ? (
+          <>
+            <X className="h-4 w-4 text-[#F59E0B]" />
+            <span>Tutup</span>
+          </>
+        ) : (
+          <>
+            <span className="relative flex h-2.5 w-2.5">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+              <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-emerald-400" />
+            </span>
+            <MessageCircle className="h-4 w-4 text-[#F59E0B]" />
+            <span>Tanya Kating</span>
+          </>
+        )}
+      </button>
+    </div>
+  );
+}

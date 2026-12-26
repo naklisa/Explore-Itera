@@ -1,0 +1,248 @@
+"use client";
+
+import { useRef, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import {
+  Camera,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  HelpCircle,
+  RefreshCw,
+  Sparkles,
+} from "lucide-react";
+import { CAMPUS_GALLERY, MYTH_VS_FACT_LIST } from "@/data/campus";
+
+export function CampusVibeSection() {
+  const scrollContainerRef = useRef<HTMLDivElement | null>(null);
+  const [revealedIds, setRevealedIds] = useState<Record<string, boolean>>({});
+
+  const scrollGallery = (direction: "left" | "right") => {
+    const el = scrollContainerRef.current;
+    if (!el) return;
+    const step = Math.max(280, Math.round(el.clientWidth * 0.78));
+    el.scrollBy({
+      left: direction === "left" ? -step : step,
+      behavior: "smooth",
+    });
+  };
+
+  const toggleMythCard = (id: string) => {
+    setRevealedIds((prev) => ({ ...prev, [id]: !prev[id] }));
+  };
+
+  const allRevealed = MYTH_VS_FACT_LIST.every((item) => revealedIds[item.id]);
+
+  const toggleAllMyths = () => {
+    if (allRevealed) {
+      setRevealedIds({});
+    } else {
+      const next: Record<string, boolean> = {};
+      MYTH_VS_FACT_LIST.forEach((item) => {
+        next[item.id] = true;
+      });
+      setRevealedIds(next);
+    }
+  };
+
+  return (
+    <section
+      id="vibe-kampus"
+      className="scroll-mt-28 border-y border-slate-200/80 bg-white py-14 sm:py-20"
+    >
+      <div className="mx-auto max-w-6xl px-4 sm:px-6">
+        {/* PART 1: GALERI SUASANA KAMPUS */}
+        <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+          <div>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3.5 py-1 text-xs font-bold uppercase tracking-wide text-[#0F172A]">
+              <Camera className="h-3.5 w-3.5 text-[#D4AF37]" />
+              Vibe &amp; Kehidupan Kampus
+            </span>
+            <h2 className="mt-3 font-display text-2xl font-extrabold tracking-tight text-[#0F172A] sm:text-3xl">
+              Intip Spot Keren &amp; Serunya Kuliah di ITERA
+            </h2>
+            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-600 sm:text-base">
+              Geser ke samping buat lihat spot ikonik kampus — dari gedung kuliah
+              modern, embung sunset, Kebun Raya, sampai Observatorium Astronomi!
+            </p>
+          </div>
+
+          {/* Desktop Carousel Controls */}
+          <div className="hidden items-center gap-2 sm:flex">
+            <button
+              type="button"
+              onClick={() => scrollGallery("left")}
+              aria-label="Geser galeri ke kiri"
+              className="flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-[#0F172A] shadow-2xs transition hover:border-[#0F172A] hover:bg-slate-50"
+            >
+              <ChevronLeft className="h-5 w-5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => scrollGallery("right")}
+              aria-label="Geser galeri ke kanan"
+              className="flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-[#0F172A] shadow-2xs transition hover:border-[#0F172A] hover:bg-slate-50"
+            >
+              <ChevronRight className="h-5 w-5" />
+            </button>
+          </div>
+        </div>
+
+        {/* Horizontal Scroll-Snap Gallery */}
+        <div
+          ref={scrollContainerRef}
+          className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-4 sm:mx-0 sm:px-0"
+        >
+          {CAMPUS_GALLERY.map((spot) => (
+            <article
+              key={spot.id}
+              className="flex w-[84vw] max-w-[360px] shrink-0 snap-start flex-col overflow-hidden rounded-3xl border border-slate-200 bg-[#F8FAFC] shadow-sm transition hover:border-[#D4AF37] sm:w-[340px]"
+            >
+              <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#0F172A]">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={spot.imageSrc}
+                  alt={spot.imageAlt}
+                  loading="lazy"
+                  className="h-full w-full object-cover transition duration-300 hover:scale-105"
+                />
+                <span className="absolute right-3 top-3 rounded-full bg-[#F59E0B] px-2.5 py-1 text-[11px] font-extrabold text-[#0F172A] shadow-xs">
+                  {spot.badge}
+                </span>
+              </div>
+
+              <div className="flex flex-1 flex-col p-5">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-[#B45309]">
+                  {spot.subtitle}
+                </p>
+                <h3 className="mt-1 font-display text-lg font-extrabold text-[#0F172A]">
+                  {spot.title}
+                </h3>
+                <p className="mt-2 text-xs leading-relaxed text-slate-600 sm:text-sm">
+                  {spot.description}
+                </p>
+              </div>
+            </article>
+          ))}
+        </div>
+        <p className="mt-1 text-center text-xs text-slate-400 sm:hidden">
+          ← Geser kartu ke samping untuk lihat spot lainnya →
+        </p>
+
+        {/* PART 2: MYTH VS FACT INTERAKTIF */}
+        <div className="mt-14 sm:mt-16">
+          <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+            <div>
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3.5 py-1 text-xs font-bold uppercase tracking-wide text-amber-900">
+                <Sparkles className="h-3.5 w-3.5 text-amber-700" />
+                Myth vs Fact Interaktif
+              </span>
+              <h3 className="mt-3 font-display text-2xl font-extrabold tracking-tight text-[#0F172A]">
+                Katanya Sih Begitu... Beneran Nggak Ya?
+              </h3>
+              <p className="mt-1.5 text-sm text-slate-600">
+                Tap tiap kartu mitos di bawah ini buat bongkar fakta aslinya dari kakak tingkat!
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={toggleAllMyths}
+              className="inline-flex min-h-[40px] w-fit items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2 text-xs font-bold text-[#0F172A] transition hover:border-[#0F172A] hover:bg-white"
+            >
+              <RefreshCw className="h-3.5 w-3.5" />
+              {allRevealed ? "Tutup Semua Fakta" : "Buka Semua Fakta"}
+            </button>
+          </div>
+
+          {/* 6 Interactive Toggle / Flip Cards */}
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {MYTH_VS_FACT_LIST.map((item) => {
+              const isFactVisible = Boolean(revealedIds[item.id]);
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => toggleMythCard(item.id)}
+                  aria-pressed={isFactVisible}
+                  className={`group relative flex min-h-[225px] w-full flex-col justify-between overflow-hidden rounded-3xl border p-5 text-left transition-all active:scale-[0.99] ${
+                    isFactVisible
+                      ? "border-[#0F172A] bg-[#0F172A] text-white shadow-lg"
+                      : "border-slate-200 bg-[#F8FAFC] text-[#0F172A] hover:border-[#D4AF37] hover:bg-white hover:shadow-md"
+                  }`}
+                >
+                  <AnimatePresence mode="wait" initial={false}>
+                    {!isFactVisible ? (
+                      <motion.div
+                        key="myth"
+                        initial={{ opacity: 0, y: 8 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -8 }}
+                        transition={{ duration: 0.18 }}
+                        className="flex h-full flex-col justify-between"
+                      >
+                        <div>
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-wide text-rose-700">
+                              <HelpCircle className="h-3.5 w-3.5" />
+                              Mitos
+                            </span>
+                            <span className="text-[11px] font-semibold text-slate-500">
+                              {item.category}
+                            </span>
+                          </div>
+                          <p className="mt-4 font-display text-base font-extrabold leading-snug text-[#0F172A] sm:text-lg">
+                            {item.myth}
+                          </p>
+                        </div>
+
+                        <div className="mt-6 flex items-center justify-between border-t border-slate-200/80 pt-3 text-xs font-bold text-[#B45309]">
+                          <span>Tap untuk cek faktanya</span>
+                          <span className="rounded-full bg-amber-100 px-2.5 py-1 text-[11px] text-amber-900 transition group-hover:bg-[#F59E0B] group-hover:text-[#0F172A]">
+                            Buka Fakta →
+                          </span>
+                        </div>
+                      </motion.div>
+                    ) : (
+                      <motion.div
+                        key="fact"
+                        initial={{ opacity: 0, y: 8 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -8 }}
+                        transition={{ duration: 0.18 }}
+                        className="flex h-full flex-col justify-between"
+                      >
+                        <div>
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-400/20 px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-wide text-emerald-300">
+                              <CheckCircle2 className="h-3.5 w-3.5" />
+                              Fakta ITERA
+                            </span>
+                            <span className="text-[11px] font-medium text-slate-400">
+                              {item.category}
+                            </span>
+                          </div>
+                          <h4 className="mt-3 font-display text-sm font-extrabold text-[#F59E0B] sm:text-base">
+                            {item.factTitle}
+                          </h4>
+                          <p className="mt-2 text-xs leading-relaxed text-slate-200 sm:text-sm">
+                            {item.fact}
+                          </p>
+                        </div>
+
+                        <div className="mt-4 flex items-center justify-between border-t border-white/10 pt-3 text-[11px] font-semibold text-slate-400">
+                          <span>Sudah tahu faktanya!</span>
+                          <span className="text-[#FDE68A]">Tap untuk balik</span>
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
