@@ -10,6 +10,7 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { CAMPUS_GALLERY, MYTH_VS_FACT_LIST } from "@/data/campus";
+import { Campus3DLauncher } from "./campus3d/Campus3DLauncher";
 
 export function CampusVibeSection() {
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
@@ -46,15 +47,29 @@ export function CampusVibeSection() {
   return (
     <section className="pb-24 pt-6 sm:pb-28 sm:pt-12">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
+        {/* PART 0: MINIATUR 3D FULL CAMPUS & 5 MINI-GAME (ON-DEMAND LAZY LOAD) */}
+        <div className="mb-6">
+          <h1 className="font-display text-2xl font-extrabold tracking-tight text-[#0F172A] dark:text-white sm:text-4xl">
+            Suasana Kampus, Peta 3D &amp; Myth vs Fact ITERA
+          </h1>
+          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-600 dark:text-slate-400 sm:text-base">
+            Jelajahi miniatur 3D seluruh gedung ITERA sesuai denah asli, mainkan
+            5 mini-game interaktif, lihat galeri foto asli kampus, dan cek fakta
+            di balik mitos populer tentang ITERA.
+          </p>
+        </div>
+
+        <Campus3DLauncher />
+
         {/* PART 1: GALERI SUASANA KAMPUS */}
         <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>
-            <h1 className="font-display text-2xl font-extrabold tracking-tight text-[#0F172A] dark:text-white sm:text-4xl">
-              Suasana Kampus &amp; Myth vs Fact ITERA
-            </h1>
-            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-600 dark:text-slate-400 sm:text-base">
-              Geser galeri untuk melihat spot ikonik di kawasan kampus 275 hektar
-              — mulai dari Gedung Kuliah Umum, Embung, Kebun Raya, hingga
+            <h2 className="font-display text-xl font-extrabold tracking-tight text-[#0F172A] dark:text-white sm:text-2xl">
+              Galeri Foto Asli Spot Ikonik ITERA
+            </h2>
+            <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+              Geser galeri untuk melihat suasana nyata di kawasan kampus 275
+              hektar — mulai dari Gedung Kuliah Umum, Embung, Kebun Raya, hingga
               Observatorium Astronomi OAIL.
             </p>
           </div>
