@@ -1,11 +1,12 @@
 /**
- * DATA CHEAT SHEET: JALUR MASUK ITERA, BEASISWA, & BIAYA HIDUP LAMPUNG
- * ----------------------------------------------------------------------
- * Mudah diperbarui menjelang jadwal resmi SNPMB & PMB ITERA 2027.
+ * DATA JALUR MASUK, BERKAS RESMI PMB ITERA, BEASISWA, & BIAYA HIDUP LAMPUNG
+ * -------------------------------------------------------------------------
+ * Sumber acuan resmi: pmb.itera.ac.id & dim.itera.ac.id
+ * Seluruh persyaratan disesuaikan dengan Kurikulum Merdeka & jalur seleksi ITERA.
  */
 
 export interface JalurMasukItem {
-  id: "snbp" | "snbt" | "smmptn-barat";
+  id: "snbp" | "snbt" | "smmptn-barat" | "usmpk";
   name: string;
   fullName: string;
   badge: string;
@@ -13,6 +14,7 @@ export interface JalurMasukItem {
   timelineHint: string;
   summary: string;
   syaratUtama: string[];
+  berkasPendaftaran: string[];
   tipsLolos: string[];
 }
 
@@ -22,20 +24,27 @@ export const JALUR_MASUK_LIST: JalurMasukItem[] = [
     name: "SNBP",
     fullName: "Seleksi Nasional Berdasarkan Prestasi",
     badge: "Tanpa Tes Tulis",
-    quotaHint: "Kuota min. 20%",
+    quotaHint: "Porsi ±35% kuota ITERA",
     timelineHint: "Estimasi: Jan – Mar 2027",
     summary:
-      "Jalur paling adem buat kamu yang masuk siswa eligible di sekolah! Penilaiannya fokus ke nilai rapor semester 1–5, nilai mata pelajaran pendukung prodi, plus sertifikat prestasi.",
+      "Jalur seleksi nasional berbasis nilai rapor semester 1–5, bobot 2 mata pelajaran pendukung Kurikulum Merdeka (Kepmendikbudristek No. 345/M/2022), serta prestasi akademik maupun non-akademik.",
     syaratUtama: [
-      "Siswa kelas 12 yang dinyatakan eligible oleh sekolah (berdasarkan akreditasi sekolah).",
-      "Memiliki akun SNPMB siswa yang sudah permanen & NISN terdaftar di PDSS.",
-      "Nilai rapor semester 1–5 dan portofolio khusus jika memilih prodi seni/desain (seperti DKV).",
-      "Tidak ada biaya pendaftaran (Gratis 100%).",
+      "Siswa kelas 12 SMA/MA/SMK yang dinyatakan eligible oleh sekolah sesuai akreditasi sekolah.",
+      "Memiliki NISN terdaftar di PDSS dan akun SNPMB siswa yang sudah permanen.",
+      "Nilai rapor minimal bobot 50% (seluruh mapel) + maksimal 50% (paling banyak 2 mapel pendukung prodi & prestasi).",
+      "Gratis biaya pendaftaran 100%.",
+    ],
+    berkasPendaftaran: [
+      "Akun SNPMB siswa permanen & data PDSS tervalidasi sekolah.",
+      "Scan/nilai rapor semester 1 sampai dengan 5.",
+      "Maksimal 3 sertifikat prestasi terbaik (opsional, diutamakan relevan dengan prodi pilihan).",
+      "Portofolio bidang Seni Rupa & Desain (WAJIB khusus pendaftar prodi DKV).",
+      "Nomor pendaftaran KIP-Kuliah (jika melamar bantuan KIP-Kuliah).",
     ],
     tipsLolos: [
-      "Cek mata pelajaran pendukung prodi incaranmu dan pastikan grafiknya stabil/naik.",
-      "Lampirkan maksimal 3 sertifikat prestasi terbaik (lomba akademik, olimpiade, desain, atau olahraga) yang relevan.",
-      "Riset keketatan prodi & rekam jejak alumni SMA kamu yang pernah lolos ke ITERA!",
+      "Pastikan mata pelajaran pilihan Fase F kamu selaras dengan mapel pendukung prodi ITERA incaranmu.",
+      "Jaga konsistensi grafik nilai rapor dan lampirkan sertifikat lomba minimal tingkat kabupaten/provinsi bila ada.",
+      "Cek syarat kesehatan status buta warna prodi pilihanmu sebelum mengunci finalisasi SNBP.",
     ],
   },
   {
@@ -43,42 +52,205 @@ export const JALUR_MASUK_LIST: JalurMasukItem[] = [
     name: "SNBT",
     fullName: "Seleksi Nasional Berdasarkan Tes (UTBK)",
     badge: "Kuota Terbesar",
-    quotaHint: "Kuota min. 40%",
+    quotaHint: "Porsi ±60% kuota ITERA",
     timelineHint: "Estimasi: Mar – Jun 2027",
     summary:
-      "Peluang terbesar masuk ITERA! Terbuka buat semua jurusan (IPA, IPS, SMK, maupun Kurikulum Merdeka) dan siswa gap year maksimal 2 tahun setelah lulus.",
+      "Jalur dengan kuota paling besar di ITERA (~3.100–3.500+ kursi per tahun). Terbuka bagi seluruh lulusan SMA/MA/SMK/Paket C lintas paket mata pelajaran pilihan Kurikulum Merdeka (maksimal 2 tahun gap year).",
     syaratUtama: [
-      "Lulusan SMA/MA/SMK sederajat (tahun berjalan atau maks. 2 tahun sebelumnya).",
+      "Lulusan SMA/MA/SMK sederajat tahun berjalan atau maksimal 2 tahun sebelumnya (usia maks. 25 tahun).",
       "Mengikuti UTBK (Tes Potensi Skolastik, Literasi Bahasa Indonesia & Inggris, serta Penalaran Matematika).",
-      "Mengunggah portofolio khusus bila memilih prodi seni/desain (seperti DKV).",
+      "Terbuka bebas lintas paket mata pelajaran pilihan Fase F.",
       "Peserta pemegang KIP-Kuliah dibebaskan dari biaya pendaftaran UTBK.",
     ],
+    berkasPendaftaran: [
+      "Akun SNPMB siswa permanen & pas foto formal terbaru sesuai ketentuan.",
+      "Kartu identitas (KTP/Kartu Pelajar) dan NISN aktif.",
+      "Surat Keterangan Kelas 12 (bagi siswa aktif) atau Ijazah/SKL (bagi lulusan gap year).",
+      "Portofolio bidang Seni Rupa & Desain (WAJIB khusus pendaftar prodi DKV).",
+      "Surat keterangan tunanetra (khusus peserta disabilitas netra, jika ada).",
+    ],
     tipsLolos: [
-      "Jangan hafalan mentah — fokus latihan soal penalaran logika, bacaan panjang (literasi), dan matematika kontekstual.",
-      "Rutin ikut tryout berbatas waktu supaya terbiasa dengan manajemen durasi per subtes.",
-      "Manfaatkan strategi pilihan prodi 1 & 2 secara realistis sesuai progres skor tryout kamu.",
+      "Fokus perkuat Penalaran Matematika, Pengetahuan Kuantitatif, dan Penalaran Umum karena sangat menentukan di rumpun sains & teknologi.",
+      "Gunakan halaman Passing Grade di website ini untuk memetakan pilihan 1 (prodi impian) dan pilihan 2 (prodi strategis).",
+      "Rutin latihan tryout dengan manajemen waktu ketat agar tidak kehabisan durasi di subtes akhir.",
     ],
   },
   {
     id: "smmptn-barat",
     name: "SMMPTN-Barat",
     fullName: "Seleksi Mandiri PTN Wilayah Barat",
-    badge: "Kesempatan Emas Mandiri",
-    quotaHint: "Jalur Mandiri PTN",
+    badge: "Mandiri Konsorsium PTN",
+    quotaHint: "Bagian Jalur Mandiri (±5%)",
     timelineHint: "Estimasi: Mei – Jul 2027",
     summary:
-      "Belum rezeki di SNBP atau SNBT? Tenang! ITERA tergabung dalam konsorsium SMMPTN-Barat bersama puluhan PTN terbaik di Sumatera, sebagian Jawa, dan Kalimantan.",
+      "Jalur seleksi mandiri kolaborasi konsorsium BKS-PTN Wilayah Barat (Sumatera, sebagian Jawa & Kalimantan) termasuk ITERA, menggunakan ujian UTBK SMMPTN-Barat.",
     syaratUtama: [
-      "Lulusan SMA/MA/SMK sederajat (termasuk lulusan hingga 3 tahun terakhir sesuai ketentuan tahun berjalan).",
-      "Mengikuti UTBK khusus SMMPTN-Barat di lokasi ujian yang dipilih (bisa di ITERA atau PTN mitra terdekat).",
-      "Membayar biaya pendaftaran seleksi sesuai ketentuan panitia SMMPTN-Barat.",
-      "Tersedia juga jalur mandiri prestasi/khusus tertentu sesuai pengumuman resmi PMB ITERA.",
+      "Lulusan SMA/MA/SMK sederajat (umumnya hingga 3 tahun kelulusan terakhir sesuai panduan tahun berjalan).",
+      "Mengikuti UTBK SMMPTN-Barat di lokasi ujian PTN mitra terdekat atau langsung di kampus ITERA.",
+      "Membayar biaya pendaftaran seleksi sesuai ketentuan resmi smmptnbarat.id.",
+      "Dapat memilih lintas prodi dengan tetap memenuhi ketentuan khusus kesehatan (status buta warna).",
+    ],
+    berkasPendaftaran: [
+      "Ijazah asli atau Surat Keterangan Lulus (SKL) yang memuat identitas, foto, dan cap sekolah.",
+      "Pas foto berwarna terbaru sesuai format unggah portal SMMPTN-Barat.",
+      "Bukti pembayaran biaya pendaftaran dari bank mitra resmi.",
+      "Portofolio karya (khusus pendaftar prodi seni/desain seperti DKV sesuai ketentuan panduan).",
     ],
     tipsLolos: [
-      "Gunakan pengalaman UTBK SNBT sebagai bahan evaluasi langsung — tipe soalnya mirip banget!",
-      "Pantau terus jadwal pendaftaran resmi di smmptnbarat.id dan pmb.itera.ac.id karena jedanya cepat setelah pengumuman SNBT.",
-      "Siapkan berkas dan pilihan prodi cadangan sejak jauh hari supaya nggak panik mepet deadline.",
+      "Segera evaluasi hasil UTBK SNBT karena pola soal SMMPTN-Barat sangat serupa.",
+      "Pantau jadwal di smmptnbarat.id & pmb.itera.ac.id karena masa pendaftarannya singkat setelah pengumuman SNBT.",
+      "Siapkan berkas SKL/Ijazah dan pas foto sejak awal agar tidak terburu-buru mendekati penutupan.",
     ],
+  },
+  {
+    id: "usmpk",
+    name: "USMPK",
+    fullName: "Ujian Saringan Masuk Prestasi Khusus ITERA",
+    badge: "Mandiri Prestasi ITERA",
+    quotaHint: "Jalur Mandiri Khusus",
+    timelineHint: "Cek jadwal resmi pmb.itera.ac.id",
+    summary:
+      "Jalur mandiri khusus yang diselenggarakan ITERA untuk menjaring calon mahasiswa berprestasi unggul di bidang akademik (olimpiade/riset), olahraga, seni/sastra, kepemimpinan, maupun keagamaan (seperti hafidz Al-Qur'an).",
+    syaratUtama: [
+      "Lulusan SMA/MA/SMK sederajat yang memiliki prestasi menonjol tingkat provinsi, nasional, atau internasional.",
+      "Kategori prestasi mencakup Olimpiade Sains/Teknologi, Olahraga, Seni/Sastra, atau Keagamaan sesuai pengumuman tahun berjalan.",
+      "Mengikuti tahapan verifikasi berkas prestasi dan/atau uji keterampilan/wawancara yang ditetapkan panitia PMB ITERA.",
+    ],
+    berkasPendaftaran: [
+      "Rapor SMA/MA/SMK lengkap dan Ijazah/SKL.",
+      "Piagam / sertifikat prestasi resmi yang dilegalisasi atau terverifikasi penyelenggara.",
+      "Surat rekomendasi kepala sekolah dan surat pernyataan keaslian dokumen prestasi.",
+      "Video unjuk bakat / portofolio prestasi (sesuai bidang seni, olahraga, atau keagamaan yang didaftarkan).",
+    ],
+    tipsLolos: [
+      "Kumpulkan seluruh sertifikat lomba resmi sejak kelas 10–12 dalam format PDF yang rapi dan terbaca jelas.",
+      "Pastikan prestasi berasal dari penyelenggara kredibel (Puspresnas/Kemendikdasmen, kementerian, induk cabang olahraga, atau perguruan tinggi).",
+      "Cek pengumuman resmi pembukaan jalur USMPK secara berkala di pmb.itera.ac.id.",
+    ],
+  },
+];
+
+export interface DocumentStage {
+  id: string;
+  stageTitle: string;
+  subtitle: string;
+  items: {
+    name: string;
+    detail: string;
+    requiredNote: string;
+  }[];
+}
+
+/**
+ * CHECKLIST BERKAS RESMI DAFTAR ULANG & VERIFIKASI ITERA
+ * Bersumber dari panduan PMB ITERA (pmb.itera.ac.id) & DIM (dim.itera.ac.id).
+ */
+export const OFFICIAL_BERKAS_STAGES: DocumentStage[] = [
+  {
+    id: "tahap-dim-online",
+    stageTitle: "1. Pengisian Data Induk Mahasiswa (DIM) Online",
+    subtitle:
+      "Wajib dilakukan calon mahasiswa yang dinyatakan lulus semua jalur melalui laman dim.itera.ac.id (login menggunakan Nomor Pendaftaran & NISN).",
+    items: [
+      {
+        name: "Kartu Peserta Seleksi & Bukti Kelulusan",
+        detail: "Print-out kartu peserta (SNBP/SNBT/SMMPTN-Barat/USMPK) serta bukti pengumuman resmi diterima di ITERA.",
+        requiredNote: "Wajib Semua Jalur",
+      },
+      {
+        name: "Dokumen Identitas Diri & Keluarga",
+        detail: "Scan KTP / Kartu Pelajar yang masih berlaku dan Kartu Keluarga (KK) terbaru.",
+        requiredNote: "Wajib Semua Jalur",
+      },
+      {
+        name: "Dokumen Akademik Sekolah",
+        detail: "Scan Ijazah asli atau Surat Keterangan Lulus (SKL) berstempel sekolah, rapor lengkap semester 1–5/6, serta sertifikat prestasi (jika dilampirkan saat seleksi).",
+        requiredNote: "Wajib Semua Jalur",
+      },
+      {
+        name: "Pas Foto Resmi & Form Pengisian DIM",
+        detail: "Pas foto latar sesuai ketentuan terbaru serta bukti simpan permanen / cetak biodata dari dim.itera.ac.id.",
+        requiredNote: "Wajib Semua Jalur",
+      },
+    ],
+  },
+  {
+    id: "tahap-ukt-kipk",
+    stageTitle: "2. Berkas Penetapan UKT & KIP-Kuliah",
+    subtitle:
+      "Diunggah saat pengisian DIM untuk penentuan golongan UKT berkeadilan atau verifikasi penerima KIP-Kuliah.",
+    items: [
+      {
+        name: "Bukti Penghasilan Orang Tua / Wali",
+        detail: "Slip gaji resmi (ASN/karyawan) atau Surat Keterangan Penghasilan dari Kelurahan/Desa (bagi wiraswasta/petani/non-tetap) + form pernyataan dari menu Unduhan pmb.itera.ac.id.",
+        requiredNote: "Wajib Penetapan UKT",
+      },
+      {
+        name: "Bukti Tagihan Listrik & PBB / Kondisi Rumah",
+        detail: "Struk pembayaran/tagihan listrik bulanan terakhir, foto rumah (tampak depan, ruang tamu, dapur/kamar mandi), serta surat pernyataan pendukung sesuai template ITERA.",
+        requiredNote: "Wajib Penetapan UKT",
+      },
+      {
+        name: "Dokumen KIP-Kuliah (Khusus Pendaftar KIP-K)",
+        detail: "Kartu Peserta KIP-Kuliah, formulir pendaftaran KIP-K, KKS/PKH/DTKS (jika punya), atau Surat Keterangan Tidak Mampu (SKTM) untuk proses verifikasi kampus.",
+        requiredNote: "Khusus KIP-Kuliah",
+      },
+      {
+        name: "Bukti Pembayaran UKT",
+        detail: "Bukti lunas pembayaran UKT semester 1 melalui bank mitra resmi ITERA setelah golongan UKT ditetapkan (kecuali penerima bebas UKT KIP-K).",
+        requiredNote: "Setelah UKT Terbit",
+      },
+    ],
+  },
+  {
+    id: "tahap-verbek-kesehatan",
+    stageTitle: "3. Verifikasi Berkas Fisik (VERBEK) & Tes Kesehatan di Kampus",
+    subtitle:
+      "Calon mahasiswa hadir langsung ke kampus ITERA Lampung Selatan membawa seluruh berkas asli + fotokopi untuk dicocokkan.",
+    items: [
+      {
+        name: "Seluruh Berkas Asli & Fotokopi Terlegalisasi",
+        detail: "Membawa fisik asli Ijazah/SKL, Rapor, KK, KTP/Kartu Pelajar, Kartu Peserta, Bukti DIM, dan Bukti Bayar UKT sesuai urutan map yang diumumkan PMB ITERA.",
+        requiredNote: "Hadir di Kampus",
+      },
+      {
+        name: "Pemeriksaan Bebas Buta Warna",
+        detail: "Tes buta warna sesuai syarat prodi tujuan (Wajib Normal, Boleh Parsial, atau Boleh Total — cek detail masing-masing prodi di menu 41 Prodi S1).",
+        requiredNote: "Sesuai Syarat Prodi",
+      },
+      {
+        name: "Pemeriksaan Kesehatan & Bebas Narkoba",
+        detail: "Pelaksanaan tes kesehatan lanjutan / surat keterangan bebas NAPZA sesuai ketentuan registrasi mahasiswa baru ITERA.",
+        requiredNote: "Wajib Registrasi Maba",
+      },
+    ],
+  },
+];
+
+export const COLOR_BLIND_SUMMARY = [
+  {
+    policy: "Wajib Normal (Tidak Buta Warna)",
+    badgeClass: "bg-rose-50 text-rose-800 border-rose-200",
+    description:
+      "Diperlukan pada prodi yang berkaitan erat dengan identifikasi warna sampel kimia/biologi, batuan, desain visual, maupun persinyalan.",
+    examples:
+      "Farmasi, Kimia, Biologi, Fisika, DKV, Arsitektur, Arsitektur Lanskap, Teknik Kimia, Teknik Industri, Teknik Pertambangan, Teknik Geologi, Teknik Lingkungan, Teknik Geomatika, Teknik Biomedis, Rekayasa Kosmetik, Teknologi Pangan, Rekayasa Migas, Teknik Perkeretaapian, Teknologi Industri Pertanian.",
+  },
+  {
+    policy: "Boleh Buta Warna Parsial",
+    badgeClass: "bg-amber-50 text-amber-800 border-amber-200",
+    description:
+      "Masih menoleransi buta warna sebagian (parsial), namun perlu verifikasi dokter saat registrasi.",
+    examples:
+      "Teknik Elektro, Teknik Mesin, Teknik Fisika, Teknik Geofisika, Teknik Material, Teknik Telekomunikasi, Rekayasa Kehutanan, Rekayasa Instrumentasi & Automasi, Rekayasa Keolahragaan, Sains Atmosfer dan Keplanetan (SAP).",
+  },
+  {
+    policy: "Boleh Buta Warna Total / Seluruhnya",
+    badgeClass: "bg-emerald-50 text-emerald-800 border-emerald-200",
+    description:
+      "Terbuka sepenuhnya tanpa pembatasan penglihatan warna.",
+    examples:
+      "Teknik Informatika, Sains Data, Sains Aktuaria, Matematika, Teknik Sipil, PWK, Teknik Kelautan, Teknik Sistem Energi, Teknik Biosistem, Rekayasa Tata Kelola Air Terpadu, Pariwisata, Sains Lingkungan Kelautan.",
   },
 ];
 
@@ -96,27 +268,27 @@ export const BEASISWA_LIST: BeasiswaItem[] = [
     id: "kip-kuliah",
     name: "KIP-Kuliah Merdeka",
     provider: "Kemendiktisaintek",
-    benefit: "Gratis UKT sampai lulus + uang saku bulanan",
+    benefit: "Gratis UKT sampai lulus + bantuan biaya hidup bulanan",
     description:
-      "Program andalan buat siswa berprestasi dengan keterbatasan ekonomi. Bisa dipakai saat mendaftar SNBP maupun SNBT di ITERA!",
+      "Program bantuan pendidikan pemerintah bagi siswa berprestasi dengan keterbatasan ekonomi. Dapat didaftarkan sejak jalur SNBP maupun SNBT di ITERA.",
     tag: "Paling Populer",
   },
   {
     id: "beasiswa-unggulan",
     name: "Beasiswa Unggulan",
     provider: "Pemerintah RI",
-    benefit: "Biaya kuliah + biaya hidup + tunjangan buku",
+    benefit: "Biaya pendidikan + biaya hidup + tunjangan buku",
     description:
-      "Terbuka bagi mahasiswa baru maupun on-going yang punya prestasi akademik/non-akademik tingkat nasional hingga internasional.",
+      "Diperuntukkan bagi mahasiswa baru maupun aktif yang memiliki prestasi akademik atau non-akademik tingkat nasional hingga internasional.",
     tag: "Prestasi",
   },
   {
     id: "beasiswa-mitra",
     name: "Beasiswa Mitra & Swasta",
     provider: "Bank Indonesia (GenBI), KSE, Djarum, Pemda & CSR",
-    benefit: "Bantuan UKT/bulanan + pelatihan leadership & networking",
+    benefit: "Bantuan dana pendidikan + pembinaan kepemimpinan",
     description:
-      "Setelah resmi jadi mahasiswa ITERA, banyak banget peluang beasiswa swasta, BUMN, Baznas, hingga pemerintah daerah yang aktif buka tiap tahun.",
+      "Setelah resmi berstatus mahasiswa ITERA, tersedia beragam beasiswa dari Bank Indonesia (GenBI), Karya Salemba Empat (KSE), Djarum Plus, Baznas, hingga CSR BUMN.",
     tag: "Banyak Pilihan",
   },
 ];
@@ -129,40 +301,40 @@ export interface LivingCostItem {
 }
 
 export const BIAYA_HIDUP_LAMPUNG = {
-  headline: "Estimasi Biaya Hidup & Kosan di Lampung",
+  headline: "Estimasi Biaya Hidup & Kosan di Sekitar ITERA",
   subheadline:
-    "Kabar baik buat kamu & orang tua: biaya hidup sekitar ITERA (Way Huwi, Sukarame, Korpri, & Airan) terkenal jauh lebih ramah kantong dibanding kota besar lainnya!",
+    "Kabar baik bagi calon mahasiswa dan orang tua: biaya hidup di sekitar ITERA (Way Huwi, Sukarame, Korpri, dan Airan) jauh lebih bersahabat dibandingkan banyak kota kuliah besar di Pulau Jawa.",
   monthlyTotalRange: "Rp 1.100.000 – Rp 1.750.000",
-  monthlyTotalNote: "per bulan (sudah termasuk kos, makan harian, & transport)",
+  monthlyTotalNote: "per bulan (mencakup sewa kos, makan harian, dan transportasi)",
   asramaTip:
-    "Tips buat Orang Tua: ITERA juga menyediakan Asrama Mahasiswa (Asrama TB) di dalam area kampus khusus mahasiswa baru tahun pertama — aman, dekat kelas, dan sangat terjangkau!",
+    "Informasi untuk Orang Tua: ITERA juga menyediakan Asrama Mahasiswa (Asrama TB) di dalam lingkungan kampus bagi mahasiswa tahun pertama (TPB) dengan akses dekat gedung kuliah, lingkungan terpantau, dan tarif terjangkau.",
   breakdown: [
     {
       category: "Sewa Kosan Dekat ITERA",
       range: "Rp 450 rb – Rp 900 rb / bln",
       detail:
-        "Atau sekitar Rp 4,5 – Rp 9 juta/tahun. Sudah banyak pilihan kamar mandi dalam, Wi-Fi, dan parkiran aman di area Way Huwi, Airan, hingga Korpri.",
+        "Atau sekitar Rp 4,5 – Rp 9 juta/tahun. Tersedia banyak pilihan kamar mandi dalam, Wi-Fi, dan parkiran aman di kawasan Way Huwi, Airan, hingga Korpri.",
       icon: "Home",
     },
     {
       category: "Makan Harian (Kantin & Warung)",
       range: "Rp 10 rb – Rp 18 rb / porsi",
       detail:
-        "Total ±Rp 600 rb – Rp 850 rb/bulan. Banyak warteg, ayam geprek, nasi padang, dan kantin kampus dengan porsi mahasiswa yang kenyang banget!",
+        "Total sekitar Rp 600 rb – Rp 850 rb/bulan untuk makan 2–3 kali sehari dengan pilihan warung nasi, kantin kampus, dan kuliner mahasiswa yang melimpah.",
       icon: "Utensils",
     },
     {
       category: "Transportasi Harian",
       range: "Rp 100 rb – Rp 200 rb / bln",
       detail:
-        "Banyak kos yang cukup jalan kaki atau naik sepeda ke gerbang kampus. Bensin motor hemat, ojol mudah didapat, dan cuma ~15–20 menit ke pusat Bandar Lampung.",
+        "Banyak kos dalam jarak jalan kaki atau bersepeda ke gerbang kampus. Akses ojek online mudah, dekat Gerbang Tol Kotabaru, dan ~15–20 menit ke pusat Bandar Lampung.",
       icon: "Bike",
     },
     {
-      category: "Kuota, Print Tugas & Nongkrong",
+      category: "Kuota, Print Tugas & Kebutuhan Kuliah",
       range: "Rp 150 rb – Rp 250 rb / bln",
       detail:
-        "Biaya fotokopi sekitar kampus murah, plus masih bisa jajan kopi atau nongkrong sore bareng teman di sekitar Sukarame.",
+        "Tarif fotokopi/print di sekitar kampus terjangkau dan masih menyisakan ruang untuk kebutuhan tugas kelompok maupun kopi santai bersama teman.",
       icon: "Sparkles",
     },
   ] as LivingCostItem[],

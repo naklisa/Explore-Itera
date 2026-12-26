@@ -1,19 +1,28 @@
 import type { Metadata, Viewport } from "next";
 import { SITE_CONFIG } from "@/data/config";
+import { AppShell } from "@/components/AppShell";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: SITE_CONFIG.siteTitle,
+  title: {
+    default: SITE_CONFIG.siteTitle,
+    template: "%s | ITERA Goes to School 2027",
+  },
   description: SITE_CONFIG.siteDescription,
+  icons: {
+    icon: SITE_CONFIG.logoPath,
+    apple: SITE_CONFIG.logoPath,
+  },
   keywords: [
     "ITERA",
     "Institut Teknologi Sumatera",
-    "Expo Kampus SMA",
     "ITERA Goes to School 2027",
-    "Kuis Prodi ITERA",
-    "SNBP ITERA",
-    "SNBT ITERA",
-    "SMMPTN-Barat",
+    "41 Prodi ITERA",
+    "Akreditasi Prodi ITERA",
+    "Kuis Prodi ITERA Kurikulum Merdeka",
+    "Passing Grade ITERA",
+    "Daya Tampung SNBT ITERA",
+    "Syarat Berkas PMB ITERA",
     "Biaya Hidup Lampung",
   ],
   openGraph: {
@@ -38,7 +47,7 @@ export default function RootLayout({
   return (
     <html lang="id">
       <body className="min-h-screen bg-[#F8FAFC] text-[#0F172A] antialiased">
-        {children}
+        <AppShell>{children}</AppShell>
       </body>
     </html>
   );

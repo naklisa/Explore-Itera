@@ -1,132 +1,114 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { GraduationCap, MessageCircle, Sparkles } from "lucide-react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { Compass, MessageCircle } from "lucide-react";
 import { SITE_CONFIG, getWhatsAppUrl } from "@/data/config";
 
 export function Navbar() {
-  const [activeId, setActiveId] = useState<string>("kuis");
+  const pathname = usePathname();
 
-  useEffect(() => {
-    const sectionIds = SITE_CONFIG.navItems.map((item) => item.id);
-    const elements = sectionIds
-      .map((id) => document.getElementById(id))
-      .filter((el): el is HTMLElement => el !== null);
-
-    if (elements.length === 0) return;
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visible = entries
-          .filter((entry) => entry.isIntersecting)
-          .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
-        if (visible[0]?.target.id) {
-          setActiveId(visible[0].target.id);
-        }
-      },
-      {
-        rootMargin: "-25% 0px -55% 0px",
-        threshold: [0.1, 0.25, 0.5],
-      }
-    );
-
-    elements.forEach((el) => observer.observe(el));
-    return () => observer.disconnect();
-  }, []);
+  const isRouteActive = (href: string) => {
+    if (href === "/") return pathname === "/";
+    return pathname === href || pathname.startsWith(`${href}/`);
+  };
 
   return (
-    <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 backdrop-blur-md">
-      {/* Main Brand Row */}
-      <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
-        <a
-          href="#top"
-          className="group flex items-center gap-2.5 focus:outline-none"
-          aria-label="Kembali ke atas"
+    <header className="sticky top-0 z-40 border-b border-slate-200/85 bg-white/95 backdrop-blur-md">
+      {/* Main Top Brand & Desktop Navigation Row */}
+      <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
+        <Link
+          href="/"
+          className="group flex shrink-0 items-center gap-2.5 focus:outline-none"
+          aria-label="Beranda ITERA Goes to School 2027"
         >
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#0F172A] text-[#F59E0B] shadow-sm transition-transform duration-200 group-hover:scale-105">
-            <GraduationCap className="h-5 w-5" />
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200/90 bg-white p-1 shadow-2xs transition-transform duration-200 group-hover:scale-105">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={SITE_CONFIG.logoPath}
+              alt="Logo Resmi Institut Teknologi Sumatera (ITERA)"
+              className="h-full w-full object-contain"
+            />
           </div>
           <div className="leading-tight">
             <div className="flex items-center gap-1.5">
-              <span className="font-display text-sm font-bold tracking-tight text-[#0F172A] sm:text-base">
+              <span className="font-display text-sm font-extrabold tracking-tight text-[#0F172A] sm:text-base">
                 ITERA GTS &apos;27
               </span>
-              <span className="hidden rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-800 sm:inline-block">
-                Expo SMA
+              <span className="hidden rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-900 sm:inline-block">
+                Expo 2027
               </span>
             </div>
             <p className="text-[11px] font-medium text-slate-500">
               Institut Teknologi Sumatera
             </p>
           </div>
-        </a>
+        </Link>
 
-        {/* Desktop Quick Navigation (5 Core Sections) */}
+        {/* Desktop Multi-Page Navigation */}
         <nav
-          aria-label="Navigasi utama"
-          className="hidden items-center gap-1 md:flex"
+          aria-label="Navigasi utama halaman"
+          className="hidden items-center gap-1 lg:flex"
         >
           {SITE_CONFIG.navItems.map((item) => {
-            const isActive = activeId === item.id;
+            const active = isRouteActive(item.href);
             return (
-              <a
-                key={item.id}
-                href={`#${item.id}`}
-                onClick={() => setActiveId(item.id)}
-                className={`rounded-full px-3.5 py-2 text-sm font-medium transition-colors ${
-                  isActive
-                    ? "bg-[#0F172A] text-white shadow-sm"
+              <Link
+                key={item.href}
+                href={item.href}
+                className={`rounded-full px-3 py-2 text-xs font-bold transition-colors xl:px-3.5 xl:text-sm ${
+                  active
+                    ? "bg-[#0F172A] text-[#F59E0B] shadow-xs"
                     : "text-slate-600 hover:bg-slate-100 hover:text-[#0F172A]"
                 }`}
               >
                 {item.label}
-              </a>
+              </Link>
             );
           })}
         </nav>
 
-        {/* Compact Action Pill */}
-        <div className="flex items-center gap-2">
-          <a
-            href="#kuis"
-            className="hidden items-center gap-1.5 rounded-full bg-[#F59E0B] px-3.5 py-2 text-xs font-bold text-[#0F172A] shadow-sm transition hover:bg-amber-400 lg:inline-flex"
+        {/* Right Quick Action */}
+        <div className="flex shrink-0 items-center gap-2">
+          <Link
+            href="/kuis"
+            className="hidden items-center gap-1.5 rounded-full bg-[#F59E0B] px-3.5 py-2 text-xs font-extrabold text-[#0F172A] shadow-2xs transition hover:bg-amber-400 sm:inline-flex lg:hidden xl:inline-flex"
           >
-            <Sparkles className="h-3.5 w-3.5" />
-            Tes Minat Prodi
-          </a>
+            <Compass className="h-3.5 w-3.5" />
+            Tes Prodi
+          </Link>
           <a
             href={getWhatsAppUrl()}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-[#0F172A] transition hover:border-amber-400 hover:bg-amber-50 md:hidden"
+            className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-[#0F172A] transition hover:border-amber-400 hover:bg-amber-50 sm:hidden"
           >
             <MessageCircle className="h-3.5 w-3.5 text-emerald-600" />
-            Chat Kating
+            WA Kating
           </a>
         </div>
       </div>
 
-      {/* Mobile Quick Navigation Bar — Thumb-Friendly 5 Section Jump Strip */}
+      {/* Mobile & Tablet Horizontal Multi-Page Tab Bar */}
       <nav
-        aria-label="Navigasi cepat mobile"
-        className="border-t border-slate-100 bg-slate-50/90 md:hidden"
+        aria-label="Navigasi halaman mobile"
+        className="border-t border-slate-100 bg-slate-50/95 lg:hidden"
       >
         <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto px-3 py-2">
           {SITE_CONFIG.navItems.map((item) => {
-            const isActive = activeId === item.id;
+            const active = isRouteActive(item.href);
             return (
-              <a
-                key={item.id}
-                href={`#${item.id}`}
-                onClick={() => setActiveId(item.id)}
-                className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all ${
-                  isActive
-                    ? "bg-[#0F172A] text-[#F59E0B] shadow-xs"
+              <Link
+                key={item.href}
+                href={item.href}
+                className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-bold transition-all ${
+                  active
+                    ? "bg-[#0F172A] text-[#F59E0B] shadow-2xs"
                     : "bg-white text-slate-600 ring-1 ring-slate-200/80 active:scale-95"
                 }`}
               >
                 {item.label}
-              </a>
+              </Link>
             );
           })}
         </div>

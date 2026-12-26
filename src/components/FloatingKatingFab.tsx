@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
-import { Instagram, MessageCircle, Users, X } from "lucide-react";
+import { ArrowRight, Instagram, MessageCircle, Users, X } from "lucide-react";
 import { SITE_CONFIG, getWhatsAppUrl } from "@/data/config";
 
 export function FloatingKatingFab() {
@@ -50,7 +51,7 @@ export function FloatingKatingFab() {
                 Akses Cepat Kating
               </p>
               <p className="text-[11px] text-slate-500">
-                Pilih kanal yang paling nyaman buatmu:
+                Pilih kanal komunikasi yang paling nyaman:
               </p>
             </div>
 
@@ -104,10 +105,19 @@ export function FloatingKatingFab() {
                 <div>
                   <p>Grup WA Calon Maba</p>
                   <p className="text-[10px] font-medium text-slate-500">
-                    Khusus alumni SMA
+                    Komunitas Maba 2027
                   </p>
                 </div>
               </a>
+
+              <Link
+                href="/tanya-kating"
+                onClick={() => setIsOpen(false)}
+                className="mt-1 flex items-center justify-between rounded-xl border-t border-slate-100 px-3 py-2 text-[11px] font-bold text-slate-600 transition hover:bg-slate-50 hover:text-[#0F172A]"
+              >
+                <span>Buka halaman Tanya Kating</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
             </div>
           </motion.div>
         )}
@@ -119,7 +129,7 @@ export function FloatingKatingFab() {
         onClick={() => setIsOpen((prev) => !prev)}
         aria-expanded={isOpen}
         aria-label="Buka menu cepat Tanya Kating"
-        className="inline-flex min-h-[48px] items-center gap-2 rounded-full bg-[#0F172A] px-4 py-3 text-xs font-extrabold text-white shadow-xl shadow-slate-900/30 ring-2 ring-[#F59E0B]/80 transition hover:bg-slate-800 active:scale-95 sm:px-5 sm:text-sm"
+        className="inline-flex min-h-[46px] items-center gap-2 rounded-full bg-[#0F172A] px-4 py-2.5 text-xs font-extrabold text-white shadow-xl shadow-slate-900/30 ring-2 ring-[#F59E0B]/85 transition hover:bg-slate-800 active:scale-95 sm:px-5 sm:text-sm"
       >
         {isOpen ? (
           <>
@@ -128,10 +138,6 @@ export function FloatingKatingFab() {
           </>
         ) : (
           <>
-            <span className="relative flex h-2.5 w-2.5">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
-              <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-emerald-400" />
-            </span>
             <MessageCircle className="h-4 w-4 text-[#F59E0B]" />
             <span>Tanya Kating</span>
           </>

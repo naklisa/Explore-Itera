@@ -2,7 +2,8 @@
 
 import {
   ArrowUpRight,
-  GraduationCap,
+  ExternalLink,
+  Globe,
   Instagram,
   MapPin,
   MessageCircle,
@@ -14,170 +15,197 @@ export function TanyaKatingSection() {
   const { tanyaKating, officialLinks } = SITE_CONFIG;
 
   return (
-    <>
-      <section id="tanya-kating" className="scroll-mt-28 py-14 sm:py-20">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6">
-          <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-xl shadow-slate-200/50">
-            {/* Top Banner */}
-            <div className="bg-[#0F172A] px-6 py-8 text-white sm:px-10 sm:py-10">
+    <section className="py-10 sm:py-14">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6">
+        {/* Main Tanya Kating Card */}
+        <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-xl shadow-slate-200/50">
+          {/* Header Banner */}
+          <div className="bg-[#0F172A] px-6 py-8 text-white sm:px-10 sm:py-10">
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-xl bg-white p-1.5">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={SITE_CONFIG.logoPath}
+                  alt="Logo Resmi ITERA"
+                  className="h-full w-full object-contain"
+                />
+              </div>
               <span className="inline-flex items-center gap-1.5 rounded-full border border-[#F59E0B]/40 bg-[#F59E0B]/15 px-3.5 py-1 text-xs font-bold text-[#FDE68A]">
                 <MessageCircle className="h-3.5 w-3.5 text-[#F59E0B]" />
                 {tanyaKating.sectionBadge}
               </span>
-              <h2 className="mt-3 max-w-2xl font-display text-2xl font-extrabold leading-tight sm:text-3xl">
-                {tanyaKating.sectionTitle}
-              </h2>
-              <p className="mt-2.5 max-w-2xl text-sm leading-relaxed text-slate-300 sm:text-base">
-                {tanyaKating.sectionSubtitle}
-              </p>
             </div>
 
-            {/* 3 Contact Action Cards */}
-            <div className="grid gap-4 p-6 sm:p-10 md:grid-cols-3">
-              {/* 1. Chat WA Kakak Tingkat */}
-              <a
-                href={getWhatsAppUrl()}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="group flex flex-col justify-between rounded-2xl border-2 border-emerald-500/30 bg-emerald-50/60 p-5 transition hover:-translate-y-0.5 hover:border-emerald-500 hover:bg-emerald-50 hover:shadow-md"
-              >
-                <div>
-                  <div className="flex items-center justify-between">
-                    <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-600 text-white shadow-sm">
-                      <MessageCircle className="h-6 w-6" />
-                    </div>
-                    <ArrowUpRight className="h-5 w-5 text-emerald-700 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-                  </div>
-                  <h3 className="mt-4 font-display text-lg font-extrabold text-[#0F172A]">
-                    {tanyaKating.whatsappButtonLabel}
-                  </h3>
-                  <p className="mt-1 text-xs font-semibold text-emerald-800">
-                    {tanyaKating.whatsappContactName}
-                  </p>
-                  <p className="mt-2 text-xs leading-relaxed text-slate-600 sm:text-sm">
-                    Langsung terisi pesan pembuka otomatis — tinggal pencet kirim
-                    dan tanya apa aja soal ITERA!
-                  </p>
-                </div>
-                <div className="mt-5 inline-flex items-center justify-center rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-bold text-white transition group-hover:bg-emerald-700 sm:text-sm">
-                  Buka WhatsApp Sekarang
-                </div>
-              </a>
-
-              {/* 2. Instagram Panitia / Alumni */}
-              <a
-                href={tanyaKating.instagramUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="group flex flex-col justify-between rounded-2xl border border-slate-200 bg-[#F8FAFC] p-5 transition hover:-translate-y-0.5 hover:border-pink-400 hover:bg-pink-50/40 hover:shadow-md"
-              >
-                <div>
-                  <div className="flex items-center justify-between">
-                    <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-tr from-amber-500 via-pink-500 to-purple-600 text-white shadow-sm">
-                      <Instagram className="h-6 w-6" />
-                    </div>
-                    <ArrowUpRight className="h-5 w-5 text-slate-400 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-pink-600" />
-                  </div>
-                  <h3 className="mt-4 font-display text-lg font-extrabold text-[#0F172A]">
-                    Instagram Panitia
-                  </h3>
-                  <p className="mt-1 text-xs font-semibold text-pink-700">
-                    {tanyaKating.instagramHandle}
-                  </p>
-                  <p className="mt-2 text-xs leading-relaxed text-slate-600 sm:text-sm">
-                    {tanyaKating.instagramDescription}
-                  </p>
-                </div>
-                <div className="mt-5 inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-[#0F172A] transition group-hover:border-pink-300 group-hover:text-pink-700 sm:text-sm">
-                  Follow Instagram
-                </div>
-              </a>
-
-              {/* 3. Grup WA Calon Maba Alumni SMA */}
-              <a
-                href={tanyaKating.mabaGroupUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="group flex flex-col justify-between rounded-2xl border border-slate-200 bg-[#F8FAFC] p-5 transition hover:-translate-y-0.5 hover:border-[#D4AF37] hover:bg-amber-50/40 hover:shadow-md"
-              >
-                <div>
-                  <div className="flex items-center justify-between">
-                    <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#0F172A] text-[#F59E0B] shadow-sm">
-                      <Users className="h-6 w-6" />
-                    </div>
-                    <ArrowUpRight className="h-5 w-5 text-slate-400 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-amber-600" />
-                  </div>
-                  <h3 className="mt-4 font-display text-lg font-extrabold text-[#0F172A]">
-                    {tanyaKating.mabaGroupName}
-                  </h3>
-                  <p className="mt-1 text-xs font-semibold text-amber-800">
-                    Khusus Calon Maba Alumni {SITE_CONFIG.schoolName}
-                  </p>
-                  <p className="mt-2 text-xs leading-relaxed text-slate-600 sm:text-sm">
-                    {tanyaKating.mabaGroupDescription}
-                  </p>
-                </div>
-                <div className="mt-5 inline-flex items-center justify-center rounded-xl bg-[#0F172A] px-4 py-2.5 text-xs font-bold text-[#F59E0B] transition group-hover:bg-slate-800 sm:text-sm">
-                  Gabung Grup WA Maba
-                </div>
-              </a>
-            </div>
-
-            {/* Booth Reminder Strip */}
-            <div className="flex items-center gap-2.5 border-t border-slate-100 bg-amber-50/60 px-6 py-4 text-xs font-medium text-amber-950 sm:px-10 sm:text-sm">
-              <MapPin className="h-4 w-4 shrink-0 text-[#D4AF37]" />
-              <span>{tanyaKating.boothNote}</span>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Clean Footer */}
-      <footer className="border-t border-slate-200 bg-[#0F172A] pb-24 pt-10 text-slate-300 sm:pb-12">
-        <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-6 px-4 sm:flex-row sm:items-center sm:px-6">
-          <div>
-            <div className="flex items-center gap-2.5">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#F59E0B] text-[#0F172A]">
-                <GraduationCap className="h-4 w-4" />
-              </div>
-              <span className="font-display text-base font-bold text-white">
-                {SITE_CONFIG.eventName}
-              </span>
-            </div>
-            <p className="mt-2 text-xs text-slate-400">
-              Panduan interaktif independen oleh Panitia Expo Alumni untuk memperkenalkan{" "}
-              {SITE_CONFIG.campusFullName} ({SITE_CONFIG.campusShortName}).
+            <h1 className="mt-4 max-w-2xl font-display text-2xl font-extrabold leading-tight sm:text-4xl">
+              {tanyaKating.sectionTitle}
+            </h1>
+            <p className="mt-2.5 max-w-2xl text-sm leading-relaxed text-slate-300 sm:text-base">
+              {tanyaKating.sectionSubtitle}
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-4 text-xs font-semibold">
+          {/* 3 Contact Action Cards */}
+          <div className="grid gap-4 p-6 sm:p-10 md:grid-cols-3">
+            {/* 1. Chat WA Kakak Tingkat */}
             <a
-              href={officialLinks.pmb}
+              href={getWhatsAppUrl()}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-slate-300 transition hover:text-[#F59E0B]"
+              className="group flex flex-col justify-between rounded-2xl border-2 border-emerald-500/30 bg-emerald-50/60 p-5 transition hover:-translate-y-0.5 hover:border-emerald-500 hover:bg-emerald-50 hover:shadow-md"
             >
-              Portal PMB ITERA ↗
+              <div>
+                <div className="flex items-center justify-between">
+                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-600 text-white shadow-sm">
+                    <MessageCircle className="h-6 w-6" />
+                  </div>
+                  <ArrowUpRight className="h-5 w-5 text-emerald-700 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                </div>
+                <h2 className="mt-4 font-display text-lg font-extrabold text-[#0F172A]">
+                  {tanyaKating.whatsappButtonLabel}
+                </h2>
+                <p className="mt-1 text-xs font-semibold text-emerald-800">
+                  {tanyaKating.whatsappContactName}
+                </p>
+                <p className="mt-2 text-xs leading-relaxed text-slate-600 sm:text-sm">
+                  Pesan pembuka otomatis sudah disiapkan — tinggal tekan kirim
+                  untuk langsung konsultasi prodi atau jalur masuk.
+                </p>
+              </div>
+              <div className="mt-5 inline-flex items-center justify-center rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-bold text-white transition group-hover:bg-emerald-700 sm:text-sm">
+                Buka WhatsApp Sekarang
+              </div>
             </a>
+
+            {/* 2. Instagram Panitia */}
             <a
-              href={officialLinks.website}
+              href={tanyaKating.instagramUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-slate-300 transition hover:text-[#F59E0B]"
+              className="group flex flex-col justify-between rounded-2xl border border-slate-200 bg-[#F8FAFC] p-5 transition hover:-translate-y-0.5 hover:border-pink-400 hover:bg-pink-50/40 hover:shadow-md"
             >
-              itera.ac.id ↗
+              <div>
+                <div className="flex items-center justify-between">
+                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-tr from-amber-500 via-pink-500 to-purple-600 text-white shadow-sm">
+                    <Instagram className="h-6 w-6" />
+                  </div>
+                  <ArrowUpRight className="h-5 w-5 text-slate-400 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-pink-600" />
+                </div>
+                <h2 className="mt-4 font-display text-lg font-extrabold text-[#0F172A]">
+                  Instagram Panitia
+                </h2>
+                <p className="mt-1 text-xs font-semibold text-pink-700">
+                  {tanyaKating.instagramHandle}
+                </p>
+                <p className="mt-2 text-xs leading-relaxed text-slate-600 sm:text-sm">
+                  {tanyaKating.instagramDescription}
+                </p>
+              </div>
+              <div className="mt-5 inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-[#0F172A] transition group-hover:border-pink-300 group-hover:text-pink-700 sm:text-sm">
+                Follow Instagram
+              </div>
             </a>
+
+            {/* 3. Grup WA Calon Maba ITERA Umum */}
             <a
-              href={officialLinks.instagramItera}
+              href={tanyaKating.mabaGroupUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-slate-300 transition hover:text-[#F59E0B]"
+              className="group flex flex-col justify-between rounded-2xl border border-slate-200 bg-[#F8FAFC] p-5 transition hover:-translate-y-0.5 hover:border-[#D4AF37] hover:bg-amber-50/40 hover:shadow-md"
             >
-              @iteraofficial ↗
+              <div>
+                <div className="flex items-center justify-between">
+                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#0F172A] text-[#F59E0B] shadow-sm">
+                    <Users className="h-6 w-6" />
+                  </div>
+                  <ArrowUpRight className="h-5 w-5 text-slate-400 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-amber-600" />
+                </div>
+                <h2 className="mt-4 font-display text-lg font-extrabold text-[#0F172A]">
+                  {tanyaKating.mabaGroupName}
+                </h2>
+                <p className="mt-1 text-xs font-semibold text-amber-800">
+                  Terbuka untuk Calon Maba Lintas Sekolah
+                </p>
+                <p className="mt-2 text-xs leading-relaxed text-slate-600 sm:text-sm">
+                  {tanyaKating.mabaGroupDescription}
+                </p>
+              </div>
+              <div className="mt-5 inline-flex items-center justify-center rounded-xl bg-[#0F172A] px-4 py-2.5 text-xs font-bold text-[#F59E0B] transition group-hover:bg-slate-800 sm:text-sm">
+                Gabung Grup WA Maba
+              </div>
             </a>
           </div>
+
+          {/* Booth Note */}
+          <div className="flex items-center gap-2.5 border-t border-slate-100 bg-amber-50/60 px-6 py-4 text-xs font-medium text-amber-950 sm:px-10 sm:text-sm">
+            <MapPin className="h-4 w-4 shrink-0 text-[#D4AF37]" />
+            <span>{tanyaKating.boothNote}</span>
+          </div>
         </div>
-      </footer>
-    </>
+
+        {/* Official ITERA & SNPMB Resource Directory */}
+        <div className="mt-8 rounded-3xl border border-slate-200 bg-white p-6 sm:p-8">
+          <div className="mb-4 flex items-center gap-2">
+            <Globe className="h-5 w-5 text-[#D4AF37]" />
+            <h2 className="font-display text-lg font-extrabold text-[#0F172A]">
+              Daftar Portal Resmi ITERA &amp; SNPMB (Wajib Bookmark)
+            </h2>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {[
+              {
+                name: "PMB Resmi ITERA",
+                url: officialLinks.pmb,
+                desc: "Jadwal jalur masuk, syarat buta warna, format surat pernyataan UKT, dan pengumuman resmi.",
+              },
+              {
+                name: "DIM ITERA (Daftar Ulang)",
+                url: officialLinks.dim,
+                desc: "Portal pengisian Data Induk Mahasiswa dan unggah berkas registrasi mahasiswa baru.",
+              },
+              {
+                name: "Penjaminan Mutu ITERA",
+                url: officialLinks.penjamu,
+                desc: "Cek SK dan sertifikat akreditasi terbaru seluruh 41 Program Studi S1 ITERA.",
+              },
+              {
+                name: "SIDATA SNPMB Resmi",
+                url: officialLinks.sidataSnpmb,
+                desc: "Data resmi daya tampung dan jumlah peminat tahun sebelumnya per prodi PTN.",
+              },
+              {
+                name: "Website Utama ITERA",
+                url: officialLinks.website,
+                desc: "Berita kampus, profil fakultas (FTI, FTIK, FS), dan fasilitas akademik resmi.",
+              },
+              {
+                name: "Instagram @iteraofficial",
+                url: officialLinks.instagramItera,
+                desc: "Informasi harian resmi dari Humas Institut Teknologi Sumatera.",
+              },
+            ].map((portal) => (
+              <a
+                key={portal.name}
+                href={portal.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group flex flex-col justify-between rounded-2xl border border-slate-200 bg-[#F8FAFC] p-4 transition hover:border-[#0F172A] hover:bg-white"
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="font-display text-sm font-extrabold text-[#0F172A]">
+                      {portal.name}
+                    </h3>
+                    <ExternalLink className="h-4 w-4 shrink-0 text-slate-400 transition group-hover:text-[#0F172A]" />
+                  </div>
+                  <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
+                    {portal.desc}
+                  </p>
+                </div>
+              </a>
+            ))}
+          </div>
+        </div>
+      </div>
+    </section>
   );
 }

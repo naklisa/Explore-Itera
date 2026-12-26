@@ -1,5 +1,5 @@
-import { ExpoAppClient } from "@/components/ExpoAppClient";
+import { HeroSection } from "@/components/HeroSection";
 
 export default function HomePage() {
-  return <ExpoAppClient />;
+  return <HeroSection />;
 }

@@ -7,7 +7,12 @@ import {
   Bike,
   BookOpenCheck,
   CalendarClock,
+  Check,
   CheckCircle2,
+  ClipboardCheck,
+  ExternalLink,
+  Eye,
+  FileText,
   GraduationCap,
   Home,
   Lightbulb,
@@ -19,10 +24,13 @@ import {
 import {
   BEASISWA_LIST,
   BIAYA_HIDUP_LAMPUNG,
+  COLOR_BLIND_SUMMARY,
   JALUR_MASUK_LIST,
+  OFFICIAL_BERKAS_STAGES,
   type JalurMasukItem,
   type LivingCostItem,
 } from "@/data/admissions";
+import { SITE_CONFIG } from "@/data/config";
 
 const COST_ICON_MAP: Record<
   LivingCostItem["icon"],
@@ -37,41 +45,53 @@ const COST_ICON_MAP: Record<
 export function AdmissionsSection() {
   const [activeJalurId, setActiveJalurId] =
     useState<JalurMasukItem["id"]>("snbp");
+  const [checkedDocs, setCheckedDocs] = useState<Record<string, boolean>>({});
 
   const activeJalur =
     JALUR_MASUK_LIST.find((item) => item.id === activeJalurId) ??
     JALUR_MASUK_LIST[0];
 
+  const totalDocs = OFFICIAL_BERKAS_STAGES.reduce(
+    (sum, stage) => sum + stage.items.length,
+    0
+  );
+  const completedDocs = Object.values(checkedDocs).filter(Boolean).length;
+
+  const toggleDoc = (key: string) => {
+    setCheckedDocs((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
+
   return (
-    <section id="jalur-masuk" className="scroll-mt-28 py-14 sm:py-20">
+    <section className="py-10 sm:py-14">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
-        {/* Section Heading */}
-        <div className="mb-8 max-w-2xl">
+        {/* Page Heading */}
+        <div className="mb-8 max-w-3xl">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3.5 py-1 text-xs font-bold uppercase tracking-wide text-amber-900">
             <BookOpenCheck className="h-3.5 w-3.5 text-amber-700" />
-            Cheat Sheet PMB &amp; Keuangan
+            Panduan PMB Resmi, Berkas &amp; Biaya Hidup
           </span>
-          <h2 className="mt-3 font-display text-2xl font-extrabold tracking-tight text-[#0F172A] sm:text-3xl">
-            Jalur Masuk, Beasiswa &amp; Biaya Hidup di Lampung
-          </h2>
+          <h1 className="mt-3 font-display text-2xl font-extrabold tracking-tight text-[#0F172A] sm:text-4xl">
+            Jalur Masuk, Checklist Berkas PMB &amp; Biaya Hidup Lampung
+          </h1>
           <p className="mt-2 text-sm leading-relaxed text-slate-600 sm:text-base">
-            Biar persiapan kamu makin terarah — dan orang tua di rumah juga makin
-            tenang — ini rangkuman praktis cara masuk ITERA sampai estimasi pengeluaran bulanannya!
+            Panduan terstruktur mulai dari persiapan pendaftaran di 4 jalur
+            masuk ITERA, berkas daftar ulang resmi (DIM &amp; VERBEK), ketentuan
+            buta warna, peluang beasiswa, hingga estimasi biaya hidup di sekitar
+            kampus.
           </p>
         </div>
 
-        {/* PART 1: JALUR MASUK TABS (SNBP, SNBT, SMMPTN-Barat) */}
+        {/* PART 1: 4 JALUR MASUK TABS */}
         <div className="rounded-3xl border border-slate-200/90 bg-white p-5 shadow-lg shadow-slate-200/40 sm:p-7">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <h3 className="font-display text-lg font-extrabold text-[#0F172A] sm:text-xl">
-              3 Jalur Utama Masuk ITERA
-            </h3>
+          <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+            <h2 className="font-display text-lg font-extrabold text-[#0F172A] sm:text-xl">
+              4 Jalur Seleksi Masuk S1 ITERA
+            </h2>
 
-            {/* Tab Selector */}
             <div
               role="tablist"
               aria-label="Jalur masuk ITERA"
-              className="grid grid-cols-3 gap-1.5 rounded-2xl bg-slate-100 p-1.5"
+              className="grid grid-cols-2 gap-1.5 rounded-2xl bg-slate-100 p-1.5 sm:grid-cols-4"
             >
               {JALUR_MASUK_LIST.map((jalur) => {
                 const isActive = jalur.id === activeJalurId;
@@ -82,7 +102,7 @@ export function AdmissionsSection() {
                     type="button"
                     aria-selected={isActive}
                     onClick={() => setActiveJalurId(jalur.id)}
-                    className={`min-h-[40px] rounded-xl px-3 py-2 text-xs font-bold transition sm:px-4 sm:text-sm ${
+                    className={`min-h-[40px] rounded-xl px-3 py-2 text-xs font-bold transition sm:text-sm ${
                       isActive
                         ? "bg-[#0F172A] text-[#F59E0B] shadow-xs"
                         : "text-slate-600 hover:text-[#0F172A]"
@@ -104,7 +124,6 @@ export function AdmissionsSection() {
               transition={{ duration: 0.2 }}
               className="mt-6"
             >
-              {/* Jalur Header Info */}
               <div className="rounded-2xl border border-slate-200/80 bg-[#F8FAFC] p-4 sm:p-5">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="rounded-full bg-[#0F172A] px-3 py-1 text-xs font-bold text-[#F59E0B]">
@@ -118,26 +137,26 @@ export function AdmissionsSection() {
                     {activeJalur.timelineHint}
                   </span>
                 </div>
-                <h4 className="mt-3 font-display text-lg font-extrabold text-[#0F172A]">
+                <h3 className="mt-3 font-display text-lg font-extrabold text-[#0F172A]">
                   {activeJalur.name} — {activeJalur.fullName}
-                </h4>
+                </h3>
                 <p className="mt-1.5 text-sm leading-relaxed text-slate-600">
                   {activeJalur.summary}
                 </p>
               </div>
 
-              {/* Syarat & Tips Grid */}
-              <div className="mt-4 grid gap-4 md:grid-cols-2">
+              {/* 3-Column Details: Syarat, Berkas Pendaftaran, Tips */}
+              <div className="mt-4 grid gap-4 lg:grid-cols-3">
                 <div className="rounded-2xl border border-slate-200/80 bg-white p-4 sm:p-5">
-                  <h5 className="mb-3 flex items-center gap-2 font-display text-sm font-extrabold uppercase tracking-wide text-[#0F172A]">
+                  <h4 className="mb-3 flex items-center gap-2 font-display text-xs font-extrabold uppercase tracking-wider text-[#0F172A]">
                     <BadgeCheck className="h-4 w-4 text-sky-600" />
-                    Gambaran &amp; Syarat Utama
-                  </h5>
+                    Syarat &amp; Ketentuan Umum
+                  </h4>
                   <ul className="space-y-2.5">
                     {activeJalur.syaratUtama.map((syarat) => (
                       <li
                         key={syarat}
-                        className="flex items-start gap-2.5 text-xs leading-relaxed text-slate-600 sm:text-sm"
+                        className="flex items-start gap-2 text-xs leading-relaxed text-slate-600 sm:text-sm"
                       >
                         <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-sky-600" />
                         <span>{syarat}</span>
@@ -146,16 +165,34 @@ export function AdmissionsSection() {
                   </ul>
                 </div>
 
+                <div className="rounded-2xl border border-emerald-200/80 bg-emerald-50/35 p-4 sm:p-5">
+                  <h4 className="mb-3 flex items-center gap-2 font-display text-xs font-extrabold uppercase tracking-wider text-[#0F172A]">
+                    <FileText className="h-4 w-4 text-emerald-700" />
+                    Berkas Tahap Pendaftaran
+                  </h4>
+                  <ul className="space-y-2.5">
+                    {activeJalur.berkasPendaftaran.map((doc) => (
+                      <li
+                        key={doc}
+                        className="flex items-start gap-2 text-xs leading-relaxed text-slate-700 sm:text-sm"
+                      >
+                        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                        <span>{doc}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
                 <div className="rounded-2xl border border-amber-200/80 bg-amber-50/40 p-4 sm:p-5">
-                  <h5 className="mb-3 flex items-center gap-2 font-display text-sm font-extrabold uppercase tracking-wide text-[#0F172A]">
+                  <h4 className="mb-3 flex items-center gap-2 font-display text-xs font-extrabold uppercase tracking-wider text-[#0F172A]">
                     <Lightbulb className="h-4 w-4 text-amber-600" />
-                    Tips Persiapan Ala Kating
-                  </h5>
+                    Strategi Persiapan
+                  </h4>
                   <ul className="space-y-2.5">
                     {activeJalur.tipsLolos.map((tip) => (
                       <li
                         key={tip}
-                        className="flex items-start gap-2.5 text-xs leading-relaxed text-slate-700 sm:text-sm"
+                        className="flex items-start gap-2 text-xs leading-relaxed text-slate-700 sm:text-sm"
                       >
                         <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#F59E0B]" />
                         <span>{tip}</span>
@@ -164,27 +201,157 @@ export function AdmissionsSection() {
                   </ul>
                 </div>
               </div>
-
-              <p className="mt-4 text-[11px] text-slate-500">
-                *Catatan: Jadwal &amp; ketentuan teknis dapat menyesuaikan pengumuman resmi panitia SNPMB &amp; PMB ITERA 2027.
-              </p>
             </motion.div>
           </AnimatePresence>
         </div>
 
-        {/* PART 2: INFO BEASISWA */}
+        {/* PART 2: CHECKLIST BERKAS RESMI DAFTAR ULANG PMB ITERA (DIM & VERBEK) */}
+        <div className="mt-8 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
+          <div className="flex flex-col justify-between gap-4 border-b border-slate-100 pb-5 md:flex-row md:items-center">
+            <div>
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-[#0F172A]">
+                <ClipboardCheck className="h-3.5 w-3.5 text-[#D4AF37]" />
+                Referensi Resmi pmb.itera.ac.id &amp; dim.itera.ac.id
+              </span>
+              <h2 className="mt-2.5 font-display text-xl font-extrabold text-[#0F172A] sm:text-2xl">
+                Checklist Berkas Daftar Ulang Semua Jalur (DIM &amp; VERBEK)
+              </h2>
+              <p className="mt-1 text-xs leading-relaxed text-slate-600 sm:text-sm">
+                Setelah dinyatakan lulus SNBP, SNBT, SMMPTN-Barat, maupun USMPK,
+                calon mahasiswa wajib melengkapi pengisian DIM online dan
+                verifikasi berkas fisik di kampus. Centang dokumen yang sudah
+                kamu siapkan:
+              </p>
+            </div>
+
+            <div className="flex shrink-0 flex-wrap items-center gap-2">
+              <div className="rounded-xl bg-[#0F172A] px-4 py-2.5 text-center text-white">
+                <p className="font-display text-base font-extrabold text-[#F59E0B]">
+                  {completedDocs} / {totalDocs}
+                </p>
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-300">
+                  Berkas Siap
+                </p>
+              </div>
+              <a
+                href={SITE_CONFIG.officialLinks.pmb}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-bold text-[#0F172A] transition hover:border-[#0F172A]"
+              >
+                Unduh Form di PMB ITERA
+                <ExternalLink className="h-3.5 w-3.5" />
+              </a>
+            </div>
+          </div>
+
+          <div className="mt-6 space-y-6">
+            {OFFICIAL_BERKAS_STAGES.map((stage) => (
+              <div key={stage.id}>
+                <h3 className="font-display text-base font-extrabold text-[#0F172A]">
+                  {stage.stageTitle}
+                </h3>
+                <p className="mt-1 text-xs text-slate-500 sm:text-sm">
+                  {stage.subtitle}
+                </p>
+
+                <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                  {stage.items.map((doc) => {
+                    const key = `${stage.id}:${doc.name}`;
+                    const isChecked = Boolean(checkedDocs[key]);
+                    return (
+                      <button
+                        key={key}
+                        type="button"
+                        onClick={() => toggleDoc(key)}
+                        aria-pressed={isChecked}
+                        className={`flex items-start gap-3 rounded-2xl border p-4 text-left transition ${
+                          isChecked
+                            ? "border-emerald-300 bg-emerald-50/50"
+                            : "border-slate-200 bg-[#F8FAFC] hover:border-[#D4AF37] hover:bg-white"
+                        }`}
+                      >
+                        <span
+                          className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition ${
+                            isChecked
+                              ? "border-emerald-600 bg-emerald-600 text-white"
+                              : "border-slate-300 bg-white text-transparent"
+                          }`}
+                        >
+                          <Check className="h-3.5 w-3.5" />
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center justify-between gap-1.5">
+                            <p
+                              className={`text-sm font-bold ${
+                                isChecked
+                                  ? "text-emerald-950 line-through"
+                                  : "text-[#0F172A]"
+                              }`}
+                            >
+                              {doc.name}
+                            </p>
+                            <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-bold text-slate-600 ring-1 ring-slate-200">
+                              {doc.requiredNote}
+                            </span>
+                          </div>
+                          <p className="mt-1 text-xs leading-relaxed text-slate-600">
+                            {doc.detail}
+                          </p>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* PART 3: KETENTUAN STATUS BUTA WARNA PER PRODI */}
+        <div className="mt-8">
+          <div className="mb-4 flex items-center gap-2">
+            <Eye className="h-5 w-5 text-[#D4AF37]" />
+            <h2 className="font-display text-lg font-extrabold text-[#0F172A] sm:text-xl">
+              Syarat Kesehatan: Status Buta Warna per Prodi ITERA
+            </h2>
+          </div>
+          <div className="grid gap-4 md:grid-cols-3">
+            {COLOR_BLIND_SUMMARY.map((item) => (
+              <div
+                key={item.policy}
+                className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs"
+              >
+                <span
+                  className={`inline-flex rounded-full border px-3 py-1 text-xs font-extrabold ${item.badgeClass}`}
+                >
+                  {item.policy}
+                </span>
+                <p className="mt-3 text-xs leading-relaxed text-slate-600 sm:text-sm">
+                  {item.description}
+                </p>
+                <p className="mt-3 border-t border-slate-100 pt-3 text-xs leading-relaxed text-slate-700">
+                  <strong className="text-[#0F172A]">Daftar Prodi:</strong>{" "}
+                  {item.examples}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* PART 4: INFO BEASISWA */}
         <div className="mt-8">
           <div className="mb-4 flex items-center gap-2">
             <GraduationCap className="h-5 w-5 text-[#D4AF37]" />
-            <h3 className="font-display text-lg font-extrabold text-[#0F172A] sm:text-xl">
+            <h2 className="font-display text-lg font-extrabold text-[#0F172A] sm:text-xl">
               Info Beasiswa Kuliah di ITERA
-            </h3>
+            </h2>
           </div>
           <div className="grid gap-4 md:grid-cols-3">
             {BEASISWA_LIST.map((bea) => (
               <div
                 key={bea.id}
-                className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-xs transition hover:border-[#D4AF37]"
+                className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs transition hover:border-[#D4AF37]"
               >
                 <div>
                   <div className="flex items-center justify-between gap-2">
@@ -195,9 +362,9 @@ export function AdmissionsSection() {
                       {bea.provider}
                     </span>
                   </div>
-                  <h4 className="mt-3 font-display text-base font-extrabold text-[#0F172A]">
+                  <h3 className="mt-3 font-display text-base font-extrabold text-[#0F172A]">
                     {bea.name}
-                  </h4>
+                  </h3>
                   <p className="mt-1 text-xs font-bold text-[#B45309]">
                     {bea.benefit}
                   </p>
@@ -210,7 +377,7 @@ export function AdmissionsSection() {
           </div>
         </div>
 
-        {/* PART 3: HIGHLIGHT CARD ESTIMASI BIAYA HIDUP & KOSAN DI LAMPUNG */}
+        {/* PART 5: HIGHLIGHT CARD ESTIMASI BIAYA HIDUP & KOSAN DI LAMPUNG */}
         <div className="mt-8 overflow-hidden rounded-3xl bg-[#0F172A] text-white shadow-xl">
           <div className="relative p-6 sm:p-8">
             <div
@@ -222,17 +389,16 @@ export function AdmissionsSection() {
               <div className="max-w-xl">
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-[#D4AF37]/40 bg-[#D4AF37]/15 px-3 py-1 text-xs font-bold text-[#FDE68A]">
                   <Wallet className="h-3.5 w-3.5 text-[#F59E0B]" />
-                  Ramah Buat Siswa &amp; Orang Tua
+                  Panduan Biaya untuk Siswa &amp; Orang Tua
                 </span>
-                <h3 className="mt-3 font-display text-2xl font-extrabold tracking-tight sm:text-3xl">
+                <h2 className="mt-3 font-display text-2xl font-extrabold tracking-tight sm:text-3xl">
                   {BIAYA_HIDUP_LAMPUNG.headline}
-                </h3>
+                </h2>
                 <p className="mt-2 text-sm leading-relaxed text-slate-300">
                   {BIAYA_HIDUP_LAMPUNG.subheadline}
                 </p>
               </div>
 
-              {/* Monthly Total Highlight Pill */}
               <div className="shrink-0 rounded-2xl border border-[#F59E0B]/40 bg-white/10 p-5 backdrop-blur-xs lg:text-right">
                 <p className="text-xs font-semibold uppercase tracking-wider text-[#FDE68A]">
                   Rata-Rata Total Pengeluaran
@@ -246,7 +412,6 @@ export function AdmissionsSection() {
               </div>
             </div>
 
-            {/* 4 Cost Breakdown Cards */}
             <div className="relative mt-6 grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
               {BIAYA_HIDUP_LAMPUNG.breakdown.map((item) => {
                 const Icon = COST_ICON_MAP[item.icon];
@@ -258,9 +423,9 @@ export function AdmissionsSection() {
                     <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#F59E0B]/20 text-[#F59E0B]">
                       <Icon className="h-4 w-4" />
                     </div>
-                    <h4 className="mt-3 text-sm font-bold text-white">
+                    <h3 className="mt-3 text-sm font-bold text-white">
                       {item.category}
-                    </h4>
+                    </h3>
                     <p className="mt-1 font-display text-sm font-extrabold text-[#FDE68A]">
                       {item.range}
                     </p>
@@ -272,7 +437,6 @@ export function AdmissionsSection() {
               })}
             </div>
 
-            {/* Parent-Friendly Asrama Note */}
             <div className="relative mt-5 flex items-start gap-3 rounded-2xl border border-emerald-400/30 bg-emerald-500/10 p-4">
               <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-emerald-400" />
               <p className="text-xs leading-relaxed text-emerald-100 sm:text-sm">
