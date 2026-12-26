@@ -256,10 +256,6 @@ export function HeroSection() {
             <h2 className="font-display text-2xl font-extrabold tracking-tight text-[#0F172A] dark:text-white sm:text-3xl">
               Mau Mulai Cari Tahu dari Mana?
             </h2>
-            <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400 sm:text-base">
-              Setiap panduan sudah dipisah ke halamannya masing-masing agar lebih
-              ringkas, cepat dibuka di HP, dan enak dibaca.
-            </p>
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -312,7 +308,7 @@ export function HeroSection() {
           <div className="mb-7 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
             <div>
               <h2 className="font-display text-2xl font-extrabold tracking-tight text-[#0F172A] dark:text-white sm:text-3xl">
-                Prodi Unggul &amp; Paling Banyak Diincar
+                Prodi Unggul &amp; Paling Banyak Diminati
               </h2>
               <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-400">
                 Tap kartu untuk melihat detail cepat, atau buka katalog untuk menjelajahi seluruh 41 prodi S1.
@@ -349,11 +345,10 @@ export function HeroSection() {
                           {prodi.faculty}
                         </span>
                         <span
-                          className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
-                            prodi.akreditasi === "Unggul"
-                              ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300"
-                              : "bg-amber-100 text-amber-900 dark:bg-amber-950/70 dark:text-amber-300"
-                          }`}
+                          className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${prodi.akreditasi === "Unggul"
+                            ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300"
+                            : "bg-amber-100 text-amber-900 dark:bg-amber-950/70 dark:text-amber-300"
+                            }`}
                         >
                           {prodi.akreditasi}
                         </span>
