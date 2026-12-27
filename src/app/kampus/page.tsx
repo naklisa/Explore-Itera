@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import { CampusVibeSection } from "@/components/CampusVibeSection";
 
 export const metadata: Metadata = {
-  title: "Vibe Kampus & Myth vs Fact ITERA",
+  title: "Peta 3D Kampus, UKM & Myth vs Fact ITERA",
   description:
-    "Jelajahi spot ikonik ITERA (GKU, Embung, Kebun Raya, OAIL, UKM & Himpunan) serta bongkar mitos populer seputar kuliah di Institut Teknologi Sumatera.",
+    "Jelajahi peta 3D dan 5 mini-game kampus ITERA, buka katalog resmi UKM & organisasi mahasiswa (ORMAWA), serta luruskan mitos populer seputar kuliah di ITERA.",
 };
 
 export default function KampusPage() {

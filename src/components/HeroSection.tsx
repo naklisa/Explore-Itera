@@ -8,17 +8,17 @@ import {
   BarChart3,
   BookOpen,
   Camera,
-  CheckCircle2,
   Compass,
   FileCheck2,
   GraduationCap,
   MessageCircle,
-  ShieldCheck,
 } from "lucide-react";
 import { SITE_CONFIG } from "@/data/config";
-import { FACULTIES, PRODI_LIST, PRODI_STATS, type ProdiItem } from "@/data/prodi";
-import { ProdiIcon } from "./ProdiIcon";
+import { FACULTIES, PRODI_LIST, type ProdiItem } from "@/data/prodi";
+import { ProdiLogo } from "./ProdiLogo";
 import { ProdiDetailModal } from "./ProdiDetailModal";
+import { SnpmbCountdownCard } from "./SnpmbCountdownCard";
+import { StudentWallSection } from "./StudentWallSection";
 
 const MENU_CARDS = [
   {
@@ -66,11 +66,11 @@ const MENU_CARDS = [
   },
   {
     href: "/kampus",
-    title: "Vibe Kampus & Myth vs Fact",
-    subtitle: "GKU, Embung, Kebun Raya, OAIL",
+    title: "Peta 3D, UKM & Myth vs Fact",
+    subtitle: "Mini-Game 3D • ORMAWA • Fakta ITERA",
     description:
-      "Intip suasana asli kehidupan mahasiswa di kampus 275 hektar sekaligus meluruskan mitos seputar ITERA.",
-    badge: "Eksplorasi",
+      "Jelajahi kampus 3D dengan 5 mini-game seru, cek katalog UKM & organisasi mahasiswa, serta luruskan mitos seputar ITERA.",
+    badge: "3D & Eksplorasi",
     icon: Camera,
     accent:
       "bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300",
@@ -187,63 +187,14 @@ export function HeroSection() {
               </div>
             </motion.div>
 
-            {/* Right Key Facts Card */}
+            {/* Right Official SNPMB 2027 Timeline & Countdown Card */}
             <motion.div
               initial={{ opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.45, delay: 0.08, ease: "easeOut" }}
               className="lg:col-span-5"
             >
-              <div className="rounded-3xl border border-white/10 bg-white/[0.06] p-5 backdrop-blur-md dark:border-[#D4AF37]/25 sm:p-6">
-                <div className="mb-4 flex items-center justify-between border-b border-white/10 pb-3.5">
-                  <div>
-                    <p className="text-[11px] font-bold uppercase tracking-wider text-[#FDE68A]">
-                      Profil Singkat PTN
-                    </p>
-                    <h2 className="font-display text-lg font-bold text-white">
-                      Fakta Kunci ITERA 2027
-                    </h2>
-                  </div>
-                  <span className="inline-flex items-center gap-1 rounded-xl bg-emerald-500/20 px-2.5 py-1 text-xs font-bold text-emerald-300">
-                    <ShieldCheck className="h-3.5 w-3.5" />
-                    PTN Resmi
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
-                  {SITE_CONFIG.heroStats.map((stat) => (
-                    <div
-                      key={stat.label}
-                      className="rounded-2xl border border-white/10 bg-[#0F172A]/75 p-3.5"
-                    >
-                      <div className="font-display text-base font-extrabold text-[#F59E0B] sm:text-lg">
-                        {stat.value}
-                      </div>
-                      <div className="mt-1 text-[11px] leading-snug text-slate-300">
-                        {stat.label}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-
-                <ul className="mt-4 space-y-2 text-xs text-slate-200">
-                  <li className="flex items-start gap-2">
-                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#F59E0B]" />
-                    <span>
-                      <strong className="text-white">
-                        {PRODI_STATS.unggulCount} Prodi Berakreditasi Unggul
-                      </strong>{" "}
-                      dan {PRODI_STATS.baikSekaliCount} Prodi Baik Sekali dari BAN-PT &amp; LAM.
-                    </span>
-                  </li>
-                  <li className="flex items-start gap-2">
-                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
-                    <span>
-                      Ramah Kurikulum Merdeka: bebas pilih prodi sesuai paket mapel pilihan Fase F.
-                    </span>
-                  </li>
-                </ul>
-              </div>
+              <SnpmbCountdownCard />
             </motion.div>
           </div>
         </div>
@@ -335,9 +286,11 @@ export function HeroSection() {
                 >
                   <div>
                     <div className="flex items-start justify-between gap-2">
-                      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#0F172A] text-[#F59E0B] dark:bg-slate-800">
-                        <ProdiIcon name={prodi.iconName} className="h-5 w-5" />
-                      </div>
+                      <ProdiLogo
+                        name={prodi.name}
+                        logoSrc={prodi.logoSrc}
+                        size="sm"
+                      />
                       <div className="flex flex-wrap justify-end gap-1.5">
                         <span
                           className={`rounded-full border px-2 py-0.5 text-[11px] font-bold ${faculty.badgeColor}`}
@@ -373,6 +326,9 @@ export function HeroSection() {
           </div>
         </div>
       </section>
+
+      {/* PAPAN PESAN & HARAPAN SISWA (SUPABASE) */}
+      <StudentWallSection />
 
       <ProdiDetailModal
         prodi={selectedProdi}

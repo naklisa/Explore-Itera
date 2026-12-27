@@ -16,7 +16,7 @@ import {
   type FacultyCode,
   type ProdiItem,
 } from "@/data/prodi";
-import { ProdiIcon } from "./ProdiIcon";
+import { ProdiLogo } from "./ProdiLogo";
 import { ProdiDetailModal } from "./ProdiDetailModal";
 
 type FacultyFilter = "ALL" | FacultyCode;
@@ -308,12 +308,12 @@ export function ProdiCatalogSection() {
                   >
                     <div>
                       <div className="flex items-start justify-between gap-2">
-                        <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#0F172A] text-[#F59E0B] transition-transform duration-200 group-hover:scale-105 dark:bg-slate-800">
-                          <ProdiIcon
-                            name={prodi.iconName}
-                            className="h-5 w-5"
-                          />
-                        </div>
+                        <ProdiLogo
+                          name={prodi.name}
+                          logoSrc={prodi.logoSrc}
+                          size="md"
+                          className="transition-transform duration-200 group-hover:scale-105"
+                        />
                         <div className="flex flex-wrap justify-end gap-1.5">
                           <span
                             className={`rounded-full border px-2 py-0.5 text-[11px] font-bold ${faculty.badgeColor}`}
