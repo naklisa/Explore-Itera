@@ -222,10 +222,16 @@ export default function Campus3DExperience({
     };
   }, []);
 
+  const usedNativeFsRef = useRef(false);
+
   // Sync native fullscreen exit (e.g. pressing ESC or Android back gesture)
   useEffect(() => {
     const handleFsChange = () => {
       if (!document.fullscreenElement) {
+        if (usedNativeFsRef.current) {
+          usedNativeFsRef.current = false;
+          setIsFullscreen(false);
+        }
         setShowRotateHint(false);
         try {
           screen.orientation?.unlock?.();
@@ -233,6 +239,8 @@ export default function Campus3DExperience({
           // Ignore unsupported browser
         }
       }
+      window.setTimeout(() => window.dispatchEvent(new Event("resize")), 120);
+      window.setTimeout(() => window.dispatchEvent(new Event("resize")), 350);
     };
     document.addEventListener("fullscreenchange", handleFsChange);
     return () => {
@@ -247,8 +255,10 @@ export default function Campus3DExperience({
       try {
         if (containerRef.current?.requestFullscreen) {
           await containerRef.current.requestFullscreen();
+          usedNativeFsRef.current = true;
         }
       } catch {
+        usedNativeFsRef.current = false;
         // Fallback ke CSS fixed inset-0 fullscreen (misal iOS Safari)
       }
       if (isTouchDevice) {
@@ -267,7 +277,10 @@ export default function Campus3DExperience({
           setShowRotateHint(true);
         }
       }
+      window.setTimeout(() => window.dispatchEvent(new Event("resize")), 180);
+      window.setTimeout(() => window.dispatchEvent(new Event("resize")), 450);
     } else {
+      usedNativeFsRef.current = false;
       setIsFullscreen(false);
       setShowRotateHint(false);
       try {
@@ -282,6 +295,7 @@ export default function Campus3DExperience({
       } catch {
         // Ignore
       }
+      window.setTimeout(() => window.dispatchEvent(new Event("resize")), 150);
     }
   }, [isFullscreen, isTouchDevice]);
 
@@ -757,7 +771,7 @@ export default function Campus3DExperience({
     : -1;
 
   const stageWrapperClass = isFullscreen
-    ? "fixed inset-0 z-50 flex flex-col bg-[#020617]"
+    ? "fixed inset-0 z-50 flex h-[100dvh] w-screen flex-col overflow-hidden bg-[#020617]"
     : "relative overflow-hidden rounded-3xl border border-slate-200 bg-[#020617] shadow-2xl shadow-slate-900/20 dark:border-slate-800";
 
   return (
@@ -1046,8 +1060,8 @@ export default function Campus3DExperience({
         onPointerCancel={handleCanvasPointerUp}
         className={
           isFullscreen
-            ? "relative flex-1 w-full touch-none select-none cursor-grab active:cursor-grabbing"
-            : "relative h-[440px] w-full touch-none select-none cursor-grab active:cursor-grabbing sm:h-[560px]"
+            ? "relative h-full min-h-0 flex-1 w-full overflow-hidden touch-none select-none cursor-grab active:cursor-grabbing"
+            : "relative h-[440px] w-full overflow-hidden touch-none select-none cursor-grab active:cursor-grabbing sm:h-[560px]"
         }
       >
         {/* Minimal First-Person Center Dot */}
@@ -1063,11 +1077,12 @@ export default function Campus3DExperience({
         <Canvas
           shadows
           dpr={[1, 1.5]}
+          resize={{ scroll: false, debounce: { scroll: 0, resize: 0 } }}
           camera={{
             position: OVERVIEW_CAMERA.position,
-            fov: 45,
+            fov: 46,
             near: 0.2,
-            far: 200,
+            far: 340,
           }}
           gl={{ antialias: true, powerPreference: "high-performance" }}
         >
@@ -1076,6 +1091,7 @@ export default function Campus3DExperience({
             timeOfDay={timeOfDay}
             gameMode={gameMode}
             cameraPov={cameraPov}
+            isFullscreen={isFullscreen}
             selectedZoneId={selectedZoneId}
             flyTarget={flyTarget}
             inputRef={inputRef}

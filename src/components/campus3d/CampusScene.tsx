@@ -30,6 +30,7 @@ import {
   type ZoneId,
 } from "@/data/campus3d";
 import { CampusBuildings } from "./CampusBuildings";
+import { CampusLife } from "./CampusLife";
 
 export type CameraPov = "third-person" | "first-person" | "drone";
 
@@ -78,6 +79,7 @@ interface CampusSceneProps {
   timeOfDay: TimeOfDay;
   gameMode: GameMode;
   cameraPov: CameraPov;
+  isFullscreen: boolean;
   selectedZoneId: ZoneId | null;
   flyTarget: CameraFlyTarget | null;
   inputRef: MutableRefObject<ControlInputState>;
@@ -113,12 +115,12 @@ function FloatingZonePin({
   onSelect: () => void;
 }) {
   const meshRef = useRef<THREE.Mesh | null>(null);
-  const baseY = zone.id === "oail" ? 5.2 : 4.1;
+  const baseY = zone.id === "oail" ? 7.2 : 5.6;
 
   useFrame(({ clock }) => {
     if (meshRef.current) {
       meshRef.current.position.y =
-        baseY + Math.sin(clock.getElapsedTime() * 2.4 + zone.position[0]) * 0.22;
+        baseY + Math.sin(clock.getElapsedTime() * 2.4 + zone.position[0]) * 0.28;
       meshRef.current.rotation.y += 0.025;
     }
   });
@@ -133,7 +135,7 @@ function FloatingZonePin({
           onSelect();
         }}
       >
-        <octahedronGeometry args={[isSelected ? 0.55 : 0.4, 0]} />
+        <octahedronGeometry args={[isSelected ? 0.72 : 0.52, 0]} />
         <meshStandardMaterial
           color={isSelected ? "#F59E0B" : "#FDE68A"}
           emissive={isSelected ? "#F59E0B" : "#D4AF37"}
@@ -143,9 +145,9 @@ function FloatingZonePin({
         />
       </mesh>
       <Html
-        position={[0, baseY + 0.95, 0]}
+        position={[0, baseY + 1.25, 0]}
         center
-        distanceFactor={38}
+        distanceFactor={52}
         zIndexRange={[10, 0]}
       >
         <button
@@ -164,7 +166,7 @@ function FloatingZonePin({
   );
 }
 
-/** Avatar Mahasiswa ITERA (berjaket almamater navy-gold) + Skuter Listrik Opsional */
+/** Avatar Mahasiswa ITERA (frustumCulled=false agar tak pernah hilang saat rotasi landscape mobile!) */
 function PlayerAvatarMesh({
   isScooter,
   isBoosted,
@@ -184,15 +186,15 @@ function PlayerAvatarMesh({
   });
 
   return (
-    <group>
+    <group frustumCulled={false}>
       {/* Skuter Listrik ITERA */}
       {isScooter && (
-        <group position={[0, 0.2, 0]}>
-          <mesh position={[0, 0.06, 0]} castShadow>
+        <group position={[0, 0.2, 0]} frustumCulled={false}>
+          <mesh position={[0, 0.06, 0]} castShadow frustumCulled={false}>
             <boxGeometry args={[0.52, 0.12, 1.35]} />
             <meshStandardMaterial color="#0F172A" roughness={0.4} />
           </mesh>
-          <mesh position={[0, 0.13, 0]}>
+          <mesh position={[0, 0.13, 0]} frustumCulled={false}>
             <boxGeometry args={[0.56, 0.05, 1.1]} />
             <meshStandardMaterial
               color="#F59E0B"
@@ -200,15 +202,24 @@ function PlayerAvatarMesh({
               emissiveIntensity={0.9}
             />
           </mesh>
-          <mesh position={[0, 0.62, 0.52]} rotation={[-0.18, 0, 0]} castShadow>
+          <mesh
+            position={[0, 0.62, 0.52]}
+            rotation={[-0.18, 0, 0]}
+            castShadow
+            frustumCulled={false}
+          >
             <cylinderGeometry args={[0.05, 0.05, 1.05, 6]} />
             <meshStandardMaterial color="#CBD5E1" metalness={0.5} />
           </mesh>
-          <mesh position={[0, 1.1, 0.45]} rotation={[0, 0, Math.PI / 2]}>
+          <mesh
+            position={[0, 1.1, 0.45]}
+            rotation={[0, 0, Math.PI / 2]}
+            frustumCulled={false}
+          >
             <cylinderGeometry args={[0.04, 0.04, 0.68, 6]} />
             <meshStandardMaterial color="#0F172A" />
           </mesh>
-          <mesh position={[0, 0.96, 0.56]}>
+          <mesh position={[0, 0.96, 0.56]} frustumCulled={false}>
             <sphereGeometry args={[0.1, 8, 8]} />
             <meshStandardMaterial
               color="#FFFFFF"
@@ -216,11 +227,19 @@ function PlayerAvatarMesh({
               emissiveIntensity={1.6}
             />
           </mesh>
-          <mesh position={[0, -0.02, 0.54]} rotation={[0, 0, Math.PI / 2]}>
+          <mesh
+            position={[0, -0.02, 0.54]}
+            rotation={[0, 0, Math.PI / 2]}
+            frustumCulled={false}
+          >
             <cylinderGeometry args={[0.18, 0.18, 0.14, 10]} />
             <meshStandardMaterial color="#1E293B" />
           </mesh>
-          <mesh position={[0, -0.02, -0.52]} rotation={[0, 0, Math.PI / 2]}>
+          <mesh
+            position={[0, -0.02, -0.52]}
+            rotation={[0, 0, Math.PI / 2]}
+            frustumCulled={false}
+          >
             <cylinderGeometry args={[0.18, 0.18, 0.14, 10]} />
             <meshStandardMaterial color="#1E293B" />
           </mesh>
@@ -228,16 +247,26 @@ function PlayerAvatarMesh({
       )}
 
       {/* Tubuh Mahasiswa ITERA */}
-      <group position={[0, isScooter ? 0.32 : 0, 0]}>
-        <mesh ref={leftLegRef} position={[-0.14, 0.28, 0]} castShadow>
+      <group position={[0, isScooter ? 0.32 : 0, 0]} frustumCulled={false}>
+        <mesh
+          ref={leftLegRef}
+          position={[-0.14, 0.28, 0]}
+          castShadow
+          frustumCulled={false}
+        >
           <boxGeometry args={[0.18, 0.52, 0.2]} />
           <meshStandardMaterial color="#1E293B" />
         </mesh>
-        <mesh ref={rightLegRef} position={[0.14, 0.28, 0]} castShadow>
+        <mesh
+          ref={rightLegRef}
+          position={[0.14, 0.28, 0]}
+          castShadow
+          frustumCulled={false}
+        >
           <boxGeometry args={[0.18, 0.52, 0.2]} />
           <meshStandardMaterial color="#1E293B" />
         </mesh>
-        <mesh position={[0, 0.85, 0]} castShadow>
+        <mesh position={[0, 0.85, 0]} castShadow frustumCulled={false}>
           <boxGeometry args={[0.56, 0.68, 0.36]} />
           <meshStandardMaterial
             color="#0F172A"
@@ -245,23 +274,23 @@ function PlayerAvatarMesh({
             emissiveIntensity={isBoosted ? 0.45 : 0}
           />
         </mesh>
-        <mesh position={[0, 0.86, 0.19]}>
+        <mesh position={[0, 0.86, 0.19]} frustumCulled={false}>
           <boxGeometry args={[0.16, 0.56, 0.04]} />
           <meshStandardMaterial color="#F59E0B" />
         </mesh>
-        <mesh position={[0, 0.88, -0.24]} castShadow>
+        <mesh position={[0, 0.88, -0.24]} castShadow frustumCulled={false}>
           <boxGeometry args={[0.38, 0.46, 0.18]} />
           <meshStandardMaterial color="#D4AF37" />
         </mesh>
-        <mesh position={[0, 1.44, 0]} castShadow>
+        <mesh position={[0, 1.44, 0]} castShadow frustumCulled={false}>
           <sphereGeometry args={[0.28, 12, 12]} />
           <meshStandardMaterial color="#FDBA74" roughness={0.65} />
         </mesh>
-        <mesh position={[0, 1.62, 0]}>
+        <mesh position={[0, 1.62, 0]} frustumCulled={false}>
           <cylinderGeometry args={[0.28, 0.29, 0.16, 10]} />
           <meshStandardMaterial color="#0F172A" />
         </mesh>
-        <mesh position={[0, 1.56, 0.2]}>
+        <mesh position={[0, 1.56, 0.2]} frustumCulled={false}>
           <boxGeometry args={[0.34, 0.06, 0.22]} />
           <meshStandardMaterial color="#F59E0B" />
         </mesh>
@@ -402,6 +431,7 @@ export const CampusScene = forwardRef<CampusSceneHandle, CampusSceneProps>(
       timeOfDay,
       gameMode,
       cameraPov,
+      isFullscreen,
       selectedZoneId,
       flyTarget,
       inputRef,
@@ -424,6 +454,48 @@ export const CampusScene = forwardRef<CampusSceneHandle, CampusSceneProps>(
   ) {
     const { camera, gl, scene } = useThree();
     const controlsRef = useRef<OrbitControlsImpl | null>(null);
+    const snapCameraRef = useRef(false);
+
+    // FIX MOBILE LANDSCAPE FULLSCREEN: sinkronkan ukuran WebGL & camera.aspect setelah rotasi!
+    useEffect(() => {
+      const syncViewport = () => {
+        const parent = gl.domElement.parentElement;
+        if (!parent) return;
+        const w = parent.clientWidth;
+        const h = parent.clientHeight;
+        if (w <= 0 || h <= 0) return;
+
+        gl.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+        gl.setSize(w, h, false);
+        gl.domElement.style.width = `${w}px`;
+        gl.domElement.style.height = `${h}px`;
+
+        if (camera instanceof THREE.PerspectiveCamera) {
+          camera.aspect = w / h;
+          camera.updateProjectionMatrix();
+        }
+        snapCameraRef.current = true;
+      };
+
+      const timers: number[] = [];
+      const scheduleSync = () => {
+        syncViewport();
+        timers.push(window.setTimeout(syncViewport, 120));
+        timers.push(window.setTimeout(syncViewport, 340));
+        timers.push(window.setTimeout(syncViewport, 650));
+      };
+
+      scheduleSync();
+      window.addEventListener("resize", scheduleSync);
+      window.addEventListener("orientationchange", scheduleSync);
+      document.addEventListener("fullscreenchange", scheduleSync);
+      return () => {
+        timers.forEach((id) => window.clearTimeout(id));
+        window.removeEventListener("resize", scheduleSync);
+        window.removeEventListener("orientationchange", scheduleSync);
+        document.removeEventListener("fullscreenchange", scheduleSync);
+      };
+    }, [camera, gl, isFullscreen]);
 
     // Smooth camera fly-to refs (Orbit / GeoGuessr / Photo Hunt)
     const isFlyingRef = useRef(false);
@@ -536,7 +608,7 @@ export const CampusScene = forwardRef<CampusSceneHandle, CampusSceneProps>(
               reason: `${targetZone.shortName} belum masuk di tengah layar kamera. Arahkan kamera (atau tap Quick Jump) ke ${targetZone.shortName}!`,
             };
           }
-          if (dist > 46) {
+          if (dist > 82) {
             return {
               ok: false,
               reason: `Kamera masih terlalu jauh dari ${targetZone.shortName}. Dekatkan zoom sedikit lagi lalu jepret!`,
@@ -615,7 +687,7 @@ export const CampusScene = forwardRef<CampusSceneHandle, CampusSceneProps>(
         const ridingScooter =
           gameMode === "scooter-race" ||
           (gameMode === "free-roam" && freeRoamScooter);
-        const baseSpeed = ridingScooter ? 13.8 : 9.0;
+        const baseSpeed = ridingScooter ? 17.5 : 10.8;
         const speed =
           baseSpeed * (isBoosted ? 1.65 : 1) * (isSlowed ? 0.45 : 1);
 
@@ -623,8 +695,8 @@ export const CampusScene = forwardRef<CampusSceneHandle, CampusSceneProps>(
         if (mag > 0.06 && !isGameComplete) {
           pos.x += worldMoveX * speed * delta;
           pos.z += worldMoveZ * speed * delta;
-          pos.x = THREE.MathUtils.clamp(pos.x, -28.5, 28.5);
-          pos.z = THREE.MathUtils.clamp(pos.z, -16.5, 21.5);
+          pos.x = THREE.MathUtils.clamp(pos.x, -54.0, 54.0);
+          pos.z = THREE.MathUtils.clamp(pos.z, -31.0, 41.0);
 
           const targetYaw = Math.atan2(worldMoveX, worldMoveZ);
           let diff = targetYaw - avatarYawRef.current;
@@ -640,7 +712,7 @@ export const CampusScene = forwardRef<CampusSceneHandle, CampusSceneProps>(
         if (input.jumpQueued) {
           input.jumpQueued = false;
           if (pos.y <= 0.05 && !isGameComplete) {
-            avatarVelYRef.current = ridingScooter ? 7.8 : 8.6;
+            avatarVelYRef.current = ridingScooter ? 8.2 : 9.0;
           }
         }
         avatarVelYRef.current -= 22 * delta;
@@ -652,38 +724,43 @@ export const CampusScene = forwardRef<CampusSceneHandle, CampusSceneProps>(
 
         avatarGroupRef.current.position.copy(pos);
         avatarGroupRef.current.rotation.y = avatarYawRef.current;
-        // Sembunyikan badan karakter saat POV 1st Person (depan muka tanpa badan!)
         avatarGroupRef.current.visible = cameraPov !== "first-person";
 
         // =================================================================
-        // 3 SUDUT PANDANG KAMERA (1st Person / 3rd Person / Drone View)
+        // 3 SUDUT PANDANG KAMERA (Avatar selalu aman di tengah layar landscape!)
         // =================================================================
         if (cameraPov === "first-person") {
           const eyeY = pos.y + (ridingScooter ? 1.9 : 1.62);
           camera.position.set(pos.x, eyeY, pos.z);
           const cosP = Math.cos(look.pitch);
-          const lookAtX = pos.x + sinY * cosP * 12;
-          const lookAtY = eyeY + Math.sin(look.pitch) * 12;
-          const lookAtZ = pos.z + cosY * cosP * 12;
+          const lookAtX = pos.x + sinY * cosP * 14;
+          const lookAtY = eyeY + Math.sin(look.pitch) * 14;
+          const lookAtZ = pos.z + cosY * cosP * 14;
           camera.lookAt(lookAtX, lookAtY, lookAtZ);
         } else {
           const isDrone = cameraPov === "drone";
-          const dist = isDrone ? 24.5 : 9.8;
-          const baseHeight = isDrone ? 2.2 : 1.55;
+          const dist = isDrone ? 34.0 : 9.2;
+          const baseHeight = isDrone ? 2.4 : 1.45;
           const cosP = Math.cos(look.pitch);
           const desiredCam = new THREE.Vector3(
             pos.x - sinY * cosP * dist,
             Math.max(1.25, pos.y + baseHeight + Math.sin(look.pitch) * dist),
             pos.z - cosY * cosP * dist
           );
-          const lookAhead = isDrone ? 0.5 : 2.2;
+          // Fokuskan tepat di sekitar tubuh avatar agar tak pernah terpotong di layar landscape tipis!
+          const lookAhead = isDrone ? 0.4 : 0.65;
           const desiredLook = new THREE.Vector3(
             pos.x + sinY * lookAhead,
-            pos.y + (isDrone ? 0.8 : 1.4),
+            pos.y + (isDrone ? 0.9 : 1.1),
             pos.z + cosY * lookAhead
           );
-          const camLerp = 1 - Math.exp(-9.5 * delta);
-          camera.position.lerp(desiredCam, camLerp);
+          if (snapCameraRef.current) {
+            camera.position.copy(desiredCam);
+            snapCameraRef.current = false;
+          } else {
+            const camLerp = 1 - Math.exp(-9.5 * delta);
+            camera.position.lerp(desiredCam, camLerp);
+          }
           camera.lookAt(desiredLook);
         }
 
@@ -692,7 +769,7 @@ export const CampusScene = forwardRef<CampusSceneHandle, CampusSceneProps>(
 
         if (gameMode === "free-roam") {
           let closestId: ZoneId | null = null;
-          let closestDist = 5.6;
+          let closestDist = 9.5;
           for (const z of CAMPUS_ZONES) {
             const d = Math.hypot(
               pos.x - z.position[0],
@@ -711,18 +788,18 @@ export const CampusScene = forwardRef<CampusSceneHandle, CampusSceneProps>(
           const cp = MABA_SPRINT_CHECKPOINTS[sprintIndex];
           if (cp) {
             objectiveVec = new THREE.Vector3(...cp.position);
-            if (Math.hypot(pos.x - cp.position[0], pos.z - cp.position[2]) < 2.3) {
+            if (Math.hypot(pos.x - cp.position[0], pos.z - cp.position[2]) < 3.0) {
               onSprintCheckpoint(sprintIndex + 1);
             }
           }
           for (const [bx, , bz] of SPRINT_BOOST_PADS) {
-            if (Math.hypot(pos.x - bx, pos.z - bz) < 1.5) {
-              boostUntilRef.current = elapsed + 4.0;
+            if (Math.hypot(pos.x - bx, pos.z - bz) < 2.0) {
+              boostUntilRef.current = elapsed + 4.2;
             }
           }
-          if (pos.y < 0.6 && elapsed - lastHurdleHitRef.current > 1.2) {
+          if (pos.y < 0.65 && elapsed - lastHurdleHitRef.current > 1.2) {
             for (const h of SPRINT_HURDLES) {
-              if (Math.hypot(pos.x - h.pos[0], pos.z - h.pos[2]) < 1.05) {
+              if (Math.hypot(pos.x - h.pos[0], pos.z - h.pos[2]) < 1.35) {
                 lastHurdleHitRef.current = elapsed;
                 slowUntilRef.current = elapsed + 1.1;
                 onHurdlePenalty();
@@ -738,7 +815,7 @@ export const CampusScene = forwardRef<CampusSceneHandle, CampusSceneProps>(
               pos.x - node.position[0],
               pos.z - node.position[2]
             );
-            if (d < 2.35) {
+            if (d < 3.1) {
               onEnergizeZone(node.id);
               break;
             }
@@ -752,7 +829,7 @@ export const CampusScene = forwardRef<CampusSceneHandle, CampusSceneProps>(
           if (ring) {
             objectiveVec = new THREE.Vector3(...ring.position);
             if (
-              Math.hypot(pos.x - ring.position[0], pos.z - ring.position[2]) < 2.6
+              Math.hypot(pos.x - ring.position[0], pos.z - ring.position[2]) < 3.4
             ) {
               onScooterRingPass(scooterRingIndex + 1);
             }
@@ -823,7 +900,7 @@ export const CampusScene = forwardRef<CampusSceneHandle, CampusSceneProps>(
     return (
       <>
         <color attach="background" args={[skyBg]} />
-        <fog attach="fog" args={[fogColor, 58, 125]} />
+        <fog attach="fog" args={[fogColor, 95, 225]} />
 
         {/* Pencahayaan Siang / Senja / Malam */}
         <ambientLight intensity={ambientIntensity} />
@@ -841,28 +918,28 @@ export const CampusScene = forwardRef<CampusSceneHandle, CampusSceneProps>(
         <directionalLight
           position={
             timeOfDay === "sunset"
-              ? [-38, 18, 20]
+              ? [-65, 28, 36]
               : timeOfDay === "night"
-                ? [20, 32, -18]
-                : [28, 42, 24]
+                ? [36, 54, -32]
+                : [48, 72, 42]
           }
           intensity={sunIntensity}
           color={sunColor}
           castShadow
           shadow-mapSize={[1024, 1024]}
-          shadow-camera-left={-36}
-          shadow-camera-right={36}
-          shadow-camera-top={32}
-          shadow-camera-bottom={-32}
+          shadow-camera-left={-65}
+          shadow-camera-right={65}
+          shadow-camera-top={55}
+          shadow-camera-bottom={-55}
         />
 
         {/* Langit Berbintang saat Malam */}
         {timeOfDay === "night" && (
           <Stars
-            radius={65}
-            depth={25}
-            count={900}
-            factor={3.2}
+            radius={115}
+            depth={40}
+            count={1000}
+            factor={3.6}
             saturation={0.2}
             fade
             speed={0.6}
@@ -876,9 +953,9 @@ export const CampusScene = forwardRef<CampusSceneHandle, CampusSceneProps>(
             makeDefault
             enableDamping
             dampingFactor={0.08}
-            minDistance={9}
-            maxDistance={66}
-            minPolarAngle={0.25}
+            minDistance={11}
+            maxDistance={118}
+            minPolarAngle={0.22}
             maxPolarAngle={Math.PI / 2.25}
             onStart={() => {
               isFlyingRef.current = false;
@@ -886,7 +963,7 @@ export const CampusScene = forwardRef<CampusSceneHandle, CampusSceneProps>(
           />
         )}
 
-        {/* Dunia 3D Seluruh Gedung ITERA */}
+        {/* Dunia 3D Seluruh Gedung ITERA (Skala Luas 116x88) */}
         <CampusBuildings
           timeOfDay={timeOfDay}
           gameMode={gameMode}
@@ -898,6 +975,9 @@ export const CampusScene = forwardRef<CampusSceneHandle, CampusSceneProps>(
             }
           }}
         />
+
+        {/* Kehidupan Kampus: 10 NPC Mahasiswa + Balon Chat & Lalu Lintas Motor/Mobil/Bus ITERA */}
+        <CampusLife timeOfDay={timeOfDay} gameMode={gameMode} />
 
         {/* Pin 10 Zona (Tampil di Mode Peta & Jelajah Bebas — disembunyikan di GeoGuessr & Photo Hunt!) */}
         {(gameMode === "explore" || gameMode === "free-roam") &&
@@ -913,7 +993,7 @@ export const CampusScene = forwardRef<CampusSceneHandle, CampusSceneProps>(
         {/* Avatar & Radar (Jelajah Bebas & Game 1, 2, 3) */}
         {isPlayableMode && (
           <>
-            <group ref={avatarGroupRef} position={FREE_ROAM_START}>
+            <group ref={avatarGroupRef} frustumCulled={false}>
               <PlayerAvatarMesh
                 isScooter={
                   gameMode === "scooter-race" ||
@@ -923,7 +1003,7 @@ export const CampusScene = forwardRef<CampusSceneHandle, CampusSceneProps>(
                 walkPhaseRef={walkPhaseRef}
               />
             </group>
-            <group ref={radarRef} position={[2, 2.75, -11.4]}>
+            <group ref={radarRef} frustumCulled={false}>
               <mesh position={[0, 0, 0.55]} rotation={[Math.PI / 2, 0, 0]}>
                 <coneGeometry args={[0.26, 0.72, 6]} />
                 <meshStandardMaterial
