@@ -131,6 +131,8 @@ export interface ProdiItem {
   keywords: string[];
   cocokUntuk: string;
   iconName: ProdiIconName;
+  /** Path logo resmi prodi di public/images/prodi/<id>.webp (opsional; otomatis fallback ke Logo Resmi ITERA) */
+  logoSrc?: string;
 }
 
 export const PRODI_LIST: ProdiItem[] = [
@@ -169,6 +171,7 @@ export const PRODI_LIST: ProdiItem[] = [
     keywords: ["coding", "informatika", "software", "web", "ai", "game", "cyber", "aplikasi", "matematika tingkat lanjut"],
     cocokUntuk: "Kamu menyukai logika pemrograman, sistem digital, dan ingin membangun produk aplikasi atau teknologi AI.",
     iconName: "Code2",
+    logoSrc: "/images/prodi/teknik-informatika.webp",
   },
   {
     id: "teknik-pertambangan",
@@ -202,6 +205,7 @@ export const PRODI_LIST: ProdiItem[] = [
     keywords: ["tambang", "mineral", "batubara", "lapangan", "geologi", "energi", "fisika", "geografi"],
     cocokUntuk: "Kamu tangguh di lapangan, tertarik pada sumber daya mineral, dan siap berkarier di sektor pertambangan modern.",
     iconName: "Pickaxe",
+    logoSrc: "/images/prodi/teknik-pertambangan.webp",
   },
   {
     id: "teknik-industri",
@@ -235,6 +239,7 @@ export const PRODI_LIST: ProdiItem[] = [
     keywords: ["industri", "manajemen", "bisnis", "ekonomi", "logistik", "efisiensi", "strategi", "operasional"],
     cocokUntuk: "Kamu suka mengelola sistem, menggabungkan hitungan analitis dengan manajemen bisnis dan efisiensi operasional.",
     iconName: "Factory",
+    logoSrc: "/images/prodi/teknik-industri.webp",
   },
   {
     id: "teknik-elektro",
@@ -268,6 +273,7 @@ export const PRODI_LIST: ProdiItem[] = [
     keywords: ["elektro", "listrik", "robot", "iot", "hardware", "mikrokontroler", "fisika", "energi"],
     cocokUntuk: "Kamu suka merakit elektronika, mendalami kelistrikan, robotika, serta sistem kendali otomatis.",
     iconName: "Cpu",
+    logoSrc: "/images/prodi/teknik-elektro.webp",
   },
   {
     id: "teknik-mesin",
@@ -301,6 +307,7 @@ export const PRODI_LIST: ProdiItem[] = [
     keywords: ["mesin", "otomotif", "cad", "manufaktur", "energi", "fisika", "mobil", "turbin"],
     cocokUntuk: "Kamu menyukai fisika mekanika, otomotif, desain komponen 3D, dan sistem konversi energi.",
     iconName: "Cog",
+    logoSrc: "/images/prodi/teknik-mesin.webp",
   },
   {
     id: "teknik-kimia",
@@ -334,6 +341,7 @@ export const PRODI_LIST: ProdiItem[] = [
     keywords: ["kimia", "pabrik", "proses", "petrokimia", "energi", "sawit", "fmcg", "reaktor"],
     cocokUntuk: "Kamu kuat di Kimia dan Matematika serta tertarik merancang proses industri skala pabrik.",
     iconName: "FlaskConical",
+    logoSrc: "/images/prodi/teknik-kimia.webp",
   },
   {
     id: "teknik-geologi",
@@ -367,6 +375,7 @@ export const PRODI_LIST: ProdiItem[] = [
     keywords: ["geologi", "batuan", "bumi", "gunung", "gempa", "geografi", "tambang", "lapangan"],
     cocokUntuk: "Kamu suka eksplorasi alam terbuka, tertarik pada batuan, gunung api, kebencanaan, dan sumber daya bumi.",
     iconName: "Mountain",
+    logoSrc: "/images/prodi/teknik-geologi.webp",
   },
   {
     id: "teknik-geofisika",
@@ -400,6 +409,7 @@ export const PRODI_LIST: ProdiItem[] = [
     keywords: ["geofisika", "seismik", "gempa", "panas bumi", "fisika", "bumi", "migas", "bmkg"],
     cocokUntuk: "Kamu kuat di Fisika dan pengolahan data serta ingin mengeksplorasi struktur bawah permukaan bumi.",
     iconName: "Radio",
+    logoSrc: "/images/prodi/teknik-geofisika.webp",
   },
   {
     id: "teknik-material",
@@ -433,6 +443,7 @@ export const PRODI_LIST: ProdiItem[] = [
     keywords: ["material", "logam", "metalurgi", "baterai", "kimia", "fisika", "polimer", "nano"],
     cocokUntuk: "Kamu tertarik gabungan Fisika dan Kimia untuk meneliti serta merekayasa bahan teknologi mutakhir.",
     iconName: "Layers",
+    logoSrc: "/images/prodi/teknik-material.webp",
   },
   {
     id: "teknologi-pangan",
@@ -466,6 +477,7 @@ export const PRODI_LIST: ProdiItem[] = [
     keywords: ["pangan", "makanan", "minuman", "gizi", "kimia", "biologi", "halal", "bpom"],
     cocokUntuk: "Kamu menyukai Kimia dan Biologi serta tertarik berinovasi menciptakan produk makanan dan minuman berkualitas.",
     iconName: "UtensilsCrossed",
+    logoSrc: "/images/prodi/teknologi-pangan.webp",
   },
   {
     id: "teknik-fisika",
@@ -499,6 +511,7 @@ export const PRODI_LIST: ProdiItem[] = [
     keywords: ["fisika", "akustik", "energi", "sensor", "optik", "gedung hijau", "instrumentasi"],
     cocokUntuk: "Kamu suka memecahkan problem teknik multidisiplin berbasis Fisika terapan dan efisiensi energi.",
     iconName: "Atom",
+    logoSrc: "/images/prodi/teknik-fisika.webp",
   },
   {
     id: "teknik-biosistem",
@@ -532,6 +545,7 @@ export const PRODI_LIST: ProdiItem[] = [
     keywords: ["biosistem", "pertanian", "smart farming", "drone", "biologi", "fisika", "bioenergi"],
     cocokUntuk: "Kamu ingin menggabungkan teknologi otomasi/rekayasa dengan sektor pertanian dan keberlanjutan hayati.",
     iconName: "Sprout",
+    logoSrc: "/images/prodi/teknik-biosistem.webp",
   },
   {
     id: "teknologi-industri-pertanian",
@@ -565,6 +579,7 @@ export const PRODI_LIST: ProdiItem[] = [
     keywords: ["pertanian", "agroindustri", "bisnis", "ekonomi", "kopi", "sawit", "manajemen", "biologi"],
     cocokUntuk: "Kamu tertarik pada bisnis dan manajemen industri yang mengolah hasil pertanian serta perkebunan unggulan.",
     iconName: "Wheat",
+    logoSrc: "/images/prodi/teknologi-industri-pertanian.webp",
   },
   {
     id: "rekayasa-kehutanan",
@@ -598,6 +613,7 @@ export const PRODI_LIST: ProdiItem[] = [
     keywords: ["hutan", "kehutanan", "alam", "konservasi", "karbon", "biologi", "geografi", "iklim"],
     cocokUntuk: "Kamu mencintai alam, peduli pelestarian hutan dan iklim, serta suka kombinasi riset lapangan dan teknologi pemetaan.",
     iconName: "Trees",
+    logoSrc: "/images/prodi/rekayasa-kehutanan.webp",
   },
   {
     id: "teknik-telekomunikasi",
@@ -631,6 +647,7 @@ export const PRODI_LIST: ProdiItem[] = [
     keywords: ["telekomunikasi", "5g", "jaringan", "internet", "satelit", "sinyal", "informatika", "fisika"],
     cocokUntuk: "Kamu penasaran bagaimana internet, jaringan 5G, fiber optik, dan komunikasi satelit bekerja di balik layar.",
     iconName: "Wifi",
+    logoSrc: "/images/prodi/teknik-telekomunikasi.webp",
   },
   {
     id: "teknik-sistem-energi",
@@ -664,6 +681,7 @@ export const PRODI_LIST: ProdiItem[] = [
     keywords: ["energi", "terbarukan", "surya", "plts", "panas bumi", "hijau", "fisika", "listrik"],
     cocokUntuk: "Kamu ingin berada di garis depan transisi energi bersih seperti tenaga surya, panas bumi, dan smart grid.",
     iconName: "Zap",
+    logoSrc: "/images/prodi/teknik-sistem-energi.webp",
   },
   {
     id: "teknik-biomedis",
@@ -697,6 +715,7 @@ export const PRODI_LIST: ProdiItem[] = [
     keywords: ["biomedis", "kesehatan", "medis", "alat medis", "dokter", "biologi", "fisika", "robot"],
     cocokUntuk: "Kamu tertarik dunia medis dan kesehatan tetapi lebih suka menciptakan alat dan teknologi kesehatannya.",
     iconName: "HeartPulse",
+    logoSrc: "/images/prodi/teknik-biomedis.webp",
   },
   {
     id: "rekayasa-kosmetik",
@@ -730,6 +749,7 @@ export const PRODI_LIST: ProdiItem[] = [
     keywords: ["kosmetik", "skincare", "kecantikan", "parfum", "kimia", "biologi", "brand", "bpom"],
     cocokUntuk: "Kamu menyukai Kimia/Biologi, antusias dengan industri skincare dan kecantikan, serta ingin meracik produk sendiri.",
     iconName: "Sparkles",
+    logoSrc: "/images/prodi/rekayasa-kosmetik.webp",
   },
   {
     id: "rekayasa-minyak-dan-gas",
@@ -763,6 +783,7 @@ export const PRODI_LIST: ProdiItem[] = [
     keywords: ["migas", "minyak", "gas", "perminyakan", "energi", "fisika", "kimia", "tambang"],
     cocokUntuk: "Kamu tertantang berkarier di industri energi minyak, gas, dan panas bumi dengan basis kuat Fisika-Kimia.",
     iconName: "Flame",
+    logoSrc: "/images/prodi/rekayasa-minyak-dan-gas.webp",
   },
   {
     id: "rekayasa-instrumentasi-dan-automasi",
@@ -796,6 +817,7 @@ export const PRODI_LIST: ProdiItem[] = [
     keywords: ["automasi", "otomasi", "plc", "robot", "sensor", "industri 4.0", "fisika", "informatika"],
     cocokUntuk: "Kamu menyukai kombinasi elektronika, pemrograman kendali, dan membuat mesin industri bekerja otomatis.",
     iconName: "Gauge",
+    logoSrc: "/images/prodi/rekayasa-instrumentasi-dan-automasi.webp",
   },
   {
     id: "rekayasa-keolahragaan",
@@ -829,6 +851,7 @@ export const PRODI_LIST: ProdiItem[] = [
     keywords: ["olahraga", "sport", "pjok", "atlet", "biomekanika", "kebugaran", "biologi", "fisika"],
     cocokUntuk: "Kamu antusias dengan dunia olahraga dan ingin menggabungkannya dengan sains serta teknologi performa.",
     iconName: "Activity",
+    logoSrc: "/images/prodi/rekayasa-keolahragaan.webp",
   },
 
   // =========================================================================
@@ -866,6 +889,7 @@ export const PRODI_LIST: ProdiItem[] = [
     keywords: ["sipil", "bangunan", "gedung", "jembatan", "konstruksi", "proyek", "jalan", "fisika"],
     cocokUntuk: "Kamu tertarik pada proyek konstruksi fisik, perhitungan struktur, dan pembangunan infrastruktur publik.",
     iconName: "Building2",
+    logoSrc: "/images/prodi/teknik-sipil.webp",
   },
   {
     id: "pwk",
@@ -899,6 +923,7 @@ export const PRODI_LIST: ProdiItem[] = [
     keywords: ["pwk", "planologi", "kota", "tata ruang", "ekonomi", "geografi", "sosiologi", "smart city", "gis"],
     cocokUntuk: "Kamu suka melihat gambaran besar, menyukai Geografi/Ekonomi, dan ingin menata kota serta kebijakan publik.",
     iconName: "Map",
+    logoSrc: "/images/prodi/pwk.webp",
   },
   {
     id: "arsitektur",
@@ -932,6 +957,7 @@ export const PRODI_LIST: ProdiItem[] = [
     keywords: ["arsitektur", "desain", "bangunan", "rumah", "gambar", "interior", "seni budaya", "3d"],
     cocokUntuk: "Kamu memiliki rasa estetika ruang yang kuat, gemar menggambar/mendesain, dan ingin merancang bangunan ikonik.",
     iconName: "Compass",
+    logoSrc: "/images/prodi/arsitektur.webp",
   },
   {
     id: "teknik-lingkungan",
@@ -965,6 +991,7 @@ export const PRODI_LIST: ProdiItem[] = [
     keywords: ["lingkungan", "air", "limbah", "amdal", "esg", "kimia", "biologi", "iklim", "hijau"],
     cocokUntuk: "Kamu peduli keberlanjutan bumi dan ingin merancang solusi teknik nyata untuk air bersih serta pengelolaan limbah.",
     iconName: "Leaf",
+    logoSrc: "/images/prodi/teknik-lingkungan.webp",
   },
   {
     id: "teknik-geomatika",
@@ -998,6 +1025,7 @@ export const PRODI_LIST: ProdiItem[] = [
     keywords: ["geomatika", "peta", "drone", "satelit", "gis", "geografi", "survei", "lidar"],
     cocokUntuk: "Kamu menyukai teknologi pemetaan, drone, satelit, dan survei geospasial baik di lapangan maupun komputer.",
     iconName: "Globe",
+    logoSrc: "/images/prodi/teknik-geomatika.webp",
   },
   {
     id: "teknik-kelautan",
@@ -1031,6 +1059,7 @@ export const PRODI_LIST: ProdiItem[] = [
     keywords: ["kelautan", "laut", "pelabuhan", "maritim", "pantai", "offshore", "fisika"],
     cocokUntuk: "Kamu tertarik dengan dunia maritim serta perhitungan struktur pelabuhan, pesisir, dan anjungan lepas pantai.",
     iconName: "Anchor",
+    logoSrc: "/images/prodi/teknik-kelautan.webp",
   },
   {
     id: "dkv",
@@ -1065,6 +1094,7 @@ export const PRODI_LIST: ProdiItem[] = [
     keywords: ["dkv", "desain", "seni budaya", "gambar", "ilustrasi", "animasi", "video", "foto", "ui ux", "branding", "portofolio"],
     cocokUntuk: "Kamu ekspresif secara visual, hobi menggambar/editing, dan ingin berkarier di industri kreatif serta digital.",
     iconName: "Palette",
+    logoSrc: "/images/prodi/dkv.webp",
   },
   {
     id: "arsitektur-lanskap",
@@ -1098,6 +1128,7 @@ export const PRODI_LIST: ProdiItem[] = [
     keywords: ["lanskap", "taman", "desain", "alam", "biologi", "seni budaya", "hijau", "wisata"],
     cocokUntuk: "Kamu menyukai desain visual sekaligus tanaman dan ekologi untuk menciptakan ruang luar yang asri dan estetis.",
     iconName: "Flower2",
+    logoSrc: "/images/prodi/arsitektur-lanskap.webp",
   },
   {
     id: "teknik-perkeretaapian",
@@ -1131,6 +1162,7 @@ export const PRODI_LIST: ProdiItem[] = [
     keywords: ["kereta", "perkeretaapian", "mrt", "lrt", "kai", "transportasi", "rel", "fisika"],
     cocokUntuk: "Kamu tertarik dengan transportasi massal modern seperti kereta cepat, MRT/LRT, dan rekayasa prasarana rel.",
     iconName: "TrainFront",
+    logoSrc: "/images/prodi/teknik-perkeretaapian.webp",
   },
   {
     id: "rekayasa-tata-kelola-air-terpadu",
@@ -1164,6 +1196,7 @@ export const PRODI_LIST: ProdiItem[] = [
     keywords: ["air", "banjir", "sungai", "hidrologi", "embung", "geografi", "fisika", "lingkungan"],
     cocokUntuk: "Kamu peduli isu banjir, krisis air bersih, dan ingin merancang sistem tata kelola air dari hulu ke hilir.",
     iconName: "Droplets",
+    logoSrc: "/images/prodi/rekayasa-tata-kelola-air-terpadu.webp",
   },
   {
     id: "pariwisata",
@@ -1197,6 +1230,7 @@ export const PRODI_LIST: ProdiItem[] = [
     keywords: ["pariwisata", "wisata", "travel", "hotel", "event", "ekonomi", "sosiologi", "geografi", "bahasa inggris"],
     cocokUntuk: "Kamu komunikatif, menyukai Ekonomi/Geografi/Bahasa Inggris, dan tertarik mengembangkan destinasi wisata modern.",
     iconName: "Plane",
+    logoSrc: "/images/prodi/pariwisata.webp",
   },
 
   // =========================================================================
@@ -1234,6 +1268,7 @@ export const PRODI_LIST: ProdiItem[] = [
     keywords: ["farmasi", "obat", "kesehatan", "apoteker", "kimia", "biologi", "medis", "skincare", "bpom"],
     cocokUntuk: "Kamu teliti, kuat di Kimia dan Biologi, serta ingin berkarier di dunia kesehatan, obat, atau industri farmasi.",
     iconName: "Pill",
+    logoSrc: "/images/prodi/farmasi.webp",
   },
   {
     id: "sains-data",
@@ -1267,6 +1302,7 @@ export const PRODI_LIST: ProdiItem[] = [
     keywords: ["sains data", "data", "statistik", "python", "ai", "coding", "informatika", "matematika tingkat lanjut", "bisnis"],
     cocokUntuk: "Kamu senang menganalisis pola angka, coding Python, dan menarik kesimpulan cerdas berbasis data.",
     iconName: "BarChart3",
+    logoSrc: "/images/prodi/sains-data.webp",
   },
   {
     id: "sains-aktuaria",
@@ -1300,6 +1336,7 @@ export const PRODI_LIST: ProdiItem[] = [
     keywords: ["aktuaria", "keuangan", "uang", "bank", "asuransi", "investasi", "ekonomi", "matematika tingkat lanjut"],
     cocokUntuk: "Kamu kuat di Matematika dan tertarik dunia finansial, perbankan, investasi, serta analisis risiko.",
     iconName: "Calculator",
+    logoSrc: "/images/prodi/sains-aktuaria.webp",
   },
   {
     id: "kimia",
@@ -1333,6 +1370,7 @@ export const PRODI_LIST: ProdiItem[] = [
     keywords: ["kimia", "lab", "molekul", "riset", "senyawa", "analisis", "biokimia"],
     cocokUntuk: "Kamu menyukai eksperimen laboratorium Kimia, analisis senyawa, dan riset ilmiah yang teliti.",
     iconName: "FlaskConical",
+    logoSrc: "/images/prodi/kimia.webp",
   },
   {
     id: "biologi",
@@ -1366,6 +1404,7 @@ export const PRODI_LIST: ProdiItem[] = [
     keywords: ["biologi", "genetika", "dna", "mikroba", "hewan", "tumbuhan", "bioteknologi", "lab"],
     cocokUntuk: "Kamu gemar meneliti makhluk hidup, mikrobiologi, genetika, serta konservasi ekosistem tropis.",
     iconName: "Dna",
+    logoSrc: "/images/prodi/biologi.webp",
   },
   {
     id: "matematika",
@@ -1399,6 +1438,7 @@ export const PRODI_LIST: ProdiItem[] = [
     keywords: ["matematika", "matematika tingkat lanjut", "logika", "algoritma", "optimasi", "kriptografi", "analis"],
     cocokUntuk: "Kamu menyukai pembuktian logis, pemodelan matematika, dan pemecahan masalah abstrak maupun terapan.",
     iconName: "Sigma",
+    logoSrc: "/images/prodi/matematika.webp",
   },
   {
     id: "fisika",
@@ -1432,6 +1472,7 @@ export const PRODI_LIST: ProdiItem[] = [
     keywords: ["fisika", "kuantum", "medis", "material", "energi", "riset", "komputasi"],
     cocokUntuk: "Kamu sangat ingin memahami cara kerja alam semesta secara mendalam dan menerapkannya pada riset teknologi.",
     iconName: "Atom",
+    logoSrc: "/images/prodi/fisika.webp",
   },
   {
     id: "sap",
@@ -1465,6 +1506,7 @@ export const PRODI_LIST: ProdiItem[] = [
     keywords: ["astronomi", "bintang", "planet", "antariksa", "cuaca", "iklim", "bmkg", "teleskop", "fisika", "geografi"],
     cocokUntuk: "Kamu mengagumi langit, bintang, planet, atau ingin mendalami prediksi cuaca dan perubahan iklim.",
     iconName: "Telescope",
+    logoSrc: "/images/prodi/sap.webp",
   },
   {
     id: "sains-lingkungan-kelautan",
@@ -1498,6 +1540,7 @@ export const PRODI_LIST: ProdiItem[] = [
     keywords: ["laut", "kelautan", "oseanografi", "karang", "biologi", "kimia", "geografi", "konservasi"],
     cocokUntuk: "Kamu tertarik dengan ekosistem laut, oseanografi, dan penelitian konservasi wilayah pesisir.",
     iconName: "Waves",
+    logoSrc: "/images/prodi/sains-lingkungan-kelautan.webp",
   },
 ];
 

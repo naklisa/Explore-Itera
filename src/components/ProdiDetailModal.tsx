@@ -21,7 +21,7 @@ import {
   type ProdiItem,
 } from "@/data/prodi";
 import { getWhatsAppUrl } from "@/data/config";
-import { ProdiIcon } from "./ProdiIcon";
+import { ProdiLogo } from "./ProdiLogo";
 
 function getAccreditationStyle(grade: AccreditationGrade): string {
   switch (grade) {
@@ -100,9 +100,11 @@ export function ProdiDetailModal({ prodi, onClose }: ProdiDetailModalProps) {
             <div className="relative bg-[#0F172A] px-5 pb-5 pt-5 text-white dark:border-b dark:border-slate-800 dark:bg-[#0B1222] sm:px-7 sm:pt-6">
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-3">
-                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#F59E0B]/15 text-[#F59E0B] ring-1 ring-[#F59E0B]/30">
-                    <ProdiIcon name={prodi.iconName} className="h-6 w-6" />
-                  </div>
+                  <ProdiLogo
+                    name={prodi.name}
+                    logoSrc={prodi.logoSrc}
+                    size="lg"
+                  />
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-bold tracking-wide text-[#FDE68A]">
