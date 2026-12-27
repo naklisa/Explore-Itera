@@ -102,6 +102,9 @@ interface CampusSceneProps {
   // Shared
   isGameComplete: boolean;
   onSelectZone: (zoneId: ZoneId) => void;
+  // Audio SFX callbacks
+  onJump?: () => void;
+  onBoostPickup?: () => void;
 }
 
 /** Pin 3D mengambang untuk mode Explore & Jelajah Bebas */
@@ -147,16 +150,15 @@ function FloatingZonePin({
       <Html
         position={[0, baseY + 1.25, 0]}
         center
-        distanceFactor={52}
         zIndexRange={[10, 0]}
       >
         <button
           type="button"
           onClick={onSelect}
-          className={`pointer-events-auto cursor-pointer whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[11px] font-extrabold shadow-md transition ${
+          className={`pointer-events-auto cursor-pointer whitespace-nowrap rounded-full border px-2 py-0.5 text-[10px] font-extrabold shadow-sm transition ${
             isSelected
               ? "scale-105 border-[#F59E0B] bg-[#0F172A] text-[#F59E0B]"
-              : "border-white/60 bg-[#0F172A]/85 text-white hover:border-[#F59E0B] hover:text-[#FDE68A]"
+              : "border-white/50 bg-[#0F172A]/80 text-white hover:border-[#F59E0B] hover:text-[#FDE68A]"
           }`}
         >
           {zone.shortName}
@@ -361,9 +363,9 @@ function ObjectiveBeacon({
         </>
       )}
       {label && (
-        <Html position={[0, 3.1, 0]} center distanceFactor={36}>
+        <Html position={[0, 3.1, 0]} center zIndexRange={[8, 0]}>
           <div
-            className={`pointer-events-none whitespace-nowrap rounded-full px-2.5 py-0.5 text-[10px] font-extrabold shadow-md ${
+            className={`pointer-events-none whitespace-nowrap rounded-full px-2 py-0.5 text-[9px] font-extrabold shadow-sm ${
               completed
                 ? "bg-emerald-600 text-white"
                 : "bg-[#0F172A]/90 text-[#FDE68A] ring-1 ring-[#F59E0B]/70"
@@ -415,8 +417,8 @@ function RaceRingGate({
         />
       </mesh>
       {isCurrent && (
-        <Html position={[0, 3.3, 0]} center distanceFactor={36}>
-          <span className="pointer-events-none whitespace-nowrap rounded-full bg-[#F59E0B] px-2 py-0.5 text-[10px] font-extrabold text-[#0F172A] shadow-sm">
+        <Html position={[0, 3.3, 0]} center zIndexRange={[8, 0]}>
+          <span className="pointer-events-none whitespace-nowrap rounded-full bg-[#F59E0B] px-2 py-0.5 text-[9px] font-extrabold text-[#0F172A] shadow-sm">
             {indexLabel}
           </span>
         </Html>
@@ -449,6 +451,8 @@ export const CampusScene = forwardRef<CampusSceneHandle, CampusSceneProps>(
       onScooterRingPass,
       isGameComplete,
       onSelectZone,
+      onJump,
+      onBoostPickup,
     },
     ref
   ) {
@@ -518,6 +522,7 @@ export const CampusScene = forwardRef<CampusSceneHandle, CampusSceneProps>(
     const boostStateRef = useRef(false);
     const slowUntilRef = useRef(0);
     const lastHurdleHitRef = useRef(0);
+    const lastBoostSfxRef = useRef(-10);
     const lastModeRef = useRef<GameMode>("explore");
     const lastNearbyZoneRef = useRef<ZoneId | null>(null);
 
@@ -713,6 +718,7 @@ export const CampusScene = forwardRef<CampusSceneHandle, CampusSceneProps>(
           input.jumpQueued = false;
           if (pos.y <= 0.05 && !isGameComplete) {
             avatarVelYRef.current = ridingScooter ? 8.2 : 9.0;
+            onJump?.();
           }
         }
         avatarVelYRef.current -= 22 * delta;
@@ -795,6 +801,10 @@ export const CampusScene = forwardRef<CampusSceneHandle, CampusSceneProps>(
           for (const [bx, , bz] of SPRINT_BOOST_PADS) {
             if (Math.hypot(pos.x - bx, pos.z - bz) < 2.0) {
               boostUntilRef.current = elapsed + 4.2;
+              if (elapsed - lastBoostSfxRef.current > 1.2) {
+                lastBoostSfxRef.current = elapsed;
+                onBoostPickup?.();
+              }
             }
           }
           if (pos.y < 0.65 && elapsed - lastHurdleHitRef.current > 1.2) {

@@ -260,7 +260,7 @@ function StudentNpc({
       }
       const camDist = Math.hypot(camera.position.x - x, camera.position.z - z);
       const cycle = Math.floor((t + spec.phaseOffset * 2) / 5.5) % 3;
-      const shouldShow = camDist < 34 && cycle < 2;
+      const shouldShow = camDist < 24 && cycle < 2;
       if (shouldShow) {
         const nextMsg = spec.messages[cycle % spec.messages.length];
         if (bubbleText !== nextMsg) setBubbleText(nextMsg);
@@ -297,10 +297,10 @@ function StudentNpc({
         <meshStandardMaterial color="#0F172A" />
       </mesh>
 
-      {/* Balon Chat Kocak di Atas Kepala NPC */}
+      {/* Balon Chat Ringkas di Atas Kepala NPC (tanpa distanceFactor agar tidak membesar raksasa saat dekat) */}
       {bubbleText && (
-        <Html position={[0, 2.35, 0]} center distanceFactor={30} zIndexRange={[5, 0]}>
-          <div className="pointer-events-none max-w-[185px] rounded-xl border border-slate-200/80 bg-white/95 px-2.5 py-1 text-center text-[10px] font-bold leading-snug text-[#0F172A] shadow-md dark:border-slate-700 dark:bg-[#0F172A]/95 dark:text-slate-100">
+        <Html position={[0, 2.05, 0]} center zIndexRange={[5, 0]}>
+          <div className="pointer-events-none max-w-[135px] rounded-lg border border-slate-200/80 bg-white/92 px-2 py-0.5 text-center text-[9px] font-bold leading-tight text-[#0F172A] shadow-sm backdrop-blur-xs dark:border-slate-700 dark:bg-[#0F172A]/92 dark:text-slate-100">
             {bubbleText}
           </div>
         </Html>
