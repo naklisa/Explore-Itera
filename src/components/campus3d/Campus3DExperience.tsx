@@ -33,6 +33,8 @@ import {
   Timer,
   Trophy,
   Video,
+  Volume2,
+  VolumeX,
   X,
   Zap,
 } from "lucide-react";
@@ -60,6 +62,7 @@ import {
   type TeleportTarget,
 } from "./CampusScene";
 import { VirtualJoystick } from "./VirtualJoystick";
+import { CampusAudioEngine, type BgmMood } from "./campusAudio";
 
 interface Campus3DExperienceProps {
   initialTimeOfDay: TimeOfDay;
@@ -117,6 +120,10 @@ export default function Campus3DExperience({
 }: Campus3DExperienceProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const sceneRef = useRef<CampusSceneHandle | null>(null);
+  const audioRef = useRef<CampusAudioEngine | null>(null);
+
+  // Audio Mute/Unmute state (Web Audio API procedural BGM + SFX)
+  const [isMuted, setIsMuted] = useState(false);
 
   // Device & Orientation detection (Analog Joystick hanya muncul di perangkat sentuh/mobile!)
   const [isTouchDevice, setIsTouchDevice] = useState(false);
@@ -299,8 +306,66 @@ export default function Campus3DExperience({
     }
   }, [isFullscreen, isTouchDevice]);
 
-  // Clean up orientation & fullscreen on close
+  // Inisialisasi Web Audio API Procedural BGM + SFX (otomatis pause saat pindah tab & stop saat tutup)
+  useEffect(() => {
+    const engine = new CampusAudioEngine();
+    audioRef.current = engine;
+    engine.unlock();
+
+    const handleFirstGesture = () => {
+      engine.unlock();
+    };
+    const handleVisibility = () => {
+      engine.setPaused(document.hidden);
+    };
+
+    window.addEventListener("pointerdown", handleFirstGesture, { passive: true });
+    window.addEventListener("keydown", handleFirstGesture, { passive: true });
+    document.addEventListener("visibilitychange", handleVisibility);
+
+    return () => {
+      window.removeEventListener("pointerdown", handleFirstGesture);
+      window.removeEventListener("keydown", handleFirstGesture);
+      document.removeEventListener("visibilitychange", handleVisibility);
+      engine.dispose();
+      audioRef.current = null;
+    };
+  }, []);
+
+  // Sinkronkan suasana BGM secara otomatis berdasarkan mode game & waktu (Siang/Senja/Malam)
+  useEffect(() => {
+    const nextMood: BgmMood =
+      gameMode === "maba-sprint" || gameMode === "scooter-race"
+        ? "upbeat"
+        : gameMode === "energy-night" || timeOfDay === "night"
+          ? "night"
+          : "chill";
+    audioRef.current?.setMood(nextMood);
+  }, [gameMode, timeOfDay]);
+
+  const handleToggleMute = useCallback(() => {
+    setIsMuted((prev) => {
+      const nextMuted = !prev;
+      audioRef.current?.setMuted(nextMuted);
+      if (!nextMuted) {
+        audioRef.current?.playUiTap();
+      }
+      return nextMuted;
+    });
+  }, []);
+
+  const handleJumpSfx = useCallback(() => {
+    audioRef.current?.playJump();
+  }, []);
+
+  const handleBoostPickupSfx = useCallback(() => {
+    audioRef.current?.playBoost();
+  }, []);
+
+  // Clean up orientation, audio & fullscreen on close
   const handleCloseExperience = useCallback(async () => {
+    audioRef.current?.dispose();
+    audioRef.current = null;
     try {
       screen.orientation?.unlock?.();
       if (document.fullscreenElement) {
@@ -574,7 +639,9 @@ export default function Campus3DExperience({
         const score = Math.max(400, Math.round(1500 - elapsedSec * 12));
         setFinalScore(score);
         setIsGameComplete(true);
+        audioRef.current?.playVictory();
       } else {
+        audioRef.current?.playCheckpoint();
         showToast(`Lanjut ke ${MABA_SPRINT_CHECKPOINTS[nextIndex].title}!`);
       }
     },
@@ -582,25 +649,27 @@ export default function Campus3DExperience({
   );
 
   const handleHurdlePenalty = useCallback(() => {
+    audioRef.current?.playPenalty();
     showToast("Terkena pembatas! Tekan Lompat untuk meloncati.");
   }, [showToast]);
 
   const handleEnergizeZone = useCallback(
     (zoneId: ZoneId) => {
-      setEnergizedZones((prev) => {
-        if (prev.includes(zoneId)) return prev;
-        const updated = [...prev, zoneId];
-        const node = ENERGY_NODES.find((n) => n.id === zoneId);
-        if (node) showToast(node.factReward);
-        if (updated.length >= ENERGY_NODES.length) {
-          const score = Math.max(500, Math.round(1800 - elapsedSec * 10));
-          setFinalScore(score);
-          setIsGameComplete(true);
-        }
-        return updated;
-      });
+      if (energizedZones.includes(zoneId)) return;
+      const updated = [...energizedZones, zoneId];
+      setEnergizedZones(updated);
+      const node = ENERGY_NODES.find((n) => n.id === zoneId);
+      if (node) showToast(node.factReward);
+      if (updated.length >= ENERGY_NODES.length) {
+        const score = Math.max(500, Math.round(1800 - elapsedSec * 10));
+        setFinalScore(score);
+        setIsGameComplete(true);
+        audioRef.current?.playVictory();
+      } else {
+        audioRef.current?.playEnergize();
+      }
     },
-    [elapsedSec, showToast]
+    [elapsedSec, energizedZones, showToast]
   );
 
   const handleScooterRingPass = useCallback(
@@ -610,7 +679,9 @@ export default function Campus3DExperience({
         const score = Math.max(450, Math.round(1600 - elapsedSec * 15));
         setFinalScore(score);
         setIsGameComplete(true);
+        audioRef.current?.playVictory();
       } else {
+        audioRef.current?.playCheckpoint();
         showToast(
           `Ring ${nextIndex}/8 terlewati! Lanjut ke ${SCOOTER_RINGS[nextIndex].label}`
         );
@@ -627,8 +698,10 @@ export default function Campus3DExperience({
     setGeoSelectedId(choiceId);
     if (choiceId === activeGeoRound.target.id) {
       setGeoCorrectCount((prev) => prev + 1);
+      audioRef.current?.playCheckpoint();
       showToast(`Benar! Itu ${activeGeoRound.target.name}.`);
     } else {
+      audioRef.current?.playPenalty();
       showToast(`Lokasi tersebut adalah ${activeGeoRound.target.name}.`);
     }
   };
@@ -637,6 +710,7 @@ export default function Campus3DExperience({
     if (geoRoundIdx + 1 >= geoRounds.length) {
       setFinalScore(geoCorrectCount * 250);
       setIsGameComplete(true);
+      audioRef.current?.playVictory();
       return;
     }
     const nextIdx = geoRoundIdx + 1;
@@ -660,12 +734,14 @@ export default function Campus3DExperience({
       timeOfDay
     );
     if (!result.ok || !result.dataUrl) {
+      audioRef.current?.playPenalty();
       setPhotoError(
         result.reason ?? "Gagal memotret, coba atur posisi kamera lagi."
       );
       return;
     }
 
+    audioRef.current?.playShutter();
     const newPhoto: CapturedPhoto = {
       missionId: activePhotoMission.id,
       title: activePhotoMission.title,
@@ -678,6 +754,7 @@ export default function Campus3DExperience({
     if (photoMissionIdx + 1 >= PHOTO_HUNT_MISSIONS.length) {
       setFinalScore(nextPhotos.length * 300);
       setIsGameComplete(true);
+      window.setTimeout(() => audioRef.current?.playVictory(), 180);
     } else {
       setPhotoMissionIdx((prev) => prev + 1);
     }
@@ -779,7 +856,7 @@ export default function Campus3DExperience({
       {/* ===================================================================== */}
       {/* TOP COMPACT RESPONSIVE HUD BAR                                        */}
       {/* ===================================================================== */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-1.5 p-2 sm:p-3">
+      <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-1 p-1.5 sm:gap-1.5 sm:p-3">
         {/* Left: Jelajah / Peta Orbit + Mini-Game */}
         <div className="pointer-events-auto flex items-center gap-1 sm:gap-1.5">
           <div className="flex items-center rounded-xl border border-white/15 bg-[#0F172A]/90 p-0.5 backdrop-blur-md">
@@ -787,7 +864,7 @@ export default function Campus3DExperience({
               type="button"
               onClick={() => startMode("free-roam")}
               aria-label="Mode Jelajah Bebas"
-              className={`inline-flex h-8 items-center gap-1 rounded-lg px-2 text-[11px] font-extrabold transition sm:px-2.5 ${
+              className={`inline-flex h-7 items-center gap-1 rounded-lg px-1.5 text-[11px] font-extrabold transition sm:h-8 sm:px-2.5 ${
                 gameMode === "free-roam"
                   ? "bg-[#F59E0B] text-[#0F172A]"
                   : "text-slate-300 hover:text-white"
@@ -800,7 +877,7 @@ export default function Campus3DExperience({
               type="button"
               onClick={() => startMode("explore")}
               aria-label="Mode Peta Orbit"
-              className={`inline-flex h-8 items-center gap-1 rounded-lg px-2 text-[11px] font-extrabold transition sm:px-2.5 ${
+              className={`inline-flex h-7 items-center gap-1 rounded-lg px-1.5 text-[11px] font-extrabold transition sm:h-8 sm:px-2.5 ${
                 gameMode === "explore"
                   ? "bg-[#F59E0B] text-[#0F172A]"
                   : "text-slate-300 hover:text-white"
@@ -814,20 +891,21 @@ export default function Campus3DExperience({
           <button
             type="button"
             onClick={() => setShowGamePicker((prev) => !prev)}
-            className={`inline-flex h-9 items-center gap-1.5 rounded-xl px-2.5 text-[11px] font-extrabold shadow-md transition active:scale-95 sm:px-3 sm:text-xs ${
+            className={`inline-flex h-8 items-center gap-1 rounded-xl px-2 text-[11px] font-extrabold shadow-md transition active:scale-95 sm:h-9 sm:gap-1.5 sm:px-3 sm:text-xs ${
               currentGameMeta
                 ? "bg-[#F59E0B] text-[#0F172A] hover:bg-amber-400"
                 : "border border-[#F59E0B]/60 bg-[#0F172A]/90 text-[#FDE68A] hover:bg-[#F59E0B] hover:text-[#0F172A]"
             }`}
           >
             <Gamepad2 className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-            <span className="max-w-[90px] truncate sm:max-w-none">
-              {currentGameMeta ? currentGameMeta.title : "Game (5)"}
+            <span className="max-w-[68px] truncate sm:max-w-none">
+              {currentGameMeta ? currentGameMeta.title : "Game"}
+              {!currentGameMeta && <span className="hidden sm:inline"> (5)</span>}
             </span>
           </button>
         </div>
 
-        {/* Right: POV Switcher + Time Switcher + Fullscreen (Landscape) + Close */}
+        {/* Right: POV Switcher + Time Switcher + Mute + Fullscreen (Landscape) + Close */}
         <div className="pointer-events-auto flex items-center gap-1 sm:gap-1.5">
           {/* Tombol Ganti POV Kamera (Khusus mode jalan/bermain) */}
           {isPlayableMode && (
@@ -835,7 +913,7 @@ export default function Campus3DExperience({
               type="button"
               onClick={cycleCameraPov}
               title="Ganti sudut pandang kamera (Tombol V)"
-              className="inline-flex h-9 items-center gap-1 rounded-xl border border-sky-400/40 bg-[#0F172A]/90 px-2 text-[11px] font-extrabold text-sky-300 backdrop-blur-md transition hover:border-sky-300 hover:bg-sky-950/80 sm:px-2.5"
+              className="inline-flex h-8 items-center gap-1 rounded-xl border border-sky-400/40 bg-[#0F172A]/90 px-1.5 text-[10px] font-extrabold text-sky-300 backdrop-blur-md transition hover:border-sky-300 hover:bg-sky-950/80 sm:h-9 sm:px-2.5 sm:text-[11px]"
             >
               {cameraPov === "first-person" ? (
                 <Eye className="h-3.5 w-3.5" />
@@ -847,7 +925,7 @@ export default function Campus3DExperience({
                 {cameraPov === "first-person"
                   ? "1P"
                   : cameraPov === "drone"
-                    ? "Drone"
+                    ? "DR"
                     : "3P"}
               </span>
             </button>
@@ -868,7 +946,7 @@ export default function Campus3DExperience({
                   type="button"
                   onClick={() => setTimeOfDay(id)}
                   aria-label={`Ubah suasana ke ${label}`}
-                  className={`inline-flex h-8 items-center gap-1 rounded-lg px-1.5 text-[11px] font-bold transition sm:px-2 ${
+                  className={`inline-flex h-7 items-center gap-1 rounded-lg px-1 text-[11px] font-bold transition sm:h-8 sm:px-2 ${
                     timeOfDay === id
                       ? "bg-[#F59E0B] text-[#0F172A]"
                       : "text-slate-300 hover:text-white"
@@ -881,6 +959,25 @@ export default function Campus3DExperience({
             </div>
           )}
 
+          {/* Mute / Unmute BGM & SFX (1-Klik) */}
+          <button
+            type="button"
+            onClick={handleToggleMute}
+            aria-label={isMuted ? "Nyalakan musik & efek suara" : "Matikan musik & efek suara"}
+            title={isMuted ? "Nyalakan musik & SFX" : "Matikan musik & SFX"}
+            className={`flex h-8 w-8 items-center justify-center rounded-xl border backdrop-blur-md transition sm:h-9 sm:w-9 ${
+              isMuted
+                ? "border-white/15 bg-[#0F172A]/85 text-slate-400 hover:border-white/30 hover:text-white"
+                : "border-[#F59E0B]/45 bg-[#0F172A]/90 text-[#FDE68A] hover:border-[#F59E0B] hover:text-[#F59E0B]"
+            }`}
+          >
+            {isMuted ? (
+              <VolumeX className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+            ) : (
+              <Volume2 className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+            )}
+          </button>
+
           {/* Fullscreen + Auto-Landscape Mobile */}
           <button
             type="button"
@@ -891,12 +988,12 @@ export default function Campus3DExperience({
                 ? "Layar penuh otomatis landscape"
                 : "Mode layar penuh"
             }
-            className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/15 bg-[#0F172A]/85 text-white backdrop-blur-md transition hover:border-[#F59E0B] hover:text-[#F59E0B]"
+            className="flex h-8 w-8 items-center justify-center rounded-xl border border-white/15 bg-[#0F172A]/85 text-white backdrop-blur-md transition hover:border-[#F59E0B] hover:text-[#F59E0B] sm:h-9 sm:w-9"
           >
             {isFullscreen ? (
-              <Minimize2 className="h-4 w-4" />
+              <Minimize2 className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
             ) : (
-              <Maximize2 className="h-4 w-4" />
+              <Maximize2 className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
             )}
           </button>
 
@@ -905,9 +1002,9 @@ export default function Campus3DExperience({
             type="button"
             onClick={handleCloseExperience}
             aria-label="Tutup Peta 3D"
-            className="flex h-9 w-9 items-center justify-center rounded-xl border border-rose-500/40 bg-rose-950/80 text-rose-200 backdrop-blur-md transition hover:bg-rose-800 hover:text-white sm:w-auto sm:gap-1 sm:px-2.5"
+            className="flex h-8 w-8 items-center justify-center rounded-xl border border-rose-500/40 bg-rose-950/80 text-rose-200 backdrop-blur-md transition hover:bg-rose-800 hover:text-white sm:h-9 sm:w-auto sm:gap-1 sm:px-2.5"
           >
-            <X className="h-4 w-4" />
+            <X className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
             <span className="hidden text-xs font-bold sm:inline">Tutup</span>
           </button>
         </div>
@@ -943,7 +1040,17 @@ export default function Campus3DExperience({
             <span className="text-slate-600">|</span>
             <button
               type="button"
-              onClick={() => setFreeRoamScooter((prev) => !prev)}
+              onClick={() => {
+                setFreeRoamScooter((prev) => {
+                  const next = !prev;
+                  if (next) {
+                    audioRef.current?.playBoost();
+                  } else {
+                    audioRef.current?.playUiTap();
+                  }
+                  return next;
+                });
+              }}
               className={`inline-flex items-center gap-1 rounded-lg px-2 py-0.5 text-[11px] font-extrabold transition ${
                 freeRoamScooter
                   ? "bg-emerald-500 text-[#0F172A]"
@@ -1109,6 +1216,8 @@ export default function Campus3DExperience({
             onScooterRingPass={handleScooterRingPass}
             isGameComplete={isGameComplete}
             onSelectZone={handleSelectZone}
+            onJump={handleJumpSfx}
+            onBoostPickup={handleBoostPickupSfx}
           />
         </Canvas>
       </div>
