@@ -5,6 +5,7 @@ import {
   useEffect,
   useImperativeHandle,
   useRef,
+  useState,
   type MutableRefObject,
 } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
@@ -12,6 +13,7 @@ import { Html, OrbitControls, Stars } from "@react-three/drei";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import * as THREE from "three";
 import {
+  BUILDING_COLLIDERS,
   CAMPUS_ZONES,
   ENERGY_NIGHT_START,
   ENERGY_NODES,
@@ -23,6 +25,7 @@ import {
   SCOOTER_RINGS,
   SPRINT_BOOST_PADS,
   SPRINT_HURDLES,
+  WORLD_BOUNDS,
   getZoneById,
   type GameMode,
   type PhotoMission,
@@ -31,6 +34,20 @@ import {
 } from "@/data/campus3d";
 import { CampusBuildings } from "./CampusBuildings";
 import { CampusLife } from "./CampusLife";
+
+/** Cek tabrakan AABB avatar/skuter terhadap seluruh dinding bangunan */
+function collidesWithBuildings(x: number, z: number, radius: number): boolean {
+  for (let i = 0; i < BUILDING_COLLIDERS.length; i++) {
+    const c = BUILDING_COLLIDERS[i];
+    if (
+      Math.abs(x - c.cx) < c.halfW + radius &&
+      Math.abs(z - c.cz) < c.halfD + radius
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
 
 export type CameraPov = "third-person" | "first-person" | "drone";
 
@@ -107,24 +124,50 @@ interface CampusSceneProps {
   onBoostPickup?: () => void;
 }
 
-/** Pin 3D mengambang untuk mode Explore & Jelajah Bebas */
+/** Pin 3D mengambang dengan Smart Proximity Label agar 25 gedung tetap bersih di layar HP */
 function FloatingZonePin({
   zone,
   isSelected,
+  isFreeRoam,
   onSelect,
 }: {
   zone: (typeof CAMPUS_ZONES)[number];
   isSelected: boolean;
+  isFreeRoam: boolean;
   onSelect: () => void;
 }) {
+  const { camera } = useThree();
   const meshRef = useRef<THREE.Mesh | null>(null);
-  const baseY = zone.id === "oail" ? 7.2 : 5.6;
+  const [showLabel, setShowLabel] = useState(!isFreeRoam || isSelected);
+  const lastCheckRef = useRef(0);
+  const baseY =
+    zone.id === "oail"
+      ? 8.8
+      : zone.id === "gku-1" || zone.id === "gku-2" || zone.id === "labtek-ozt"
+        ? 7.2
+        : 6.2;
 
   useFrame(({ clock }) => {
+    const t = clock.getElapsedTime();
     if (meshRef.current) {
       meshRef.current.position.y =
-        baseY + Math.sin(clock.getElapsedTime() * 2.4 + zone.position[0]) * 0.28;
+        baseY + Math.sin(t * 2.4 + zone.position[0]) * 0.28;
       meshRef.current.rotation.y += 0.025;
+    }
+
+    if (t - lastCheckRef.current > 0.3) {
+      lastCheckRef.current = t;
+      if (isSelected) {
+        if (!showLabel) setShowLabel(true);
+        return;
+      }
+      const dist = Math.hypot(
+        camera.position.x - zone.position[0],
+        camera.position.z - zone.position[2]
+      );
+      const maxDist = isFreeRoam ? 52 : 210;
+      const nextShow = dist < maxDist;
+      if (nextShow !== showLabel) setShowLabel(nextShow);
     }
   });
 
@@ -138,7 +181,7 @@ function FloatingZonePin({
           onSelect();
         }}
       >
-        <octahedronGeometry args={[isSelected ? 0.72 : 0.52, 0]} />
+        <octahedronGeometry args={[isSelected ? 0.85 : 0.6, 0]} />
         <meshStandardMaterial
           color={isSelected ? "#F59E0B" : "#FDE68A"}
           emissive={isSelected ? "#F59E0B" : "#D4AF37"}
@@ -147,23 +190,25 @@ function FloatingZonePin({
           roughness={0.25}
         />
       </mesh>
-      <Html
-        position={[0, baseY + 1.25, 0]}
-        center
-        zIndexRange={[10, 0]}
-      >
-        <button
-          type="button"
-          onClick={onSelect}
-          className={`pointer-events-auto cursor-pointer whitespace-nowrap rounded-full border px-2 py-0.5 text-[10px] font-extrabold shadow-sm transition ${
-            isSelected
-              ? "scale-105 border-[#F59E0B] bg-[#0F172A] text-[#F59E0B]"
-              : "border-white/50 bg-[#0F172A]/80 text-white hover:border-[#F59E0B] hover:text-[#FDE68A]"
-          }`}
+      {showLabel && (
+        <Html
+          position={[0, baseY + 1.35, 0]}
+          center
+          zIndexRange={[10, 0]}
         >
-          {zone.shortName}
-        </button>
-      </Html>
+          <button
+            type="button"
+            onClick={onSelect}
+            className={`pointer-events-auto cursor-pointer whitespace-nowrap rounded-full border px-2 py-0.5 text-[9px] font-extrabold shadow-sm transition sm:text-[10px] ${
+              isSelected
+                ? "scale-105 border-[#F59E0B] bg-[#0F172A] text-[#F59E0B]"
+                : "border-white/50 bg-[#0F172A]/82 text-white hover:border-[#F59E0B] hover:text-[#FDE68A]"
+            }`}
+          >
+            {zone.shortName}
+          </button>
+        </Html>
+      )}
     </group>
   );
 }
@@ -556,13 +601,13 @@ export const CampusScene = forwardRef<CampusSceneHandle, CampusSceneProps>(
       }
     }, [gameMode, lookRef, onBoostChanged, onNearbyZoneChange]);
 
-    // Teleport avatar saat user pilih Quick Teleport di mode Jelajah Bebas
+    // Teleport avatar saat user pilih Quick Teleport di mode Jelajah Bebas (ke titik bebas collider!)
     useEffect(() => {
       if (!teleportTarget || gameMode !== "free-roam") return;
       avatarPosRef.current.set(
         teleportTarget.position[0],
         0.2,
-        teleportTarget.position[2] + 2.4
+        teleportTarget.position[2]
       );
       avatarVelYRef.current = 0;
     }, [teleportTarget, gameMode]);
@@ -613,7 +658,7 @@ export const CampusScene = forwardRef<CampusSceneHandle, CampusSceneProps>(
               reason: `${targetZone.shortName} belum masuk di tengah layar kamera. Arahkan kamera (atau tap Quick Jump) ke ${targetZone.shortName}!`,
             };
           }
-          if (dist > 82) {
+          if (dist > 135) {
             return {
               ok: false,
               reason: `Kamera masih terlalu jauh dari ${targetZone.shortName}. Dekatkan zoom sedikit lagi lalu jepret!`,
@@ -692,16 +737,30 @@ export const CampusScene = forwardRef<CampusSceneHandle, CampusSceneProps>(
         const ridingScooter =
           gameMode === "scooter-race" ||
           (gameMode === "free-roam" && freeRoamScooter);
-        const baseSpeed = ridingScooter ? 17.5 : 10.8;
+        const baseSpeed = ridingScooter ? 24.5 : 14.5;
         const speed =
           baseSpeed * (isBoosted ? 1.65 : 1) * (isSlowed ? 0.45 : 1);
 
         const pos = avatarPosRef.current;
         if (mag > 0.06 && !isGameComplete) {
-          pos.x += worldMoveX * speed * delta;
-          pos.z += worldMoveZ * speed * delta;
-          pos.x = THREE.MathUtils.clamp(pos.x, -54.0, 54.0);
-          pos.z = THREE.MathUtils.clamp(pos.z, -31.0, 41.0);
+          // Sliding AABB Collision terhadap semua dinding gedung (cek X & Z terpisah agar meluncur halus)
+          const playerRadius = ridingScooter ? 0.72 : 0.55;
+          const nextX = THREE.MathUtils.clamp(
+            pos.x + worldMoveX * speed * delta,
+            WORLD_BOUNDS.minX,
+            WORLD_BOUNDS.maxX
+          );
+          if (!collidesWithBuildings(nextX, pos.z, playerRadius)) {
+            pos.x = nextX;
+          }
+          const nextZ = THREE.MathUtils.clamp(
+            pos.z + worldMoveZ * speed * delta,
+            WORLD_BOUNDS.minZ,
+            WORLD_BOUNDS.maxZ
+          );
+          if (!collidesWithBuildings(pos.x, nextZ, playerRadius)) {
+            pos.z = nextZ;
+          }
 
           const targetYaw = Math.atan2(worldMoveX, worldMoveZ);
           let diff = targetYaw - avatarYawRef.current;
@@ -775,7 +834,7 @@ export const CampusScene = forwardRef<CampusSceneHandle, CampusSceneProps>(
 
         if (gameMode === "free-roam") {
           let closestId: ZoneId | null = null;
-          let closestDist = 9.5;
+          let closestDist = 14.5;
           for (const z of CAMPUS_ZONES) {
             const d = Math.hypot(
               pos.x - z.position[0],
@@ -910,7 +969,7 @@ export const CampusScene = forwardRef<CampusSceneHandle, CampusSceneProps>(
     return (
       <>
         <color attach="background" args={[skyBg]} />
-        <fog attach="fog" args={[fogColor, 95, 225]} />
+        <fog attach="fog" args={[fogColor, 155, 380]} />
 
         {/* Pencahayaan Siang / Senja / Malam */}
         <ambientLight intensity={ambientIntensity} />
@@ -928,28 +987,28 @@ export const CampusScene = forwardRef<CampusSceneHandle, CampusSceneProps>(
         <directionalLight
           position={
             timeOfDay === "sunset"
-              ? [-65, 28, 36]
+              ? [-95, 38, 52]
               : timeOfDay === "night"
-                ? [36, 54, -32]
-                : [48, 72, 42]
+                ? [55, 76, -48]
+                : [75, 105, 65]
           }
           intensity={sunIntensity}
           color={sunColor}
           castShadow
           shadow-mapSize={[1024, 1024]}
-          shadow-camera-left={-65}
-          shadow-camera-right={65}
-          shadow-camera-top={55}
-          shadow-camera-bottom={-55}
+          shadow-camera-left={-110}
+          shadow-camera-right={110}
+          shadow-camera-top={90}
+          shadow-camera-bottom={-90}
         />
 
         {/* Langit Berbintang saat Malam */}
         {timeOfDay === "night" && (
           <Stars
-            radius={115}
-            depth={40}
-            count={1000}
-            factor={3.6}
+            radius={185}
+            depth={55}
+            count={1200}
+            factor={4.0}
             saturation={0.2}
             fade
             speed={0.6}
@@ -963,8 +1022,8 @@ export const CampusScene = forwardRef<CampusSceneHandle, CampusSceneProps>(
             makeDefault
             enableDamping
             dampingFactor={0.08}
-            minDistance={11}
-            maxDistance={118}
+            minDistance={12}
+            maxDistance={215}
             minPolarAngle={0.22}
             maxPolarAngle={Math.PI / 2.25}
             onStart={() => {
@@ -973,7 +1032,7 @@ export const CampusScene = forwardRef<CampusSceneHandle, CampusSceneProps>(
           />
         )}
 
-        {/* Dunia 3D Seluruh Gedung ITERA (Skala Luas 116x88) */}
+        {/* Dunia 3D Super Besar Seluruh Gedung ITERA (204x154) */}
         <CampusBuildings
           timeOfDay={timeOfDay}
           gameMode={gameMode}
@@ -986,16 +1045,17 @@ export const CampusScene = forwardRef<CampusSceneHandle, CampusSceneProps>(
           }}
         />
 
-        {/* Kehidupan Kampus: 10 NPC Mahasiswa + Balon Chat & Lalu Lintas Motor/Mobil/Bus ITERA */}
+        {/* Kehidupan Kampus: 10 NPC Mahasiswa + Balon Chat Melebar & Lalu Lintas Motor/Mobil/Bus ITERA */}
         <CampusLife timeOfDay={timeOfDay} gameMode={gameMode} />
 
-        {/* Pin 10 Zona (Tampil di Mode Peta & Jelajah Bebas — disembunyikan di GeoGuessr & Photo Hunt!) */}
+        {/* Pin 25 Gedung Mandiri (Smart Proximity Label — disembunyikan di GeoGuessr & Photo Hunt!) */}
         {(gameMode === "explore" || gameMode === "free-roam") &&
           CAMPUS_ZONES.map((zone) => (
             <FloatingZonePin
               key={zone.id}
               zone={zone}
               isSelected={selectedZoneId === zone.id}
+              isFreeRoam={gameMode === "free-roam"}
               onSelect={() => onSelectZone(zone.id)}
             />
           ))}

@@ -46,10 +46,12 @@ import {
   OVERVIEW_CAMERA,
   PHOTO_HUNT_MISSIONS,
   SCOOTER_RINGS,
+  ZONE_GROUP_LABELS,
   getZoneById,
   type CampusZone,
   type GameMode,
   type TimeOfDay,
+  type ZoneGroup,
   type ZoneId,
 } from "@/data/campus3d";
 import {
@@ -609,7 +611,7 @@ export default function Campus3DExperience({
     const zone = getZoneById(zId);
     teleportNonceRef.current += 1;
     setTeleportTarget({
-      position: zone.position,
+      position: zone.teleportPos,
       nonce: teleportNonceRef.current,
     });
     setSelectedZoneId(null);
@@ -1035,7 +1037,7 @@ export default function Campus3DExperience({
         <div className="pointer-events-none absolute inset-x-0 top-12 z-20 flex flex-col items-center gap-1.5 px-2 sm:top-14">
           <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-1.5 rounded-2xl border border-white/15 bg-[#0F172A]/85 px-2.5 py-1 text-[11px] text-white shadow-lg backdrop-blur-md">
             <span className="font-bold text-[#FDE68A]">
-              {visitedZones.length}/{CAMPUS_ZONES.length} Zona
+              {visitedZones.length}/{CAMPUS_ZONES.length} Gedung
             </span>
             <span className="text-slate-600">|</span>
             <button
@@ -1061,7 +1063,7 @@ export default function Campus3DExperience({
               {freeRoamScooter ? "Skuter" : "Naik Skuter"}
             </button>
             <select
-              aria-label="Teleport cepat ke zona kampus"
+              aria-label="Teleport cepat ke gedung kampus"
               value=""
               onChange={(e) => {
                 if (e.target.value) {
@@ -1071,16 +1073,26 @@ export default function Campus3DExperience({
               className="rounded-lg border border-white/15 bg-[#131C31] px-2 py-0.5 text-[11px] font-bold text-slate-200 focus:border-[#F59E0B] focus:outline-none"
             >
               <option value="" className="bg-[#0F172A] text-slate-200">
-                Teleport...
+                Teleport (25)...
               </option>
-              {CAMPUS_ZONES.map((z) => (
-                <option
-                  key={z.id}
-                  value={z.id}
-                  className="bg-[#0F172A] text-slate-100"
+              {(
+                ["akademik", "kuliah-lab", "fasilitas", "alam-riset"] as ZoneGroup[]
+              ).map((groupKey) => (
+                <optgroup
+                  key={groupKey}
+                  label={ZONE_GROUP_LABELS[groupKey]}
+                  className="bg-[#0F172A] text-amber-300"
                 >
-                  {z.shortName}
-                </option>
+                  {CAMPUS_ZONES.filter((z) => z.group === groupKey).map((z) => (
+                    <option
+                      key={z.id}
+                      value={z.id}
+                      className="bg-[#0F172A] text-slate-100"
+                    >
+                      {z.shortName}
+                    </option>
+                  ))}
+                </optgroup>
               ))}
             </select>
           </div>
@@ -1189,7 +1201,7 @@ export default function Campus3DExperience({
             position: OVERVIEW_CAMERA.position,
             fov: 46,
             near: 0.2,
-            far: 340,
+            far: 540,
           }}
           gl={{ antialias: true, powerPreference: "high-performance" }}
         >
