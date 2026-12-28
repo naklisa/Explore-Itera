@@ -4,6 +4,7 @@ import {
   forwardRef,
   useEffect,
   useImperativeHandle,
+  useMemo,
   useRef,
   useState,
   type MutableRefObject,
@@ -14,6 +15,11 @@ import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import * as THREE from "three";
 import {
   BUILDING_COLLIDERS,
+  BUS_DRIVER_MISSIONS,
+  BUS_DRIVER_START,
+  BUS_STOPS,
+  CAMPUS_BUS_LOOP_POINTS,
+  CAMPUS_CATS,
   CAMPUS_ZONES,
   ENERGY_NIGHT_START,
   ENERGY_NODES,
@@ -27,15 +33,21 @@ import {
   SPRINT_HURDLES,
   WORLD_BOUNDS,
   getZoneById,
+  type AvatarEmote,
+  type CampusCatSpec,
   type GameMode,
   type PhotoMission,
+  type QualityTier,
   type TimeOfDay,
   type ZoneId,
 } from "@/data/campus3d";
 import { CampusBuildings } from "./CampusBuildings";
 import { CampusLife } from "./CampusLife";
+import { CampusSkyDome } from "./CampusSkyDome";
+import { CampusEnvironmentProps } from "./CampusEnvironmentProps";
+import { CampusCats } from "./CampusCats";
 
-/** Cek tabrakan AABB avatar/skuter terhadap seluruh dinding bangunan */
+/** Cek tabrakan AABB avatar/skuter/bus terhadap seluruh dinding bangunan */
 function collidesWithBuildings(x: number, z: number, radius: number): boolean {
   for (let i = 0; i < BUILDING_COLLIDERS.length; i++) {
     const c = BUILDING_COLLIDERS[i];
@@ -90,10 +102,12 @@ export interface CampusSceneHandle {
     mission: PhotoMission,
     currentTime: TimeOfDay
   ) => PhotoCaptureResult;
+  captureSelfie: (locationLabel: string) => string | null;
 }
 
 interface CampusSceneProps {
   timeOfDay: TimeOfDay;
+  qualityTier: QualityTier;
   gameMode: GameMode;
   cameraPov: CameraPov;
   isFullscreen: boolean;
@@ -103,8 +117,17 @@ interface CampusSceneProps {
   lookRef: MutableRefObject<LookState>;
   // Free Roam
   freeRoamScooter: boolean;
+  avatarEmote: AvatarEmote;
+  isSelfieMode: boolean;
+  ridingBus: boolean;
   teleportTarget: TeleportTarget | null;
   onNearbyZoneChange: (zoneId: ZoneId | null) => void;
+  onNearbyBusStopChange: (stopId: string | null) => void;
+  // Cat Collector (Mode Full)
+  pettedCatIds: string[];
+  recentPetCatId: string | null;
+  onNearbyCatChange: (catId: string | null) => void;
+  onPetCat: (cat: CampusCatSpec) => void;
   // Game 1: Maba Sprint
   sprintIndex: number;
   onSprintCheckpoint: (nextIndex: number) => void;
@@ -116,6 +139,9 @@ interface CampusSceneProps {
   // Game 3: Scooter Race
   scooterRingIndex: number;
   onScooterRingPass: (nextIndex: number) => void;
+  // Game 6: Bus Driver (Mode Full)
+  busMissionIndex: number;
+  onBusMissionHit: (nextIndex: number) => void;
   // Shared
   isGameComplete: boolean;
   onSelectZone: (zoneId: ZoneId) => void;
@@ -191,11 +217,7 @@ function FloatingZonePin({
         />
       </mesh>
       {showLabel && (
-        <Html
-          position={[0, baseY + 1.35, 0]}
-          center
-          zIndexRange={[10, 0]}
-        >
+        <Html position={[0, baseY + 1.35, 0]} center zIndexRange={[10, 0]}>
           <button
             type="button"
             onClick={onSelect}
@@ -213,24 +235,146 @@ function FloatingZonePin({
   );
 }
 
-/** Avatar Mahasiswa ITERA (frustumCulled=false agar tak pernah hilang saat rotasi landscape mobile!) */
+/** Avatar Mahasiswa ITERA (mendukung Skuter, Bus Kampus, & 4 Pose Emote + Topi Wisuda!) */
 function PlayerAvatarMesh({
   isScooter,
+  isBus,
+  headlightsOn,
   isBoosted,
+  emote,
   walkPhaseRef,
 }: {
   isScooter: boolean;
+  isBus: boolean;
+  headlightsOn: boolean;
   isBoosted: boolean;
+  emote: AvatarEmote;
   walkPhaseRef: MutableRefObject<number>;
 }) {
+  const bodyRootRef = useRef<THREE.Group | null>(null);
   const leftLegRef = useRef<THREE.Mesh | null>(null);
   const rightLegRef = useRef<THREE.Mesh | null>(null);
+  const leftArmRef = useRef<THREE.Group | null>(null);
+  const rightArmRef = useRef<THREE.Group | null>(null);
 
-  useFrame(() => {
-    const swing = isScooter ? 0 : Math.sin(walkPhaseRef.current) * 0.55;
-    if (leftLegRef.current) leftLegRef.current.rotation.x = swing;
-    if (rightLegRef.current) rightLegRef.current.rotation.x = -swing;
+  useFrame(({ clock }) => {
+    if (isBus) return;
+    const t = clock.getElapsedTime();
+    const walkSwing = isScooter ? 0 : Math.sin(walkPhaseRef.current) * 0.55;
+
+    if (bodyRootRef.current) {
+      const baseY = isScooter ? 0.32 : 0;
+      if (emote === "sit" && !isScooter) {
+        bodyRootRef.current.position.y = baseY - 0.24;
+      } else if (emote === "celebrate" && !isScooter) {
+        bodyRootRef.current.position.y = baseY + Math.abs(Math.sin(t * 7.5)) * 0.26;
+      } else {
+        bodyRootRef.current.position.y = baseY;
+      }
+    }
+
+    if (leftLegRef.current && rightLegRef.current) {
+      if (emote === "sit" && !isScooter) {
+        leftLegRef.current.rotation.x = -1.32;
+        rightLegRef.current.rotation.x = -1.32;
+      } else {
+        leftLegRef.current.rotation.x = walkSwing;
+        rightLegRef.current.rotation.x = -walkSwing;
+      }
+    }
+
+    if (leftArmRef.current && rightArmRef.current) {
+      if (emote === "wave") {
+        leftArmRef.current.rotation.set(0.1, 0, 0.12);
+        rightArmRef.current.rotation.set(
+          -0.25,
+          0,
+          -2.55 + Math.sin(t * 9.5) * 0.38
+        );
+      } else if (emote === "celebrate") {
+        leftArmRef.current.rotation.set(
+          -0.15,
+          0,
+          2.65 + Math.sin(t * 8.5) * 0.22
+        );
+        rightArmRef.current.rotation.set(
+          -0.15,
+          0,
+          -2.65 - Math.sin(t * 8.5) * 0.22
+        );
+      } else if (emote === "grad") {
+        leftArmRef.current.rotation.set(0.15, 0, 0.14);
+        rightArmRef.current.rotation.set(-0.45, 0, -2.35);
+      } else if (emote === "sit") {
+        leftArmRef.current.rotation.set(-0.65, 0, 0.12);
+        rightArmRef.current.rotation.set(-0.65, 0, -0.12);
+      } else if (isScooter) {
+        leftArmRef.current.rotation.set(-0.85, 0, 0.08);
+        rightArmRef.current.rotation.set(-0.85, 0, -0.08);
+      } else {
+        leftArmRef.current.rotation.set(-walkSwing * 0.7, 0, 0.08);
+        rightArmRef.current.rotation.set(walkSwing * 0.7, 0, -0.08);
+      }
+    }
   });
+
+  // Mode Bus Kampus ITERA (Naik Bus atau Mini-Game Driver Bus!)
+  if (isBus) {
+    return (
+      <group frustumCulled={false}>
+        <mesh position={[0, 0.92, 0]} castShadow frustumCulled={false}>
+          <boxGeometry args={[1.65, 1.4, 4.0]} />
+          <meshStandardMaterial color="#0F172A" roughness={0.42} />
+        </mesh>
+        <mesh position={[0, 0.7, 0]} frustumCulled={false}>
+          <boxGeometry args={[1.69, 0.28, 3.88]} />
+          <meshStandardMaterial color="#F59E0B" />
+        </mesh>
+        <mesh position={[0, 1.2, 0]} frustumCulled={false}>
+          <boxGeometry args={[1.68, 0.5, 3.45]} />
+          <meshStandardMaterial
+            color={headlightsOn ? "#FDE68A" : "#38BDF8"}
+            emissive={headlightsOn ? "#F59E0B" : "#000000"}
+            emissiveIntensity={headlightsOn ? 0.65 : 0}
+          />
+        </mesh>
+        <mesh position={[0, 1.72, 1.25]} frustumCulled={false}>
+          <boxGeometry args={[1.05, 0.24, 0.4]} />
+          <meshStandardMaterial
+            color="#F59E0B"
+            emissive="#F59E0B"
+            emissiveIntensity={0.45}
+          />
+        </mesh>
+        {[-0.54, 0.54].map((lx, i) => (
+          <mesh key={i} position={[lx, 0.48, 2.02]} frustumCulled={false}>
+            <boxGeometry args={[0.28, 0.18, 0.06]} />
+            <meshStandardMaterial
+              color="#FFFBEB"
+              emissive="#FDE68A"
+              emissiveIntensity={headlightsOn ? 2.4 : 0.35}
+            />
+          </mesh>
+        ))}
+        {[
+          [-0.82, 1.28],
+          [0.82, 1.28],
+          [-0.82, -1.28],
+          [0.82, -1.28],
+        ].map(([wx, wz], i) => (
+          <mesh
+            key={i}
+            position={[wx, 0.3, wz]}
+            rotation={[0, 0, Math.PI / 2]}
+            frustumCulled={false}
+          >
+            <cylinderGeometry args={[0.3, 0.3, 0.2, 10]} />
+            <meshStandardMaterial color="#1E293B" />
+          </mesh>
+        ))}
+      </group>
+    );
+  }
 
   return (
     <group frustumCulled={false}>
@@ -294,7 +438,11 @@ function PlayerAvatarMesh({
       )}
 
       {/* Tubuh Mahasiswa ITERA */}
-      <group position={[0, isScooter ? 0.32 : 0, 0]} frustumCulled={false}>
+      <group
+        ref={bodyRootRef}
+        position={[0, isScooter ? 0.32 : 0, 0]}
+        frustumCulled={false}
+      >
         <mesh
           ref={leftLegRef}
           position={[-0.14, 0.28, 0]}
@@ -313,6 +461,8 @@ function PlayerAvatarMesh({
           <boxGeometry args={[0.18, 0.52, 0.2]} />
           <meshStandardMaterial color="#1E293B" />
         </mesh>
+
+        {/* Jaket Almamater Navy-Gold */}
         <mesh position={[0, 0.85, 0]} castShadow frustumCulled={false}>
           <boxGeometry args={[0.56, 0.68, 0.36]} />
           <meshStandardMaterial
@@ -329,24 +479,98 @@ function PlayerAvatarMesh({
           <boxGeometry args={[0.38, 0.46, 0.18]} />
           <meshStandardMaterial color="#D4AF37" />
         </mesh>
+
+        {/* Lengan Kiri (Artikulasi Emote & Jalan) */}
+        <group
+          ref={leftArmRef}
+          position={[-0.36, 1.08, 0]}
+          frustumCulled={false}
+        >
+          <mesh position={[0, -0.22, 0]} castShadow frustumCulled={false}>
+            <boxGeometry args={[0.15, 0.46, 0.18]} />
+            <meshStandardMaterial color="#0F172A" />
+          </mesh>
+          <mesh position={[0, -0.46, 0]} frustumCulled={false}>
+            <sphereGeometry args={[0.085, 8, 8]} />
+            <meshStandardMaterial color="#FDBA74" />
+          </mesh>
+        </group>
+
+        {/* Lengan Kanan (Artikulasi Emote & Jalan) */}
+        <group
+          ref={rightArmRef}
+          position={[0.36, 1.08, 0]}
+          frustumCulled={false}
+        >
+          <mesh position={[0, -0.22, 0]} castShadow frustumCulled={false}>
+            <boxGeometry args={[0.15, 0.46, 0.18]} />
+            <meshStandardMaterial color="#0F172A" />
+          </mesh>
+          <mesh position={[0, -0.46, 0]} frustumCulled={false}>
+            <sphereGeometry args={[0.085, 8, 8]} />
+            <meshStandardMaterial color="#FDBA74" />
+          </mesh>
+          {/* Tabung Ijazah Wisuda saat emote "grad" */}
+          {emote === "grad" && (
+            <mesh
+              position={[0.02, -0.52, 0.08]}
+              rotation={[0.4, 0, 0.6]}
+              frustumCulled={false}
+            >
+              <cylinderGeometry args={[0.055, 0.055, 0.42, 8]} />
+              <meshStandardMaterial color="#F59E0B" />
+            </mesh>
+          )}
+        </group>
+
+        {/* Kepala */}
         <mesh position={[0, 1.44, 0]} castShadow frustumCulled={false}>
           <sphereGeometry args={[0.28, 12, 12]} />
           <meshStandardMaterial color="#FDBA74" roughness={0.65} />
         </mesh>
-        <mesh position={[0, 1.62, 0]} frustumCulled={false}>
-          <cylinderGeometry args={[0.28, 0.29, 0.16, 10]} />
-          <meshStandardMaterial color="#0F172A" />
-        </mesh>
-        <mesh position={[0, 1.56, 0.2]} frustumCulled={false}>
-          <boxGeometry args={[0.34, 0.06, 0.22]} />
-          <meshStandardMaterial color="#F59E0B" />
-        </mesh>
+
+        {/* Topi Mahasiswa / Topi Toga Wisuda */}
+        {emote === "grad" ? (
+          <group position={[0, 1.66, 0]} frustumCulled={false}>
+            <mesh position={[0, 0, 0]} frustumCulled={false}>
+              <cylinderGeometry args={[0.26, 0.27, 0.15, 10]} />
+              <meshStandardMaterial color="#0F172A" />
+            </mesh>
+            <mesh
+              position={[0, 0.1, 0]}
+              rotation={[0, Math.PI / 4, 0]}
+              frustumCulled={false}
+            >
+              <boxGeometry args={[0.62, 0.05, 0.62]} />
+              <meshStandardMaterial color="#0F172A" />
+            </mesh>
+            <mesh position={[0.28, -0.02, 0.12]} frustumCulled={false}>
+              <cylinderGeometry args={[0.025, 0.04, 0.24, 6]} />
+              <meshStandardMaterial
+                color="#F59E0B"
+                emissive="#F59E0B"
+                emissiveIntensity={0.4}
+              />
+            </mesh>
+          </group>
+        ) : (
+          <>
+            <mesh position={[0, 1.62, 0]} frustumCulled={false}>
+              <cylinderGeometry args={[0.28, 0.29, 0.16, 10]} />
+              <meshStandardMaterial color="#0F172A" />
+            </mesh>
+            <mesh position={[0, 1.56, 0.2]} frustumCulled={false}>
+              <boxGeometry args={[0.34, 0.06, 0.22]} />
+              <meshStandardMaterial color="#F59E0B" />
+            </mesh>
+          </>
+        )}
       </group>
     </group>
   );
 }
 
-/** Beacon / Checkpoint Berputar untuk Maba Sprint & Energy Night */
+/** Beacon / Checkpoint Berputar untuk Maba Sprint, Energy Night, & Bus Driver */
 function ObjectiveBeacon({
   position,
   color = "#F59E0B",
@@ -476,6 +700,7 @@ export const CampusScene = forwardRef<CampusSceneHandle, CampusSceneProps>(
   function CampusScene(
     {
       timeOfDay,
+      qualityTier,
       gameMode,
       cameraPov,
       isFullscreen,
@@ -484,8 +709,16 @@ export const CampusScene = forwardRef<CampusSceneHandle, CampusSceneProps>(
       inputRef,
       lookRef,
       freeRoamScooter,
+      avatarEmote,
+      isSelfieMode,
+      ridingBus,
       teleportTarget,
       onNearbyZoneChange,
+      onNearbyBusStopChange,
+      pettedCatIds,
+      recentPetCatId,
+      onNearbyCatChange,
+      onPetCat,
       sprintIndex,
       onSprintCheckpoint,
       onBoostChanged,
@@ -494,6 +727,8 @@ export const CampusScene = forwardRef<CampusSceneHandle, CampusSceneProps>(
       onEnergizeZone,
       scooterRingIndex,
       onScooterRingPass,
+      busMissionIndex,
+      onBusMissionHit,
       isGameComplete,
       onSelectZone,
       onJump,
@@ -505,8 +740,38 @@ export const CampusScene = forwardRef<CampusSceneHandle, CampusSceneProps>(
     const controlsRef = useRef<OrbitControlsImpl | null>(null);
     const snapCameraRef = useRef(false);
 
+    // Precompute segmen rute keliling Bus Kampus ITERA untuk fitur "Naik Bus ITERA"
+    const busLoop = useMemo(() => {
+      const segs: {
+        x1: number;
+        z1: number;
+        x2: number;
+        z2: number;
+        len: number;
+        cumStart: number;
+      }[] = [];
+      let total = 0;
+      for (let i = 0; i < CAMPUS_BUS_LOOP_POINTS.length; i++) {
+        const a = CAMPUS_BUS_LOOP_POINTS[i];
+        const b =
+          CAMPUS_BUS_LOOP_POINTS[(i + 1) % CAMPUS_BUS_LOOP_POINTS.length];
+        const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        segs.push({
+          x1: a[0],
+          z1: a[1],
+          x2: b[0],
+          z2: b[1],
+          len,
+          cumStart: total,
+        });
+        total += len;
+      }
+      return { segs, total: Math.max(total, 1) };
+    }, []);
+
     // FIX MOBILE LANDSCAPE FULLSCREEN: sinkronkan ukuran WebGL & camera.aspect setelah rotasi!
     useEffect(() => {
+      const maxDpr = qualityTier === "full" ? 1.5 : 1;
       const syncViewport = () => {
         const parent = gl.domElement.parentElement;
         if (!parent) return;
@@ -514,7 +779,7 @@ export const CampusScene = forwardRef<CampusSceneHandle, CampusSceneProps>(
         const h = parent.clientHeight;
         if (w <= 0 || h <= 0) return;
 
-        gl.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+        gl.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
         gl.setSize(w, h, false);
         gl.domElement.style.width = `${w}px`;
         gl.domElement.style.height = `${h}px`;
@@ -544,9 +809,9 @@ export const CampusScene = forwardRef<CampusSceneHandle, CampusSceneProps>(
         window.removeEventListener("orientationchange", scheduleSync);
         document.removeEventListener("fullscreenchange", scheduleSync);
       };
-    }, [camera, gl, isFullscreen]);
+    }, [camera, gl, isFullscreen, qualityTier]);
 
-    // Smooth camera fly-to refs (Orbit / GeoGuessr / Photo Hunt)
+    // Smooth camera fly-to refs (Orbit / GeoGuessr / Photo Hunt / Kantin Rush)
     const isFlyingRef = useRef(false);
     const goalPosRef = useRef(new THREE.Vector3(...OVERVIEW_CAMERA.position));
     const goalTargetRef = useRef(new THREE.Vector3(...OVERVIEW_CAMERA.target));
@@ -556,7 +821,8 @@ export const CampusScene = forwardRef<CampusSceneHandle, CampusSceneProps>(
       gameMode === "free-roam" ||
       gameMode === "maba-sprint" ||
       gameMode === "energy-night" ||
-      gameMode === "scooter-race";
+      gameMode === "scooter-race" ||
+      gameMode === "bus-driver";
     const avatarGroupRef = useRef<THREE.Group | null>(null);
     const radarRef = useRef<THREE.Group | null>(null);
     const avatarPosRef = useRef(new THREE.Vector3(...FREE_ROAM_START));
@@ -570,6 +836,65 @@ export const CampusScene = forwardRef<CampusSceneHandle, CampusSceneProps>(
     const lastBoostSfxRef = useRef(-10);
     const lastModeRef = useRef<GameMode>("explore");
     const lastNearbyZoneRef = useRef<ZoneId | null>(null);
+    const lastNearbyStopRef = useRef<string | null>(null);
+    const lastNearbyCatRef = useRef<string | null>(null);
+    const busLoopProgressRef = useRef(0);
+    const prevRidingBusRef = useRef(false);
+
+    // Sync Naik / Turun Bus ITERA (snap ke titik terdekat rute bus & turun aman di trotoar)
+    useEffect(() => {
+      if (ridingBus && !prevRidingBusRef.current) {
+        const px = avatarPosRef.current.x;
+        const pz = avatarPosRef.current.z;
+        let bestProg = 0;
+        let bestDist = Infinity;
+        for (const seg of busLoop.segs) {
+          const dx = seg.x2 - seg.x1;
+          const dz = seg.z2 - seg.z1;
+          const lenSq = dx * dx + dz * dz;
+          const t =
+            lenSq > 0.0001
+              ? THREE.MathUtils.clamp(
+                  ((px - seg.x1) * dx + (pz - seg.z1) * dz) / lenSq,
+                  0,
+                  1
+                )
+              : 0;
+          const cx = seg.x1 + dx * t;
+          const cz = seg.z1 + dz * t;
+          const d = Math.hypot(px - cx, pz - cz);
+          if (d < bestDist) {
+            bestDist = d;
+            bestProg = seg.cumStart + seg.len * t;
+          }
+        }
+        busLoopProgressRef.current = bestProg;
+      } else if (!ridingBus && prevRidingBusRef.current) {
+        // Turun ke titik terdekat yang bebas gedung
+        const px = avatarPosRef.current.x;
+        const pz = avatarPosRef.current.z;
+        let nearestStop = BUS_STOPS[0];
+        let minD = Infinity;
+        for (const st of BUS_STOPS) {
+          const d = Math.hypot(px - st.position[0], pz - st.position[2]);
+          if (d < minD) {
+            minD = d;
+            nearestStop = st;
+          }
+        }
+        if (minD < 14) {
+          avatarPosRef.current.set(...nearestStop.dropPos);
+        } else {
+          // Geser 2.2 unit ke samping bus jika aman
+          const sideX = px + Math.cos(avatarYawRef.current) * 2.2;
+          const sideZ = pz - Math.sin(avatarYawRef.current) * 2.2;
+          if (!collidesWithBuildings(sideX, sideZ, 0.6)) {
+            avatarPosRef.current.set(sideX, 0, sideZ);
+          }
+        }
+      }
+      prevRidingBusRef.current = ridingBus;
+    }, [ridingBus, busLoop]);
 
     // Reset avatar spawn & camera yaw when switching playable modes
     useEffect(() => {
@@ -577,7 +902,7 @@ export const CampusScene = forwardRef<CampusSceneHandle, CampusSceneProps>(
         lastModeRef.current = gameMode;
         if (gameMode === "free-roam") {
           avatarPosRef.current.set(...FREE_ROAM_START);
-          lookRef.current.yaw = 0; // Menghadap Selatan ke dalam kampus
+          lookRef.current.yaw = 0;
         } else if (gameMode === "maba-sprint") {
           avatarPosRef.current.set(...MABA_SPRINT_START);
           lookRef.current.yaw = -0.8;
@@ -587,21 +912,35 @@ export const CampusScene = forwardRef<CampusSceneHandle, CampusSceneProps>(
         } else if (gameMode === "scooter-race") {
           avatarPosRef.current.set(...SCOOTER_RACE_START);
           lookRef.current.yaw = 0;
+        } else if (gameMode === "bus-driver") {
+          avatarPosRef.current.set(...BUS_DRIVER_START);
+          lookRef.current.yaw = 0;
         }
         avatarVelYRef.current = 0;
         avatarYawRef.current = lookRef.current.yaw;
         boostUntilRef.current = 0;
         slowUntilRef.current = 0;
         lastNearbyZoneRef.current = null;
+        lastNearbyStopRef.current = null;
+        lastNearbyCatRef.current = null;
         onNearbyZoneChange(null);
+        onNearbyBusStopChange(null);
+        onNearbyCatChange(null);
         if (boostStateRef.current) {
           boostStateRef.current = false;
           onBoostChanged(false);
         }
       }
-    }, [gameMode, lookRef, onBoostChanged, onNearbyZoneChange]);
+    }, [
+      gameMode,
+      lookRef,
+      onBoostChanged,
+      onNearbyBusStopChange,
+      onNearbyCatChange,
+      onNearbyZoneChange,
+    ]);
 
-    // Teleport avatar saat user pilih Quick Teleport di mode Jelajah Bebas (ke titik bebas collider!)
+    // Teleport avatar saat user pilih Quick Teleport di mode Jelajah Bebas
     useEffect(() => {
       if (!teleportTarget || gameMode !== "free-roam") return;
       avatarPosRef.current.set(
@@ -620,7 +959,7 @@ export const CampusScene = forwardRef<CampusSceneHandle, CampusSceneProps>(
       isFlyingRef.current = true;
     }, [flyTarget, isPlayableMode]);
 
-    // Imperative Photo Hunt Capture API
+    // Imperative Photo Hunt + Selfie PNG Watermark Capture API
     useImperativeHandle(
       ref,
       () => ({
@@ -669,11 +1008,68 @@ export const CampusScene = forwardRef<CampusSceneHandle, CampusSceneProps>(
           const dataUrl = gl.domElement.toDataURL("image/png");
           return { ok: true, dataUrl };
         },
+
+        captureSelfie(locationLabel: string): string | null {
+          try {
+            gl.render(scene, camera);
+            const src = gl.domElement;
+            const out = document.createElement("canvas");
+            const scale = Math.min(1, 1280 / Math.max(src.width, 1));
+            out.width = Math.max(320, Math.round(src.width * scale));
+            out.height = Math.max(240, Math.round(src.height * scale));
+            const ctx = out.getContext("2d");
+            if (!ctx) return src.toDataURL("image/png");
+
+            ctx.drawImage(src, 0, 0, out.width, out.height);
+
+            // Watermark Navy-Gold elegan di sisi bawah foto selfie
+            const barH = Math.max(42, Math.round(out.height * 0.11));
+            ctx.fillStyle = "rgba(15, 23, 42, 0.88)";
+            ctx.fillRect(0, out.height - barH, out.width, barH);
+            ctx.fillStyle = "#F59E0B";
+            ctx.fillRect(0, out.height - barH, out.width, 3);
+
+            const padX = Math.max(14, Math.round(out.width * 0.025));
+            const titleSize = Math.max(12, Math.round(barH * 0.34));
+            const subSize = Math.max(10, Math.round(barH * 0.25));
+
+            ctx.fillStyle = "#F59E0B";
+            ctx.font = `800 ${titleSize}px sans-serif`;
+            ctx.textBaseline = "middle";
+            ctx.textAlign = "left";
+            ctx.fillText(
+              "EXPLORE ITERA 2027",
+              padX,
+              out.height - barH * 0.62
+            );
+
+            ctx.fillStyle = "#E2E8F0";
+            ctx.font = `600 ${subSize}px sans-serif`;
+            ctx.fillText(
+              "Peta 3D Kampus Institut Teknologi Sumatera",
+              padX,
+              out.height - barH * 0.28
+            );
+
+            ctx.fillStyle = "#FFFFFF";
+            ctx.font = `700 ${titleSize}px sans-serif`;
+            ctx.textAlign = "right";
+            ctx.fillText(
+              locationLabel,
+              out.width - padX,
+              out.height - barH * 0.48
+            );
+
+            return out.toDataURL("image/png");
+          } catch {
+            return null;
+          }
+        },
       }),
       [camera, gl, scene]
     );
 
-    // Main 60 FPS loop: Orbit Fly-To + Camera-Relative Playable Character + 3 POV Cameras
+    // Main 60 FPS loop: Orbit Fly-To + Playable Character + Bus Auto-Loop + Selfie Camera
     useFrame((state, rawDelta) => {
       const delta = Math.min(rawDelta, 0.05);
       const elapsed = state.clock.getElapsedTime();
@@ -692,17 +1088,15 @@ export const CampusScene = forwardRef<CampusSceneHandle, CampusSceneProps>(
         }
       }
 
-      // 2. Playable Mode: Free-Look 360° + Camera-Relative Movement + 3 POV Cameras
+      // 2. Playable Mode
       if (isPlayableMode && avatarGroupRef.current) {
         const input = inputRef.current;
         const look = lookRef.current;
 
-        // Keyboard Q/E rotation support
         if (input.turnInput !== 0) {
           look.yaw -= input.turnInput * 2.1 * delta;
         }
 
-        // Clamp pitch per POV so camera never clips underground or flips
         if (cameraPov === "first-person") {
           look.pitch = THREE.MathUtils.clamp(look.pitch, -0.5, 0.55);
         } else if (cameraPov === "drone") {
@@ -711,91 +1105,146 @@ export const CampusScene = forwardRef<CampusSceneHandle, CampusSceneProps>(
           look.pitch = THREE.MathUtils.clamp(look.pitch, 0.16, 1.05);
         }
 
-        // Camera-relative horizontal basis vectors:
-        // forward = (sin(yaw), cos(yaw)), right = (-cos(yaw), sin(yaw))
         const sinY = Math.sin(look.yaw);
         const cosY = Math.cos(look.yaw);
-
-        let rawRight = input.moveX; // +1 = kanan layar
-        let rawForward = -input.moveZ; // +1 = maju ke depan layar (W / analog atas)
-        const mag = Math.hypot(rawRight, rawForward);
-        if (mag > 1) {
-          rawRight /= mag;
-          rawForward /= mag;
-        }
-
-        const worldMoveX = sinY * rawForward - cosY * rawRight;
-        const worldMoveZ = cosY * rawForward + sinY * rawRight;
-
-        const isBoosted = elapsed < boostUntilRef.current;
-        if (isBoosted !== boostStateRef.current) {
-          boostStateRef.current = isBoosted;
-          onBoostChanged(isBoosted);
-        }
-
-        const isSlowed = elapsed < slowUntilRef.current;
-        const ridingScooter =
-          gameMode === "scooter-race" ||
-          (gameMode === "free-roam" && freeRoamScooter);
-        const baseSpeed = ridingScooter ? 24.5 : 14.5;
-        const speed =
-          baseSpeed * (isBoosted ? 1.65 : 1) * (isSlowed ? 0.45 : 1);
-
         const pos = avatarPosRef.current;
-        if (mag > 0.06 && !isGameComplete) {
-          // Sliding AABB Collision terhadap semua dinding gedung (cek X & Z terpisah agar meluncur halus)
-          const playerRadius = ridingScooter ? 0.72 : 0.55;
-          const nextX = THREE.MathUtils.clamp(
-            pos.x + worldMoveX * speed * delta,
-            WORLD_BOUNDS.minX,
-            WORLD_BOUNDS.maxX
-          );
-          if (!collidesWithBuildings(nextX, pos.z, playerRadius)) {
-            pos.x = nextX;
-          }
-          const nextZ = THREE.MathUtils.clamp(
-            pos.z + worldMoveZ * speed * delta,
-            WORLD_BOUNDS.minZ,
-            WORLD_BOUNDS.maxZ
-          );
-          if (!collidesWithBuildings(pos.x, nextZ, playerRadius)) {
-            pos.z = nextZ;
-          }
 
-          const targetYaw = Math.atan2(worldMoveX, worldMoveZ);
-          let diff = targetYaw - avatarYawRef.current;
-          while (diff > Math.PI) diff -= Math.PI * 2;
-          while (diff < -Math.PI) diff += Math.PI * 2;
-          avatarYawRef.current += diff * Math.min(1, delta * 12);
-          walkPhaseRef.current += delta * (isBoosted ? 16 : 11) * Math.min(1, mag);
-        } else if (cameraPov === "first-person") {
-          avatarYawRef.current = look.yaw;
-        }
+        const isDrivingBus = gameMode === "bus-driver";
+        const isAutoRidingBus = gameMode === "free-roam" && ridingBus;
+        const ridingScooter =
+          !isDrivingBus &&
+          !isAutoRidingBus &&
+          (gameMode === "scooter-race" ||
+            (gameMode === "free-roam" && freeRoamScooter));
 
-        // Jump physics
-        if (input.jumpQueued) {
-          input.jumpQueued = false;
-          if (pos.y <= 0.05 && !isGameComplete) {
-            avatarVelYRef.current = ridingScooter ? 8.2 : 9.0;
-            onJump?.();
+        if (isAutoRidingBus) {
+          // Gerak otomatis mengikuti loop Bus Kampus ITERA
+          busLoopProgressRef.current =
+            (busLoopProgressRef.current + 12.2 * delta) % busLoop.total;
+          let rem = busLoopProgressRef.current;
+          for (const seg of busLoop.segs) {
+            if (rem <= seg.len) {
+              const f = seg.len > 0 ? rem / seg.len : 0;
+              pos.x = seg.x1 + (seg.x2 - seg.x1) * f;
+              pos.z = seg.z1 + (seg.z2 - seg.z1) * f;
+              pos.y = 0;
+              avatarYawRef.current = Math.atan2(
+                seg.x2 - seg.x1,
+                seg.z2 - seg.z1
+              );
+              break;
+            }
+            rem -= seg.len;
           }
-        }
-        avatarVelYRef.current -= 22 * delta;
-        pos.y += avatarVelYRef.current * delta;
-        if (pos.y < 0) {
-          pos.y = 0;
           avatarVelYRef.current = 0;
+          input.jumpQueued = false;
+        } else {
+          let rawRight = input.moveX;
+          let rawForward = -input.moveZ;
+          const mag = Math.hypot(rawRight, rawForward);
+          if (mag > 1) {
+            rawRight /= mag;
+            rawForward /= mag;
+          }
+
+          const worldMoveX = sinY * rawForward - cosY * rawRight;
+          const worldMoveZ = cosY * rawForward + sinY * rawRight;
+
+          const isBoosted = elapsed < boostUntilRef.current;
+          if (isBoosted !== boostStateRef.current) {
+            boostStateRef.current = isBoosted;
+            onBoostChanged(isBoosted);
+          }
+
+          const isSlowed = elapsed < slowUntilRef.current;
+          const baseSpeed = isDrivingBus ? 22.5 : ridingScooter ? 24.5 : 14.5;
+          const speed =
+            baseSpeed * (isBoosted ? 1.65 : 1) * (isSlowed ? 0.45 : 1);
+
+          if (mag > 0.06 && !isGameComplete && !isSelfieMode) {
+            const playerRadius = isDrivingBus
+              ? 0.95
+              : ridingScooter
+                ? 0.72
+                : 0.55;
+            const nextX = THREE.MathUtils.clamp(
+              pos.x + worldMoveX * speed * delta,
+              WORLD_BOUNDS.minX,
+              WORLD_BOUNDS.maxX
+            );
+            if (!collidesWithBuildings(nextX, pos.z, playerRadius)) {
+              pos.x = nextX;
+            }
+            const nextZ = THREE.MathUtils.clamp(
+              pos.z + worldMoveZ * speed * delta,
+              WORLD_BOUNDS.minZ,
+              WORLD_BOUNDS.maxZ
+            );
+            if (!collidesWithBuildings(pos.x, nextZ, playerRadius)) {
+              pos.z = nextZ;
+            }
+
+            const targetYaw = Math.atan2(worldMoveX, worldMoveZ);
+            let diff = targetYaw - avatarYawRef.current;
+            while (diff > Math.PI) diff -= Math.PI * 2;
+            while (diff < -Math.PI) diff += Math.PI * 2;
+            avatarYawRef.current += diff * Math.min(1, delta * 12);
+            walkPhaseRef.current +=
+              delta * (isBoosted ? 16 : 11) * Math.min(1, mag);
+          } else if (cameraPov === "first-person" && !isSelfieMode) {
+            avatarYawRef.current = look.yaw;
+          }
+
+          // Jump physics (dimatikan saat nyetir Bus atau pose Selfie)
+          if (input.jumpQueued) {
+            input.jumpQueued = false;
+            if (
+              pos.y <= 0.05 &&
+              !isGameComplete &&
+              !isDrivingBus &&
+              !isSelfieMode
+            ) {
+              avatarVelYRef.current = ridingScooter ? 8.2 : 9.0;
+              onJump?.();
+            }
+          }
+          avatarVelYRef.current -= 22 * delta;
+          pos.y += avatarVelYRef.current * delta;
+          if (pos.y < 0) {
+            pos.y = 0;
+            avatarVelYRef.current = 0;
+          }
         }
 
         avatarGroupRef.current.position.copy(pos);
         avatarGroupRef.current.rotation.y = avatarYawRef.current;
-        avatarGroupRef.current.visible = cameraPov !== "first-person";
+        avatarGroupRef.current.visible =
+          isSelfieMode || cameraPov !== "first-person";
 
         // =================================================================
-        // 3 SUDUT PANDANG KAMERA (Avatar selalu aman di tengah layar landscape!)
+        // KAMERA SELFIE (DEPAN WAJAH AVATAR + LATAR GEDUNG) / 3 POV KAMERA
         // =================================================================
-        if (cameraPov === "first-person") {
-          const eyeY = pos.y + (ridingScooter ? 1.9 : 1.62);
+        if (isSelfieMode && gameMode === "free-roam" && !isAutoRidingBus) {
+          const avSin = Math.sin(avatarYawRef.current);
+          const avCos = Math.cos(avatarYawRef.current);
+          // Kamera berdiri 3.9 unit tepat di depan avatar + sedikit geser samping agar gedung di belakang terlihat!
+          const desiredCam = new THREE.Vector3(
+            pos.x + avSin * 3.85 + avCos * 0.65,
+            pos.y + 1.85,
+            pos.z + avCos * 3.85 - avSin * 0.65
+          );
+          const desiredLook = new THREE.Vector3(
+            pos.x,
+            pos.y + 1.18,
+            pos.z
+          );
+          const camLerp = 1 - Math.exp(-8.5 * delta);
+          camera.position.lerp(desiredCam, camLerp);
+          camera.lookAt(desiredLook);
+        } else if (cameraPov === "first-person") {
+          const eyeY =
+            pos.y +
+            (isDrivingBus || isAutoRidingBus ? 1.85 : ridingScooter ? 1.9 : 1.62);
           camera.position.set(pos.x, eyeY, pos.z);
           const cosP = Math.cos(look.pitch);
           const lookAtX = pos.x + sinY * cosP * 14;
@@ -804,19 +1253,22 @@ export const CampusScene = forwardRef<CampusSceneHandle, CampusSceneProps>(
           camera.lookAt(lookAtX, lookAtY, lookAtZ);
         } else {
           const isDrone = cameraPov === "drone";
-          const dist = isDrone ? 34.0 : 9.2;
-          const baseHeight = isDrone ? 2.4 : 1.45;
+          const dist = isDrone
+            ? 34.0
+            : isDrivingBus || isAutoRidingBus
+              ? 12.2
+              : 9.2;
+          const baseHeight = isDrone ? 2.4 : 1.5;
           const cosP = Math.cos(look.pitch);
           const desiredCam = new THREE.Vector3(
             pos.x - sinY * cosP * dist,
             Math.max(1.25, pos.y + baseHeight + Math.sin(look.pitch) * dist),
             pos.z - cosY * cosP * dist
           );
-          // Fokuskan tepat di sekitar tubuh avatar agar tak pernah terpotong di layar landscape tipis!
           const lookAhead = isDrone ? 0.4 : 0.65;
           const desiredLook = new THREE.Vector3(
             pos.x + sinY * lookAhead,
-            pos.y + (isDrone ? 0.9 : 1.1),
+            pos.y + (isDrone ? 0.9 : 1.15),
             pos.z + cosY * lookAhead
           );
           if (snapCameraRef.current) {
@@ -829,10 +1281,11 @@ export const CampusScene = forwardRef<CampusSceneHandle, CampusSceneProps>(
           camera.lookAt(desiredLook);
         }
 
-        // Determine active objective target for Radar Arrow & Collision Check
+        // Determine active objective target for Radar Arrow & Proximity Checks
         let objectiveVec: THREE.Vector3 | null = null;
 
         if (gameMode === "free-roam") {
+          // Cek gedung terdekat
           let closestId: ZoneId | null = null;
           let closestDist = 14.5;
           for (const z of CAMPUS_ZONES) {
@@ -849,11 +1302,52 @@ export const CampusScene = forwardRef<CampusSceneHandle, CampusSceneProps>(
             lastNearbyZoneRef.current = closestId;
             onNearbyZoneChange(closestId);
           }
+
+          // Cek Halte Bus & Kucing Kampus (hanya aktif di Mode Full)
+          if (qualityTier === "full") {
+            let closestStopId: string | null = null;
+            let stopDist = 8.5;
+            for (const st of BUS_STOPS) {
+              const d = Math.hypot(
+                pos.x - st.position[0],
+                pos.z - st.position[2]
+              );
+              if (d < stopDist) {
+                stopDist = d;
+                closestStopId = st.id;
+              }
+            }
+            if (closestStopId !== lastNearbyStopRef.current) {
+              lastNearbyStopRef.current = closestStopId;
+              onNearbyBusStopChange(closestStopId);
+            }
+
+            let closestCatId: string | null = null;
+            let catDist = 6.8;
+            if (!isAutoRidingBus) {
+              for (const cat of CAMPUS_CATS) {
+                const d = Math.hypot(
+                  pos.x - cat.position[0],
+                  pos.z - cat.position[2]
+                );
+                if (d < catDist) {
+                  catDist = d;
+                  closestCatId = cat.id;
+                }
+              }
+            }
+            if (closestCatId !== lastNearbyCatRef.current) {
+              lastNearbyCatRef.current = closestCatId;
+              onNearbyCatChange(closestCatId);
+            }
+          }
         } else if (gameMode === "maba-sprint" && !isGameComplete) {
           const cp = MABA_SPRINT_CHECKPOINTS[sprintIndex];
           if (cp) {
             objectiveVec = new THREE.Vector3(...cp.position);
-            if (Math.hypot(pos.x - cp.position[0], pos.z - cp.position[2]) < 3.0) {
+            if (
+              Math.hypot(pos.x - cp.position[0], pos.z - cp.position[2]) < 3.0
+            ) {
               onSprintCheckpoint(sprintIndex + 1);
             }
           }
@@ -898,14 +1392,28 @@ export const CampusScene = forwardRef<CampusSceneHandle, CampusSceneProps>(
           if (ring) {
             objectiveVec = new THREE.Vector3(...ring.position);
             if (
-              Math.hypot(pos.x - ring.position[0], pos.z - ring.position[2]) < 3.4
+              Math.hypot(pos.x - ring.position[0], pos.z - ring.position[2]) <
+              3.4
             ) {
               onScooterRingPass(scooterRingIndex + 1);
             }
           }
+        } else if (gameMode === "bus-driver" && !isGameComplete) {
+          const mission = BUS_DRIVER_MISSIONS[busMissionIndex];
+          if (mission) {
+            objectiveVec = new THREE.Vector3(...mission.position);
+            if (
+              Math.hypot(
+                pos.x - mission.position[0],
+                pos.z - mission.position[2]
+              ) < 4.5
+            ) {
+              onBusMissionHit(busMissionIndex + 1);
+            }
+          }
         }
 
-        // Update Directional Radar Arrow (floating above avatar or ahead of horizon in 1st-person)
+        // Update Directional Radar Arrow
         if (radarRef.current) {
           if (objectiveVec && !isGameComplete) {
             radarRef.current.visible = true;
@@ -916,7 +1424,11 @@ export const CampusScene = forwardRef<CampusSceneHandle, CampusSceneProps>(
                 pos.z + cosY * 2.4
               );
             } else {
-              radarRef.current.position.set(pos.x, pos.y + 2.75, pos.z);
+              radarRef.current.position.set(
+                pos.x,
+                pos.y + (isDrivingBus ? 3.2 : 2.75),
+                pos.z
+              );
             }
             const ang = Math.atan2(
               objectiveVec.x - pos.x,
@@ -930,22 +1442,22 @@ export const CampusScene = forwardRef<CampusSceneHandle, CampusSceneProps>(
       }
     });
 
-    // Sky & Lighting presets
+    // Sky & Lighting presets (Senja kini hangat golden-peach cerah, serasi dengan CampusSkyDome!)
     const skyBg =
       timeOfDay === "sunset"
-        ? "#431407"
+        ? "#FB923C"
         : timeOfDay === "night"
           ? "#020617"
           : "#BAE6FD";
     const fogColor =
       timeOfDay === "sunset"
-        ? "#9A3412"
+        ? "#FED7AA"
         : timeOfDay === "night"
           ? "#090F1E"
           : "#DBEAFE";
     const sunColor =
       timeOfDay === "sunset"
-        ? "#FB923C"
+        ? "#FDE68A"
         : timeOfDay === "night"
           ? "#60A5FA"
           : "#FFFBEB";
@@ -955,7 +1467,7 @@ export const CampusScene = forwardRef<CampusSceneHandle, CampusSceneProps>(
           ? 0.25 + energizedZones.length * 0.08
           : 0.45
         : timeOfDay === "sunset"
-          ? 1.45
+          ? 1.75
           : 1.85;
     const ambientIntensity =
       timeOfDay === "night"
@@ -963,38 +1475,43 @@ export const CampusScene = forwardRef<CampusSceneHandle, CampusSceneProps>(
           ? 0.22 + energizedZones.length * 0.07
           : 0.35
         : timeOfDay === "sunset"
-          ? 0.65
+          ? 0.84
           : 0.85;
+
+    const headlightsOn = timeOfDay === "night" || timeOfDay === "sunset";
 
     return (
       <>
         <color attach="background" args={[skyBg]} />
-        <fog attach="fog" args={[fogColor, 155, 380]} />
+        <fog attach="fog" args={[fogColor, 175, 420]} />
+
+        {/* Kubah Langit Gradasi Estetik (Siang / Senja Indigo-Peach-Gold / Malam) + Awan */}
+        <CampusSkyDome timeOfDay={timeOfDay} qualityTier={qualityTier} />
 
         {/* Pencahayaan Siang / Senja / Malam */}
         <ambientLight intensity={ambientIntensity} />
         <hemisphereLight
           args={[
             timeOfDay === "sunset"
-              ? "#FDBA74"
+              ? "#FDE68A"
               : timeOfDay === "night"
                 ? "#1E3A8A"
                 : "#E0F2FE",
-            "#14532D",
-            timeOfDay === "night" ? 0.35 : 0.6,
+            timeOfDay === "sunset" ? "#7C2D12" : "#14532D",
+            timeOfDay === "night" ? 0.35 : 0.72,
           ]}
         />
         <directionalLight
           position={
             timeOfDay === "sunset"
-              ? [-95, 38, 52]
+              ? [-115, 28, -16]
               : timeOfDay === "night"
                 ? [55, 76, -48]
                 : [75, 105, 65]
           }
           intensity={sunIntensity}
           color={sunColor}
-          castShadow
+          castShadow={qualityTier === "full"}
           shadow-mapSize={[1024, 1024]}
           shadow-camera-left={-110}
           shadow-camera-right={110}
@@ -1005,9 +1522,9 @@ export const CampusScene = forwardRef<CampusSceneHandle, CampusSceneProps>(
         {/* Langit Berbintang saat Malam */}
         {timeOfDay === "night" && (
           <Stars
-            radius={185}
+            radius={195}
             depth={55}
-            count={1200}
+            count={qualityTier === "full" ? 1200 : 480}
             factor={4.0}
             saturation={0.2}
             fade
@@ -1015,7 +1532,7 @@ export const CampusScene = forwardRef<CampusSceneHandle, CampusSceneProps>(
           />
         )}
 
-        {/* OrbitControls hanya aktif di Mode Peta Orbit / GeoGuessr / Photo Hunt */}
+        {/* OrbitControls hanya aktif di Mode Peta Orbit / GeoGuessr / Photo Hunt / Kantin Rush */}
         {!isPlayableMode && (
           <OrbitControls
             ref={controlsRef}
@@ -1045,11 +1562,27 @@ export const CampusScene = forwardRef<CampusSceneHandle, CampusSceneProps>(
           }}
         />
 
-        {/* Kehidupan Kampus: 10 NPC Mahasiswa + Balon Chat Melebar & Lalu Lintas Motor/Mobil/Bus ITERA */}
-        <CampusLife timeOfDay={timeOfDay} gameMode={gameMode} />
+        {/* Detail Lingkungan Ekstra, Lalu Lintas, NPC & 10 Kucing Kampus (Khusus Mode Full!) */}
+        {qualityTier === "full" && (
+          <>
+            <CampusEnvironmentProps timeOfDay={timeOfDay} />
+            <CampusLife
+              timeOfDay={timeOfDay}
+              gameMode={gameMode}
+              hideMainBus={gameMode === "bus-driver" || ridingBus}
+            />
+            <CampusCats
+              gameMode={gameMode}
+              pettedCatIds={pettedCatIds}
+              recentPetCatId={recentPetCatId}
+              onPetCat={onPetCat}
+            />
+          </>
+        )}
 
-        {/* Pin 25 Gedung Mandiri (Smart Proximity Label — disembunyikan di GeoGuessr & Photo Hunt!) */}
+        {/* Pin 25 Gedung Mandiri (Disembunyikan di GeoGuessr, Photo Hunt, Kantin Rush, & Selfie) */}
         {(gameMode === "explore" || gameMode === "free-roam") &&
+          !isSelfieMode &&
           CAMPUS_ZONES.map((zone) => (
             <FloatingZonePin
               key={zone.id}
@@ -1060,16 +1593,22 @@ export const CampusScene = forwardRef<CampusSceneHandle, CampusSceneProps>(
             />
           ))}
 
-        {/* Avatar & Radar (Jelajah Bebas & Game 1, 2, 3) */}
+        {/* Avatar / Skuter / Bus ITERA & Radar */}
         {isPlayableMode && (
           <>
             <group ref={avatarGroupRef} frustumCulled={false}>
               <PlayerAvatarMesh
                 isScooter={
                   gameMode === "scooter-race" ||
-                  (gameMode === "free-roam" && freeRoamScooter)
+                  (gameMode === "free-roam" && freeRoamScooter && !ridingBus)
                 }
+                isBus={
+                  gameMode === "bus-driver" ||
+                  (gameMode === "free-roam" && ridingBus)
+                }
+                headlightsOn={headlightsOn}
                 isBoosted={boostStateRef.current}
+                emote={gameMode === "free-roam" ? avatarEmote : "none"}
                 walkPhaseRef={walkPhaseRef}
               />
             </group>
@@ -1122,7 +1661,7 @@ export const CampusScene = forwardRef<CampusSceneHandle, CampusSceneProps>(
                 position={h.pos}
                 rotation={[0, h.rotY, 0]}
               >
-                <mesh position={[0, 0.32, 0]} castShadow>
+                <mesh position={[0, 0.32, 0]} castShadow={qualityTier === "full"}>
                   <boxGeometry args={[1.65, 0.52, 0.28]} />
                   <meshStandardMaterial color="#EA580C" roughness={0.5} />
                 </mesh>
@@ -1159,6 +1698,17 @@ export const CampusScene = forwardRef<CampusSceneHandle, CampusSceneProps>(
               indexLabel={`Ring ${idx + 1}/8 • ${ring.label}`}
             />
           ))}
+
+        {/* GAME 6: DRIVER BUS ITERA! (MODE FULL) */}
+        {gameMode === "bus-driver" &&
+          BUS_DRIVER_MISSIONS[busMissionIndex] &&
+          !isGameComplete && (
+            <ObjectiveBeacon
+              position={BUS_DRIVER_MISSIONS[busMissionIndex].position}
+              color="#06B6D4"
+              label={`${busMissionIndex + 1}/${BUS_DRIVER_MISSIONS.length}: ${BUS_DRIVER_MISSIONS[busMissionIndex].title}`}
+            />
+          )}
       </>
     );
   }

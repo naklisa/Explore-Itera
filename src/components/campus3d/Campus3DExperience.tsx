@@ -12,6 +12,7 @@ import {
   ArrowLeft,
   ArrowRight,
   ArrowUp,
+  Bus,
   Camera,
   Check,
   CheckCircle2,
@@ -25,13 +26,18 @@ import {
   Maximize2,
   Minimize2,
   Moon,
+  PawPrint,
   RotateCcw,
   Share2,
   Smartphone,
+  Smile,
+  Sparkles,
   Sun,
   Sunset,
+  Telescope,
   Timer,
   Trophy,
+  Utensils,
   Video,
   Volume2,
   VolumeX,
@@ -39,6 +45,9 @@ import {
   Zap,
 } from "lucide-react";
 import {
+  BUS_DRIVER_MISSIONS,
+  BUS_STOPS,
+  CAMPUS_CATS,
   CAMPUS_ZONES,
   ENERGY_NODES,
   MABA_SPRINT_CHECKPOINTS,
@@ -48,8 +57,11 @@ import {
   SCOOTER_RINGS,
   ZONE_GROUP_LABELS,
   getZoneById,
+  type AvatarEmote,
+  type CampusCatSpec,
   type CampusZone,
   type GameMode,
+  type QualityTier,
   type TimeOfDay,
   type ZoneGroup,
   type ZoneId,
@@ -65,10 +77,15 @@ import {
 } from "./CampusScene";
 import { VirtualJoystick } from "./VirtualJoystick";
 import { CampusAudioEngine, type BgmMood } from "./campusAudio";
+import { CampusTutorialModal } from "./CampusTutorialModal";
+import { OailTelescopeModal } from "./OailTelescopeModal";
+import { KantinRushOverlay } from "./KantinRushOverlay";
 
 interface Campus3DExperienceProps {
   initialTimeOfDay: TimeOfDay;
   initialGameMode?: GameMode;
+  qualityTier: QualityTier;
+  onSwitchQualityTier?: (tier: QualityTier) => void;
   onClose: () => void;
 }
 
@@ -84,6 +101,17 @@ interface CapturedPhoto {
 }
 
 const POV_ORDER: CameraPov[] = ["third-person", "first-person", "drone"];
+
+const EMOTE_OPTIONS: { id: AvatarEmote; label: string }[] = [
+  { id: "none", label: "Normal" },
+  { id: "wave", label: "Melambai" },
+  { id: "celebrate", label: "Selebrasi" },
+  { id: "sit", label: "Duduk" },
+  { id: "grad", label: "Wisuda" },
+];
+
+const TUTORIAL_STORAGE_KEY = "explore_itera_3d_tutorial_seen";
+const CATS_STORAGE_KEY = "explore_itera_petted_cats";
 
 function getPovLabel(pov: CameraPov): string {
   switch (pov) {
@@ -118,6 +146,8 @@ function formatTimer(seconds: number): string {
 export default function Campus3DExperience({
   initialTimeOfDay,
   initialGameMode = "free-roam",
+  qualityTier,
+  onSwitchQualityTier,
   onClose,
 }: Campus3DExperienceProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -132,6 +162,9 @@ export default function Campus3DExperience({
   const [isPortrait, setIsPortrait] = useState(false);
   const [showRotateHint, setShowRotateHint] = useState(false);
 
+  // Tutorial 2-Slide Modal (muncul otomatis pertama kali, bisa dibuka lagi lewat tombol ?)
+  const [showTutorial, setShowTutorial] = useState(false);
+
   // Core UI & 3D states
   const [timeOfDay, setTimeOfDay] = useState<TimeOfDay>(initialTimeOfDay);
   const [gameMode, setGameMode] = useState<GameMode>(initialGameMode);
@@ -142,8 +175,26 @@ export default function Campus3DExperience({
   const [flyTarget, setFlyTarget] = useState<CameraFlyTarget | null>(null);
   const flyNonceRef = useRef(1);
 
-  // Free Roam (Jelajah Bebas) states
+  // Free Roam (Jelajah Bebas) + Fitur Interaktif Baru
   const [freeRoamScooter, setFreeRoamScooter] = useState(false);
+  const [avatarEmote, setAvatarEmote] = useState<AvatarEmote>("none");
+  const [showEmoteMenu, setShowEmoteMenu] = useState(false);
+  const [isSelfieMode, setIsSelfieMode] = useState(false);
+  const [selfiePreview, setSelfiePreview] = useState<{
+    dataUrl: string;
+    locationLabel: string;
+  } | null>(null);
+  const [showTelescope, setShowTelescope] = useState(false);
+
+  // Ride Bus ITERA (Mode Full)
+  const [ridingBus, setRidingBus] = useState(false);
+  const [nearbyBusStopId, setNearbyBusStopId] = useState<string | null>(null);
+
+  // 10 Kucing Kampus Collector (Mode Full)
+  const [pettedCatIds, setPettedCatIds] = useState<string[]>([]);
+  const [nearbyCatId, setNearbyCatId] = useState<string | null>(null);
+  const [recentPetCatId, setRecentPetCatId] = useState<string | null>(null);
+
   const [nearbyZoneId, setNearbyZoneId] = useState<ZoneId | null>(null);
   const [visitedZones, setVisitedZones] = useState<ZoneId[]>(["gerbang"]);
   const [teleportTarget, setTeleportTarget] = useState<TeleportTarget | null>(
@@ -181,6 +232,12 @@ export default function Campus3DExperience({
   const [photoError, setPhotoError] = useState<string | null>(null);
   const [showPhotoAlbum, setShowPhotoAlbum] = useState(false);
 
+  // Game 6: Bus Driver (Mode Full)
+  const [busMissionIndex, setBusMissionIndex] = useState(0);
+
+  // Game 7: Kantin RK Rush (Mode Full)
+  const [kantinServedCount, setKantinServedCount] = useState(0);
+
   // 60 FPS input & free-look refs
   const inputRef = useRef<ControlInputState>({
     moveX: 0,
@@ -201,7 +258,8 @@ export default function Campus3DExperience({
     gameMode === "free-roam" ||
     gameMode === "maba-sprint" ||
     gameMode === "energy-night" ||
-    gameMode === "scooter-race";
+    gameMode === "scooter-race" ||
+    gameMode === "bus-driver";
 
   const showToast = useCallback((msg: string) => {
     setToastMsg(msg);
@@ -212,6 +270,43 @@ export default function Campus3DExperience({
     const t = window.setTimeout(() => setToastMsg(null), 2800);
     return () => window.clearTimeout(t);
   }, [toastMsg]);
+
+  // Baca localStorage Tutorial & 10 Kucing Kampus saat pertama kali muat
+  useEffect(() => {
+    try {
+      const seen = window.localStorage.getItem(TUTORIAL_STORAGE_KEY);
+      if (seen !== "1") {
+        setShowTutorial(true);
+      }
+      const savedCats = window.localStorage.getItem(CATS_STORAGE_KEY);
+      if (savedCats) {
+        const parsed = JSON.parse(savedCats) as unknown;
+        if (Array.isArray(parsed)) {
+          setPettedCatIds(parsed.filter((x): x is string => typeof x === "string"));
+        }
+      }
+    } catch {
+      // Ignore storage error in restricted mode
+    }
+  }, []);
+
+  const handleCloseTutorial = useCallback(() => {
+    setShowTutorial(false);
+    try {
+      window.localStorage.setItem(TUTORIAL_STORAGE_KEY, "1");
+    } catch {
+      // Ignore
+    }
+  }, []);
+
+  // Reset fitur khusus Mode Full bila user menurunkan ke Mode Ringan
+  useEffect(() => {
+    if (qualityTier === "lite") {
+      setRidingBus(false);
+      setNearbyBusStopId(null);
+      setNearbyCatId(null);
+    }
+  }, [qualityTier]);
 
   // Detect touch device & screen orientation responsively
   useEffect(() => {
@@ -233,7 +328,7 @@ export default function Campus3DExperience({
 
   const usedNativeFsRef = useRef(false);
 
-  // Sync native fullscreen exit (e.g. pressing ESC or Android back gesture)
+  // Sync native fullscreen exit
   useEffect(() => {
     const handleFsChange = () => {
       if (!document.fullscreenElement) {
@@ -245,7 +340,7 @@ export default function Campus3DExperience({
         try {
           screen.orientation?.unlock?.();
         } catch {
-          // Ignore unsupported browser
+          // Ignore
         }
       }
       window.setTimeout(() => window.dispatchEvent(new Event("resize")), 120);
@@ -257,7 +352,7 @@ export default function Campus3DExperience({
     };
   }, []);
 
-  // Toggle Fullscreen + Auto-Rotate Landscape on Mobile!
+  // Toggle Fullscreen + Auto-Rotate Landscape on Mobile
   const handleToggleFullscreen = useCallback(async () => {
     if (!isFullscreen) {
       setIsFullscreen(true);
@@ -268,7 +363,6 @@ export default function Campus3DExperience({
         }
       } catch {
         usedNativeFsRef.current = false;
-        // Fallback ke CSS fixed inset-0 fullscreen (misal iOS Safari)
       }
       if (isTouchDevice) {
         try {
@@ -282,7 +376,6 @@ export default function Campus3DExperience({
             setShowRotateHint(true);
           }
         } catch {
-          // iOS Safari memblokir orientation.lock — tampilkan saran miringkan HP
           setShowRotateHint(true);
         }
       }
@@ -308,7 +401,7 @@ export default function Campus3DExperience({
     }
   }, [isFullscreen, isTouchDevice]);
 
-  // Inisialisasi Web Audio API Procedural BGM + SFX (otomatis pause saat pindah tab & stop saat tutup)
+  // Inisialisasi Web Audio API Procedural BGM + SFX
   useEffect(() => {
     const engine = new CampusAudioEngine();
     audioRef.current = engine;
@@ -334,10 +427,13 @@ export default function Campus3DExperience({
     };
   }, []);
 
-  // Sinkronkan suasana BGM secara otomatis berdasarkan mode game & waktu (Siang/Senja/Malam)
+  // Sinkronkan suasana BGM berdasarkan mode game & waktu
   useEffect(() => {
     const nextMood: BgmMood =
-      gameMode === "maba-sprint" || gameMode === "scooter-race"
+      gameMode === "maba-sprint" ||
+      gameMode === "scooter-race" ||
+      gameMode === "bus-driver" ||
+      gameMode === "kantin-rush"
         ? "upbeat"
         : gameMode === "energy-night" || timeOfDay === "night"
           ? "night"
@@ -364,7 +460,6 @@ export default function Campus3DExperience({
     audioRef.current?.playBoost();
   }, []);
 
-  // Clean up orientation, audio & fullscreen on close
   const handleCloseExperience = useCallback(async () => {
     audioRef.current?.dispose();
     audioRef.current = null;
@@ -380,10 +475,10 @@ export default function Campus3DExperience({
   }, [onClose]);
 
   const cycleCameraPov = useCallback(() => {
+    setIsSelfieMode(false);
     setCameraPov((prev) => {
       const idx = POV_ORDER.indexOf(prev);
       const next = POV_ORDER[(idx + 1) % POV_ORDER.length];
-      // Reset pitch ke sudut paling nyaman untuk POV baru
       if (next === "first-person") {
         lookRef.current.pitch = 0.04;
       } else if (next === "drone") {
@@ -433,7 +528,7 @@ export default function Campus3DExperience({
   }, []);
 
   useEffect(() => {
-    if (!isPlayableMode) {
+    if (!isPlayableMode || showTutorial || showTelescope) {
       pressedKeysRef.current.clear();
       analogDirRef.current = { x: 0, y: 0 };
       inputRef.current = {
@@ -464,7 +559,11 @@ export default function Campus3DExperience({
         e.preventDefault();
       }
       if (e.code === "Space") {
-        inputRef.current.jumpQueued = true;
+        if (gameMode === "bus-driver") {
+          audioRef.current?.playBusHorn();
+        } else {
+          inputRef.current.jumpQueued = true;
+        }
         return;
       }
       if (e.code === "KeyV" && !e.repeat) {
@@ -494,14 +593,22 @@ export default function Campus3DExperience({
       window.removeEventListener("keyup", handleKeyUp);
       window.removeEventListener("blur", handleBlur);
     };
-  }, [isPlayableMode, syncInputVector, cycleCameraPov]);
+  }, [
+    isPlayableMode,
+    showTutorial,
+    showTelescope,
+    gameMode,
+    syncInputVector,
+    cycleCameraPov,
+  ]);
 
   // Live stopwatch for timed modes
   useEffect(() => {
     const isTimed =
       gameMode === "maba-sprint" ||
       gameMode === "energy-night" ||
-      gameMode === "scooter-race";
+      gameMode === "scooter-race" ||
+      gameMode === "bus-driver";
     if (!isTimed || isGameComplete) return;
 
     const startedAt = performance.now();
@@ -514,6 +621,11 @@ export default function Campus3DExperience({
   // Start / Switch any mode cleanly
   const startMode = useCallback(
     (nextMode: GameMode) => {
+      const meta = MINI_GAMES.find((m) => m.id === nextMode);
+      if (meta?.fullOnly && qualityTier === "lite") {
+        onSwitchQualityTier?.("full");
+      }
+
       setShowGamePicker(false);
       setIsGameComplete(false);
       setElapsedSec(0);
@@ -524,6 +636,10 @@ export default function Campus3DExperience({
       setIsBoosted(false);
       setPhotoError(null);
       setShowPhotoAlbum(false);
+      setShowEmoteMenu(false);
+      setIsSelfieMode(false);
+      setRidingBus(false);
+      setShowTelescope(false);
 
       if (nextMode === "explore") {
         setGameMode("explore");
@@ -533,6 +649,7 @@ export default function Campus3DExperience({
 
       if (nextMode === "free-roam") {
         setFreeRoamScooter(false);
+        setAvatarEmote("none");
         setNearbyZoneId(null);
         setGameMode("free-roam");
         showToast("Geser layar untuk putar kamera 360 derajat!");
@@ -584,9 +701,28 @@ export default function Campus3DExperience({
         setGameMode("photo-hunt");
         triggerFlyTo(OVERVIEW_CAMERA.position, OVERVIEW_CAMERA.target);
         showToast("Misi 1: Atur suasana ke Senja & arahkan kamera ke Embung!");
+        return;
+      }
+
+      if (nextMode === "bus-driver") {
+        setBusMissionIndex(0);
+        setTimeOfDay("day");
+        setGameMode("bus-driver");
+        audioRef.current?.playBusHorn();
+        showToast("Bus ITERA siap jalan! Jemput maba di Halte Gerbang Utama!");
+        return;
+      }
+
+      if (nextMode === "kantin-rush") {
+        setKantinServedCount(0);
+        setTimeOfDay("day");
+        setGameMode("kantin-rush");
+        const rkZone = getZoneById("kantin-rk");
+        triggerFlyTo(rkZone.cameraPos, rkZone.cameraTarget);
+        showToast("Jam istirahat ramai! Layani pesanan Kantin RK dalam 45 detik!");
       }
     },
-    [showToast, triggerFlyTo]
+    [onSwitchQualityTier, qualityTier, showToast, triggerFlyTo]
   );
 
   // Initialize if launched directly into a game
@@ -609,6 +745,8 @@ export default function Campus3DExperience({
 
   const handleTeleportToZone = useCallback((zId: ZoneId) => {
     const zone = getZoneById(zId);
+    setRidingBus(false);
+    setIsSelfieMode(false);
     teleportNonceRef.current += 1;
     setTeleportTarget({
       position: zone.teleportPos,
@@ -632,6 +770,93 @@ export default function Campus3DExperience({
     setSelectedZoneId(null);
     triggerFlyTo(OVERVIEW_CAMERA.position, OVERVIEW_CAMERA.target);
   }, [triggerFlyTo]);
+
+  // Elus Kucing Kampus (Mode Full)
+  const handlePetCat = useCallback(
+    (cat: CampusCatSpec) => {
+      audioRef.current?.playMeow();
+      setRecentPetCatId(cat.id);
+      window.setTimeout(() => {
+        setRecentPetCatId((curr) => (curr === cat.id ? null : curr));
+      }, 2400);
+
+      setPettedCatIds((prev) => {
+        if (prev.includes(cat.id)) {
+          showToast(cat.reactionText);
+          return prev;
+        }
+        const next = [...prev, cat.id];
+        try {
+          window.localStorage.setItem(CATS_STORAGE_KEY, JSON.stringify(next));
+        } catch {
+          // Ignore
+        }
+        if (next.length === CAMPUS_CATS.length) {
+          audioRef.current?.playVictory();
+          showToast(
+            `Lengkap 10/10 Kucing Kampus ITERA! ${cat.name} adalah kucing terakhir!`
+          );
+        } else {
+          showToast(`${cat.reactionText} (${next.length}/${CAMPUS_CATS.length})`);
+        }
+        return next;
+      });
+    },
+    [showToast]
+  );
+
+  // Naik / Turun Bus ITERA (Free-Roam Mode Full)
+  const handleToggleRideBus = useCallback(() => {
+    setRidingBus((prev) => {
+      const next = !prev;
+      audioRef.current?.playBusHorn();
+      if (next) {
+        setFreeRoamScooter(false);
+        setIsSelfieMode(false);
+        setShowEmoteMenu(false);
+        setAvatarEmote("none");
+        showToast(
+          "Naik Bus Kampus ITERA! Geser layar untuk menikmati pemandangan kampus."
+        );
+      } else {
+        showToast("Turun dari Bus Kampus ITERA dengan selamat.");
+      }
+      return next;
+    });
+  }, [showToast]);
+
+  // Kamera Selfie PNG + Watermark
+  const handleToggleSelfie = useCallback(() => {
+    setIsSelfieMode((prev) => {
+      const next = !prev;
+      if (next) {
+        setRidingBus(false);
+        setFreeRoamScooter(false);
+        setSelectedZoneId(null);
+        setShowEmoteMenu(false);
+        if (avatarEmote === "none") {
+          setAvatarEmote("wave");
+        }
+        audioRef.current?.playUiTap();
+        showToast("Mode Selfie aktif! Pilih pose lalu tekan Jepret Selfie.");
+      }
+      return next;
+    });
+  }, [avatarEmote, showToast]);
+
+  const handleCaptureSelfie = useCallback(() => {
+    if (!sceneRef.current) return;
+    const locationLabel = nearbyZoneId
+      ? getZoneById(nearbyZoneId).shortName
+      : "Kampus ITERA";
+    const dataUrl = sceneRef.current.captureSelfie(locationLabel);
+    if (!dataUrl) {
+      showToast("Gagal memotret selfie, coba lagi sebentar.");
+      return;
+    }
+    audioRef.current?.playShutter();
+    setSelfiePreview({ dataUrl, locationLabel });
+  }, [nearbyZoneId, showToast]);
 
   // Game callbacks
   const handleSprintCheckpoint = useCallback(
@@ -691,6 +916,42 @@ export default function Campus3DExperience({
     },
     [elapsedSec, showToast]
   );
+
+  // Game 6: Bus Driver Callback
+  const handleBusMissionHit = useCallback(
+    (nextIndex: number) => {
+      setBusMissionIndex(nextIndex);
+      if (nextIndex >= BUS_DRIVER_MISSIONS.length) {
+        const score = Math.max(500, Math.round(1700 - elapsedSec * 12));
+        setFinalScore(score);
+        setIsGameComplete(true);
+        audioRef.current?.playVictory();
+      } else {
+        audioRef.current?.playBusHorn();
+        showToast(BUS_DRIVER_MISSIONS[nextIndex].missionText);
+      }
+    },
+    [elapsedSec, showToast]
+  );
+
+  // Game 7: Kantin RK Rush Callbacks
+  const handleKantinComplete = useCallback(
+    (score: number, servedCount: number) => {
+      setKantinServedCount(servedCount);
+      setFinalScore(score);
+      setIsGameComplete(true);
+      audioRef.current?.playVictory();
+    },
+    []
+  );
+
+  const handleKantinServeRight = useCallback(() => {
+    audioRef.current?.playKantinBell();
+  }, []);
+
+  const handleKantinServeWrong = useCallback(() => {
+    audioRef.current?.playPenalty();
+  }, []);
 
   // Game 4 handlers
   const activeGeoRound = geoRounds[geoRoundIdx] ?? null;
@@ -767,6 +1028,16 @@ export default function Campus3DExperience({
     [gameMode]
   );
 
+  const nearbyBusStop = useMemo(
+    () => BUS_STOPS.find((s) => s.id === nearbyBusStopId) ?? null,
+    [nearbyBusStopId]
+  );
+
+  const nearbyCat = useMemo(
+    () => CAMPUS_CATS.find((c) => c.id === nearbyCatId) ?? null,
+    [nearbyCatId]
+  );
+
   const playerRank = useMemo(() => {
     if (finalScore >= 1100) return "Master ITERA";
     if (finalScore >= 750) return "Navigator Kampus";
@@ -780,7 +1051,9 @@ export default function Campus3DExperience({
         ? `Akurasi: ${geoCorrectCount}/5`
         : gameMode === "photo-hunt"
           ? `Foto: ${capturedPhotos.length}/5`
-          : `Waktu: ${formatTimer(elapsedSec)}`;
+          : gameMode === "kantin-rush"
+            ? `Pesanan Terlayani: ${kantinServedCount}`
+            : `Waktu: ${formatTimer(elapsedSec)}`;
     const text = `Aku baru main "${title}" di Peta 3D Kampus ITERA 2027!\nSkor: ${finalScore} (${playerRank}) | ${extra}\n\nCoba kalahkan skorku di halaman Kampus Explore ITERA:`;
     const url = typeof window !== "undefined" ? window.location.href : "";
 
@@ -812,7 +1085,16 @@ export default function Campus3DExperience({
 
   // Free-Look 360° Touch & Mouse Drag Handler on Canvas Wrapper (playable modes)
   const handleCanvasPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!isPlayableMode || showGamePicker || isGameComplete) return;
+    if (
+      !isPlayableMode ||
+      showGamePicker ||
+      isGameComplete ||
+      showTutorial ||
+      showTelescope ||
+      isSelfieMode
+    ) {
+      return;
+    }
     if (lookPointerRef.current !== null) return;
     lookPointerRef.current = {
       id: e.pointerId,
@@ -848,6 +1130,11 @@ export default function Campus3DExperience({
   const selectedZoneIdx = selectedZone
     ? CAMPUS_ZONES.findIndex((z) => z.id === selectedZone.id)
     : -1;
+
+  const unlockedGameCount =
+    qualityTier === "full"
+      ? MINI_GAMES.length
+      : MINI_GAMES.filter((g) => !g.fullOnly).length;
 
   const stageWrapperClass = isFullscreen
     ? "fixed inset-0 z-50 flex h-[100dvh] w-screen flex-col overflow-hidden bg-[#020617]"
@@ -902,15 +1189,16 @@ export default function Campus3DExperience({
             <Gamepad2 className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
             <span className="max-w-[68px] truncate sm:max-w-none">
               {currentGameMeta ? currentGameMeta.title : "Game"}
-              {!currentGameMeta && <span className="hidden sm:inline"> (5)</span>}
+              {!currentGameMeta && (
+                <span className="hidden sm:inline"> ({unlockedGameCount})</span>
+              )}
             </span>
           </button>
         </div>
 
-        {/* Right: POV Switcher + Time Switcher + Mute + Fullscreen (Landscape) + Close */}
+        {/* Right: POV + Time + Mute + Panduan (?) + Fullscreen + Close */}
         <div className="pointer-events-auto flex items-center gap-1 sm:gap-1.5">
-          {/* Tombol Ganti POV Kamera (Khusus mode jalan/bermain) */}
-          {isPlayableMode && (
+          {isPlayableMode && !isSelfieMode && (
             <button
               type="button"
               onClick={cycleCameraPov}
@@ -961,11 +1249,15 @@ export default function Campus3DExperience({
             </div>
           )}
 
-          {/* Mute / Unmute BGM & SFX (1-Klik) */}
+          {/* Mute / Unmute */}
           <button
             type="button"
             onClick={handleToggleMute}
-            aria-label={isMuted ? "Nyalakan musik & efek suara" : "Matikan musik & efek suara"}
+            aria-label={
+              isMuted
+                ? "Nyalakan musik & efek suara"
+                : "Matikan musik & efek suara"
+            }
             title={isMuted ? "Nyalakan musik & SFX" : "Matikan musik & SFX"}
             className={`flex h-8 w-8 items-center justify-center rounded-xl border backdrop-blur-md transition sm:h-9 sm:w-9 ${
               isMuted
@@ -978,6 +1270,17 @@ export default function Campus3DExperience({
             ) : (
               <Volume2 className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
             )}
+          </button>
+
+          {/* Panduan Kontrol (?) */}
+          <button
+            type="button"
+            onClick={() => setShowTutorial(true)}
+            aria-label="Buka panduan kontrol"
+            title="Panduan kontrol & fitur"
+            className="flex h-8 w-8 items-center justify-center rounded-xl border border-white/15 bg-[#0F172A]/85 text-slate-200 backdrop-blur-md transition hover:border-[#F59E0B] hover:text-[#F59E0B] sm:h-9 sm:w-9"
+          >
+            <HelpCircle className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
           </button>
 
           {/* Fullscreen + Auto-Landscape Mobile */}
@@ -1031,7 +1334,7 @@ export default function Campus3DExperience({
       )}
 
       {/* ===================================================================== */}
-      {/* FREE ROAM HUD BAR (Compact untuk Portrait & Landscape)                */}
+      {/* FREE ROAM HUD BAR (Gedung, Kucing, Skuter, Pose, Selfie, Teleport)    */}
       {/* ===================================================================== */}
       {gameMode === "free-roam" && (
         <div className="pointer-events-none absolute inset-x-0 top-12 z-20 flex flex-col items-center gap-1.5 px-2 sm:top-14">
@@ -1039,29 +1342,74 @@ export default function Campus3DExperience({
             <span className="font-bold text-[#FDE68A]">
               {visitedZones.length}/{CAMPUS_ZONES.length} Gedung
             </span>
+
+            {qualityTier === "full" && (
+              <>
+                <span className="text-slate-600">|</span>
+                <span className="inline-flex items-center gap-1 font-bold text-amber-300">
+                  <PawPrint className="h-3 w-3 text-[#F59E0B]" />
+                  {pettedCatIds.length}/{CAMPUS_CATS.length}
+                </span>
+              </>
+            )}
+
             <span className="text-slate-600">|</span>
-            <button
-              type="button"
-              onClick={() => {
-                setFreeRoamScooter((prev) => {
-                  const next = !prev;
-                  if (next) {
-                    audioRef.current?.playBoost();
-                  } else {
-                    audioRef.current?.playUiTap();
-                  }
-                  return next;
-                });
-              }}
-              className={`inline-flex items-center gap-1 rounded-lg px-2 py-0.5 text-[11px] font-extrabold transition ${
-                freeRoamScooter
-                  ? "bg-emerald-500 text-[#0F172A]"
-                  : "bg-white/10 text-slate-200 hover:bg-white/20"
-              }`}
-            >
-              <Zap className="h-3 w-3" />
-              {freeRoamScooter ? "Skuter" : "Naik Skuter"}
-            </button>
+
+            {!ridingBus && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsSelfieMode(false);
+                    setFreeRoamScooter((prev) => {
+                      const next = !prev;
+                      if (next) {
+                        setAvatarEmote("none");
+                        audioRef.current?.playBoost();
+                      } else {
+                        audioRef.current?.playUiTap();
+                      }
+                      return next;
+                    });
+                  }}
+                  className={`inline-flex items-center gap-1 rounded-lg px-2 py-0.5 text-[11px] font-extrabold transition ${
+                    freeRoamScooter
+                      ? "bg-emerald-500 text-[#0F172A]"
+                      : "bg-white/10 text-slate-200 hover:bg-white/20"
+                  }`}
+                >
+                  <Zap className="h-3 w-3" />
+                  {freeRoamScooter ? "Skuter" : "Skuter"}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setShowEmoteMenu((prev) => !prev)}
+                  className={`inline-flex items-center gap-1 rounded-lg px-2 py-0.5 text-[11px] font-extrabold transition ${
+                    showEmoteMenu || avatarEmote !== "none"
+                      ? "bg-amber-500/25 text-[#FDE68A] ring-1 ring-[#F59E0B]/50"
+                      : "bg-white/10 text-slate-200 hover:bg-white/20"
+                  }`}
+                >
+                  <Smile className="h-3 w-3" />
+                  Pose
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleToggleSelfie}
+                  className={`inline-flex items-center gap-1 rounded-lg px-2 py-0.5 text-[11px] font-extrabold transition ${
+                    isSelfieMode
+                      ? "bg-[#F59E0B] text-[#0F172A]"
+                      : "bg-white/10 text-slate-200 hover:bg-white/20"
+                  }`}
+                >
+                  <Camera className="h-3 w-3" />
+                  Selfie
+                </button>
+              </>
+            )}
+
             <select
               aria-label="Teleport cepat ke gedung kampus"
               value=""
@@ -1076,7 +1424,12 @@ export default function Campus3DExperience({
                 Teleport (25)...
               </option>
               {(
-                ["akademik", "kuliah-lab", "fasilitas", "alam-riset"] as ZoneGroup[]
+                [
+                  "akademik",
+                  "kuliah-lab",
+                  "fasilitas",
+                  "alam-riset",
+                ] as ZoneGroup[]
               ).map((groupKey) => (
                 <optgroup
                   key={groupKey}
@@ -1097,15 +1450,101 @@ export default function Campus3DExperience({
             </select>
           </div>
 
-          {nearbyZoneId && selectedZoneId !== nearbyZoneId && (
-            <button
-              type="button"
-              onClick={() => setSelectedZoneId(nearbyZoneId)}
-              className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full border border-[#F59E0B]/70 bg-[#0F172A]/95 px-3 py-1 text-[11px] font-extrabold text-[#FDE68A] shadow-lg transition hover:bg-[#F59E0B] hover:text-[#0F172A]"
-            >
-              <Info className="h-3.5 w-3.5" />
-              Dekat {getZoneById(nearbyZoneId).shortName} — Lihat Info
-            </button>
+          {/* Pilihan Pose Emote (Saat Tombol Pose Diklik) */}
+          {showEmoteMenu && !ridingBus && (
+            <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-1 rounded-2xl border border-[#F59E0B]/40 bg-[#0F172A]/95 p-1.5 shadow-xl backdrop-blur-md">
+              {EMOTE_OPTIONS.map((em) => (
+                <button
+                  key={em.id}
+                  type="button"
+                  onClick={() => {
+                    setFreeRoamScooter(false);
+                    setAvatarEmote(em.id);
+                    audioRef.current?.playUiTap();
+                  }}
+                  className={`rounded-xl px-2.5 py-1 text-[11px] font-extrabold transition ${
+                    avatarEmote === em.id
+                      ? "bg-[#F59E0B] text-[#0F172A]"
+                      : "bg-white/10 text-slate-200 hover:bg-white/20"
+                  }`}
+                >
+                  {em.label}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {/* Contextual Action Pills (Info Gedung, Teleskop OAIL, Bus ITERA, Kucing, Kantin RK) */}
+          {!isSelfieMode && (
+            <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-1.5">
+              {ridingBus && (
+                <button
+                  type="button"
+                  onClick={handleToggleRideBus}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-cyan-400/70 bg-cyan-950/92 px-3 py-1 text-[11px] font-extrabold text-cyan-200 shadow-lg transition hover:bg-cyan-500 hover:text-[#0F172A]"
+                >
+                  <Bus className="h-3.5 w-3.5" />
+                  Sedang Naik Bus ITERA — Turun Bus
+                </button>
+              )}
+
+              {!ridingBus && qualityTier === "full" && nearbyBusStop && (
+                <button
+                  type="button"
+                  onClick={handleToggleRideBus}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-cyan-400/70 bg-[#0F172A]/95 px-3 py-1 text-[11px] font-extrabold text-cyan-300 shadow-lg transition hover:bg-cyan-400 hover:text-[#0F172A]"
+                >
+                  <Bus className="h-3.5 w-3.5" />
+                  Naik Bus ITERA ({nearbyBusStop.label})
+                </button>
+              )}
+
+              {!ridingBus && qualityTier === "full" && nearbyCat && (
+                <button
+                  type="button"
+                  onClick={() => handlePetCat(nearbyCat)}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/70 bg-amber-500 px-3 py-1 text-[11px] font-extrabold text-[#0F172A] shadow-lg transition hover:bg-amber-400"
+                >
+                  <PawPrint className="h-3.5 w-3.5" />
+                  Elus {nearbyCat.name}
+                </button>
+              )}
+
+              {!ridingBus && nearbyZoneId === "oail" && (
+                <button
+                  type="button"
+                  onClick={() => setShowTelescope(true)}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-purple-400/70 bg-purple-950/92 px-3 py-1 text-[11px] font-extrabold text-purple-200 shadow-lg transition hover:bg-purple-500 hover:text-white"
+                >
+                  <Telescope className="h-3.5 w-3.5" />
+                  Buka Teleskop OAIL
+                </button>
+              )}
+
+              {!ridingBus &&
+                qualityTier === "full" &&
+                nearbyZoneId === "kantin-rk" && (
+                  <button
+                    type="button"
+                    onClick={() => startMode("kantin-rush")}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-orange-400/70 bg-orange-950/92 px-3 py-1 text-[11px] font-extrabold text-orange-200 shadow-lg transition hover:bg-orange-500 hover:text-[#0F172A]"
+                  >
+                    <Utensils className="h-3.5 w-3.5" />
+                    Bantu Kantin RK Rush!
+                  </button>
+                )}
+
+              {nearbyZoneId && selectedZoneId !== nearbyZoneId && (
+                <button
+                  type="button"
+                  onClick={() => setSelectedZoneId(nearbyZoneId)}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#F59E0B]/70 bg-[#0F172A]/95 px-3 py-1 text-[11px] font-extrabold text-[#FDE68A] shadow-lg transition hover:bg-[#F59E0B] hover:text-[#0F172A]"
+                >
+                  <Info className="h-3.5 w-3.5" />
+                  Dekat {getZoneById(nearbyZoneId).shortName} — Lihat Info
+                </button>
+              )}
+            </div>
           )}
         </div>
       )}
@@ -1150,6 +1589,16 @@ export default function Campus3DExperience({
               </span>
             )}
 
+            {gameMode === "bus-driver" &&
+              BUS_DRIVER_MISSIONS[busMissionIndex] && (
+                <span className="font-semibold text-slate-100">
+                  <strong className="text-cyan-300">
+                    Halte {busMissionIndex + 1}/{BUS_DRIVER_MISSIONS.length}:
+                  </strong>{" "}
+                  {BUS_DRIVER_MISSIONS[busMissionIndex].missionText}
+                </span>
+              )}
+
             {isBoosted && (
               <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500 px-2 py-0.5 text-[10px] font-extrabold text-[#0F172A]">
                 <Zap className="h-3 w-3" />
@@ -1184,30 +1633,34 @@ export default function Campus3DExperience({
         }
       >
         {/* Minimal First-Person Center Dot */}
-        {isPlayableMode && cameraPov === "first-person" && !isGameComplete && (
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center"
-          >
-            <span className="h-1.5 w-1.5 rounded-full bg-white/75 ring-2 ring-[#0F172A]/50" />
-          </div>
-        )}
+        {isPlayableMode &&
+          cameraPov === "first-person" &&
+          !isSelfieMode &&
+          !isGameComplete && (
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center"
+            >
+              <span className="h-1.5 w-1.5 rounded-full bg-white/75 ring-2 ring-[#0F172A]/50" />
+            </div>
+          )}
 
         <Canvas
-          shadows
-          dpr={[1, 1.5]}
+          shadows={qualityTier === "full"}
+          dpr={qualityTier === "full" ? [1, 1.5] : 1}
           resize={{ scroll: false, debounce: { scroll: 0, resize: 0 } }}
           camera={{
             position: OVERVIEW_CAMERA.position,
             fov: 46,
             near: 0.2,
-            far: 540,
+            far: 560,
           }}
           gl={{ antialias: true, powerPreference: "high-performance" }}
         >
           <CampusScene
             ref={sceneRef}
             timeOfDay={timeOfDay}
+            qualityTier={qualityTier}
             gameMode={gameMode}
             cameraPov={cameraPov}
             isFullscreen={isFullscreen}
@@ -1216,8 +1669,16 @@ export default function Campus3DExperience({
             inputRef={inputRef}
             lookRef={lookRef}
             freeRoamScooter={freeRoamScooter}
+            avatarEmote={avatarEmote}
+            isSelfieMode={isSelfieMode}
+            ridingBus={ridingBus}
             teleportTarget={teleportTarget}
             onNearbyZoneChange={handleNearbyZoneChange}
+            onNearbyBusStopChange={setNearbyBusStopId}
+            pettedCatIds={pettedCatIds}
+            recentPetCatId={recentPetCatId}
+            onNearbyCatChange={setNearbyCatId}
+            onPetCat={handlePetCat}
             sprintIndex={sprintIndex}
             onSprintCheckpoint={handleSprintCheckpoint}
             onBoostChanged={setIsBoosted}
@@ -1226,6 +1687,8 @@ export default function Campus3DExperience({
             onEnergizeZone={handleEnergizeZone}
             scooterRingIndex={scooterRingIndex}
             onScooterRingPass={handleScooterRingPass}
+            busMissionIndex={busMissionIndex}
+            onBusMissionHit={handleBusMissionHit}
             isGameComplete={isGameComplete}
             onSelectZone={handleSelectZone}
             onJump={handleJumpSfx}
@@ -1235,107 +1698,224 @@ export default function Campus3DExperience({
       </div>
 
       {/* ===================================================================== */}
-      {/* ZONE INFO CARD (Mode Orbit & Mode Jelajah Bebas)                      */}
+      {/* SELFIE MODE BOTTOM BAR (Pose Quick-Switch + Jepret PNG + Keluar)      */}
       {/* ===================================================================== */}
-      {(gameMode === "explore" || gameMode === "free-roam") && selectedZone && (
-        <div
-          className={`absolute right-3 z-20 max-h-[62%] w-[calc(100%-1.5rem)] max-w-[340px] overflow-y-auto rounded-2xl border border-white/15 bg-[#0F172A]/95 text-white shadow-2xl backdrop-blur-md sm:right-4 sm:w-[360px] ${
-            gameMode === "free-roam" ? "bottom-24 sm:bottom-20" : "bottom-16"
-          }`}
-        >
-          {selectedZone.photoSrc && (
-            <div className="relative h-28 w-full overflow-hidden bg-slate-900 sm:h-32">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={selectedZone.photoSrc}
-                alt={selectedZone.photoAlt ?? selectedZone.name}
-                className="h-full w-full object-cover"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#0F172A] via-transparent to-transparent" />
-            </div>
-          )}
-
-          <div className="p-3.5 sm:p-4">
-            <div className="flex items-start justify-between gap-2">
-              <div>
-                <p className="text-[10px] font-bold uppercase tracking-wider text-[#F59E0B]">
-                  {selectedZone.category}
-                </p>
-                <h3 className="font-display text-sm font-extrabold text-white sm:text-base">
-                  {selectedZone.name}
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setSelectedZoneId(null)}
-                aria-label="Tutup info gedung"
-                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-white/10 text-slate-300 hover:bg-white/20 hover:text-white"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-
-            <p className="mt-1.5 text-xs leading-relaxed text-slate-300">
-              {selectedZone.description}
-            </p>
-
-            <div className="mt-2 flex flex-wrap gap-1">
-              {selectedZone.buildings.map((b) => (
-                <span
-                  key={b}
-                  className="rounded-md border border-white/10 bg-white/5 px-2 py-0.5 text-[10px] font-semibold text-slate-200"
+      {gameMode === "free-roam" && isSelfieMode && !selfiePreview && (
+        <div className="pointer-events-none absolute inset-x-0 bottom-3 z-20 flex justify-center px-3">
+          <div className="pointer-events-auto flex flex-col items-center gap-2 rounded-2xl border border-[#F59E0B]/50 bg-[#0F172A]/92 p-3 text-white shadow-2xl backdrop-blur-md">
+            <div className="flex flex-wrap items-center justify-center gap-1">
+              {EMOTE_OPTIONS.map((em) => (
+                <button
+                  key={em.id}
+                  type="button"
+                  onClick={() => {
+                    setAvatarEmote(em.id);
+                    audioRef.current?.playUiTap();
+                  }}
+                  className={`rounded-lg px-2.5 py-1 text-[11px] font-extrabold transition ${
+                    avatarEmote === em.id
+                      ? "bg-[#F59E0B] text-[#0F172A]"
+                      : "bg-white/10 text-slate-200 hover:bg-white/20"
+                  }`}
                 >
-                  {b}
-                </span>
+                  {em.label}
+                </button>
               ))}
             </div>
-
-            <p className="mt-2 rounded-xl bg-amber-500/10 p-2 text-[11px] leading-relaxed text-[#FDE68A]">
-              {selectedZone.funFact}
-            </p>
-
-            <div className="mt-3 flex items-center justify-end gap-1.5 border-t border-white/10 pt-2.5">
-              {gameMode === "free-roam" ? (
-                <button
-                  type="button"
-                  onClick={() => handleTeleportToZone(selectedZone.id)}
-                  className="inline-flex h-8 items-center gap-1 rounded-lg bg-[#F59E0B] px-3 text-[11px] font-extrabold text-[#0F172A] hover:bg-amber-400"
-                >
-                  Teleport ke Sini
-                </button>
-              ) : (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const prevIdx =
-                        (selectedZoneIdx - 1 + CAMPUS_ZONES.length) %
-                        CAMPUS_ZONES.length;
-                      handleSelectZone(CAMPUS_ZONES[prevIdx].id);
-                    }}
-                    className="inline-flex h-8 items-center gap-1 rounded-lg border border-white/15 bg-white/5 px-2.5 text-[11px] font-bold text-white hover:bg-white/15"
-                  >
-                    <ArrowLeft className="h-3 w-3" />
-                    Prev
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const nextIdx =
-                        (selectedZoneIdx + 1) % CAMPUS_ZONES.length;
-                      handleSelectZone(CAMPUS_ZONES[nextIdx].id);
-                    }}
-                    className="inline-flex h-8 items-center gap-1 rounded-lg bg-[#F59E0B] px-2.5 text-[11px] font-extrabold text-[#0F172A] hover:bg-amber-400"
-                  >
-                    Next
-                    <ArrowRight className="h-3 w-3" />
-                  </button>
-                </>
-              )}
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={handleCaptureSelfie}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#F59E0B] px-4 py-2 text-xs font-extrabold text-[#0F172A] shadow-md transition hover:bg-amber-400 active:scale-95"
+              >
+                <Camera className="h-4 w-4" />
+                Jepret Selfie PNG
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsSelfieMode(false)}
+                className="inline-flex items-center gap-1 rounded-xl border border-white/20 bg-white/10 px-3 py-2 text-xs font-bold text-slate-200 transition hover:bg-white/20"
+              >
+                Keluar Selfie
+              </button>
             </div>
           </div>
         </div>
       )}
+
+      {/* ===================================================================== */}
+      {/* SELFIE PREVIEW MODAL (1-Klik Unduh PNG Berwatermark)                  */}
+      {/* ===================================================================== */}
+      {selfiePreview && (
+        <div className="absolute inset-0 z-40 flex items-center justify-center bg-slate-950/85 p-3 backdrop-blur-sm">
+          <div className="w-full max-w-md overflow-hidden rounded-2xl border border-[#F59E0B]/50 bg-[#0F172A] text-white shadow-2xl">
+            <div className="flex items-center justify-between border-b border-white/10 px-4 py-2.5">
+              <p className="font-display text-sm font-extrabold">
+                Hasil Selfie Kampus • {selfiePreview.locationLabel}
+              </p>
+              <button
+                type="button"
+                onClick={() => setSelfiePreview(null)}
+                className="flex h-7 w-7 items-center justify-center rounded-lg bg-white/10 text-slate-300 hover:bg-white/20 hover:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="p-3">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={selfiePreview.dataUrl}
+                alt={`Selfie di ${selfiePreview.locationLabel}`}
+                className="w-full rounded-xl border border-white/10 object-contain"
+              />
+              <div className="mt-3 flex items-center justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setSelfiePreview(null)}
+                  className="rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs font-bold text-slate-200 hover:bg-white/15"
+                >
+                  Foto Lagi
+                </button>
+                <a
+                  href={selfiePreview.dataUrl}
+                  download={`selfie-itera-${selfiePreview.locationLabel.toLowerCase().replace(/\s+/g, "-")}.png`}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#F59E0B] px-4 py-2 text-xs font-extrabold text-[#0F172A] hover:bg-amber-400"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  Unduh PNG
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ===================================================================== */}
+      {/* ZONE INFO CARD (Mode Orbit & Mode Jelajah Bebas)                      */}
+      {/* ===================================================================== */}
+      {(gameMode === "explore" || gameMode === "free-roam") &&
+        selectedZone &&
+        !isSelfieMode && (
+          <div
+            className={`absolute right-3 z-20 max-h-[62%] w-[calc(100%-1.5rem)] max-w-[340px] overflow-y-auto rounded-2xl border border-white/15 bg-[#0F172A]/95 text-white shadow-2xl backdrop-blur-md sm:right-4 sm:w-[360px] ${
+              gameMode === "free-roam" ? "bottom-24 sm:bottom-20" : "bottom-16"
+            }`}
+          >
+            {selectedZone.photoSrc && (
+              <div className="relative h-28 w-full overflow-hidden bg-slate-900 sm:h-32">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={selectedZone.photoSrc}
+                  alt={selectedZone.photoAlt ?? selectedZone.name}
+                  className="h-full w-full object-cover"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#0F172A] via-transparent to-transparent" />
+              </div>
+            )}
+
+            <div className="p-3.5 sm:p-4">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-[#F59E0B]">
+                    {selectedZone.category}
+                  </p>
+                  <h3 className="font-display text-sm font-extrabold text-white sm:text-base">
+                    {selectedZone.name}
+                  </h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSelectedZoneId(null)}
+                  aria-label="Tutup info gedung"
+                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-white/10 text-slate-300 hover:bg-white/20 hover:text-white"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <p className="mt-1.5 text-xs leading-relaxed text-slate-300">
+                {selectedZone.description}
+              </p>
+
+              <div className="mt-2 flex flex-wrap gap-1">
+                {selectedZone.buildings.map((b) => (
+                  <span
+                    key={b}
+                    className="rounded-md border border-white/10 bg-white/5 px-2 py-0.5 text-[10px] font-semibold text-slate-200"
+                  >
+                    {b}
+                  </span>
+                ))}
+              </div>
+
+              <p className="mt-2 rounded-xl bg-amber-500/10 p-2 text-[11px] leading-relaxed text-[#FDE68A]">
+                {selectedZone.funFact}
+              </p>
+
+              <div className="mt-3 flex flex-wrap items-center justify-end gap-1.5 border-t border-white/10 pt-2.5">
+                {selectedZone.id === "oail" && (
+                  <button
+                    type="button"
+                    onClick={() => setShowTelescope(true)}
+                    className="inline-flex h-8 items-center gap-1 rounded-lg border border-purple-400/50 bg-purple-600/30 px-2.5 text-[11px] font-extrabold text-purple-200 hover:bg-purple-600 hover:text-white"
+                  >
+                    <Telescope className="h-3.5 w-3.5" />
+                    Teleskop OAIL
+                  </button>
+                )}
+
+                {selectedZone.id === "kantin-rk" && qualityTier === "full" && (
+                  <button
+                    type="button"
+                    onClick={() => startMode("kantin-rush")}
+                    className="inline-flex h-8 items-center gap-1 rounded-lg border border-orange-400/50 bg-orange-600/30 px-2.5 text-[11px] font-extrabold text-orange-200 hover:bg-orange-500 hover:text-[#0F172A]"
+                  >
+                    <Utensils className="h-3.5 w-3.5" />
+                    Main Kantin Rush
+                  </button>
+                )}
+
+                {gameMode === "free-roam" ? (
+                  <button
+                    type="button"
+                    onClick={() => handleTeleportToZone(selectedZone.id)}
+                    className="inline-flex h-8 items-center gap-1 rounded-lg bg-[#F59E0B] px-3 text-[11px] font-extrabold text-[#0F172A] hover:bg-amber-400"
+                  >
+                    Teleport ke Sini
+                  </button>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const prevIdx =
+                          (selectedZoneIdx - 1 + CAMPUS_ZONES.length) %
+                          CAMPUS_ZONES.length;
+                        handleSelectZone(CAMPUS_ZONES[prevIdx].id);
+                      }}
+                      className="inline-flex h-8 items-center gap-1 rounded-lg border border-white/15 bg-white/5 px-2.5 text-[11px] font-bold text-white hover:bg-white/15"
+                    >
+                      <ArrowLeft className="h-3 w-3" />
+                      Prev
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const nextIdx =
+                          (selectedZoneIdx + 1) % CAMPUS_ZONES.length;
+                        handleSelectZone(CAMPUS_ZONES[nextIdx].id);
+                      }}
+                      className="inline-flex h-8 items-center gap-1 rounded-lg bg-[#F59E0B] px-2.5 text-[11px] font-extrabold text-[#0F172A] hover:bg-amber-400"
+                    >
+                      Next
+                      <ArrowRight className="h-3 w-3" />
+                    </button>
+                  </>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
 
       {/* MODE ORBIT — QUICK JUMP BAR */}
       {gameMode === "explore" && (
@@ -1376,7 +1956,7 @@ export default function Campus3DExperience({
       {/* ===================================================================== */}
       {/* PLAYABLE CONTROLS: ANALOG 360° (MOBILE ONLY) vs KEYBOARD (DESKTOP)    */}
       {/* ===================================================================== */}
-      {isPlayableMode && !isGameComplete && (
+      {isPlayableMode && !isGameComplete && !isSelfieMode && !ridingBus && (
         <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex items-end justify-between p-3 sm:p-5">
           {/* Mobile: Virtual Analog Joystick 360° */}
           {isTouchDevice ? (
@@ -1397,27 +1977,44 @@ export default function Campus3DExperience({
             </div>
           ) : (
             <div className="rounded-xl border border-white/15 bg-[#0F172A]/80 px-3.5 py-1.5 text-[11px] font-semibold text-slate-300 backdrop-blur-md">
-              <strong className="text-white">WASD</strong> Gerak •{" "}
+              <strong className="text-white">WASD</strong>{" "}
+              {gameMode === "bus-driver" ? "Setir Bus" : "Gerak"} •{" "}
               <strong className="text-white">Drag Mouse / Q-E</strong> Putar
-              Kamera • <strong className="text-[#F59E0B]">Space</strong> Lompat
-              • <strong className="text-sky-300">V</strong> Ganti POV (
+              Kamera •{" "}
+              <strong className="text-[#F59E0B]">Space</strong>{" "}
+              {gameMode === "bus-driver" ? "Klakson" : "Lompat"} •{" "}
+              <strong className="text-sky-300">V</strong> Ganti POV (
               {getPovLabel(cameraPov)})
             </div>
           )}
 
-          {/* Mobile: Tombol Lompat Kanan Bawah */}
+          {/* Mobile: Tombol Lompat (atau Klakson saat mode Bus Driver!) */}
           {isTouchDevice ? (
-            <button
-              type="button"
-              onPointerDown={(e) => {
-                e.stopPropagation();
-                inputRef.current.jumpQueued = true;
-              }}
-              className="pointer-events-auto flex h-16 w-16 flex-col items-center justify-center rounded-full border-2 border-[#FDE68A] bg-[#F59E0B] font-display text-[11px] font-extrabold text-[#0F172A] shadow-xl active:scale-90 select-none touch-none"
-            >
-              <ArrowUp className="h-5 w-5" />
-              <span>LOMPAT</span>
-            </button>
+            gameMode === "bus-driver" ? (
+              <button
+                type="button"
+                onPointerDown={(e) => {
+                  e.stopPropagation();
+                  audioRef.current?.playBusHorn();
+                }}
+                className="pointer-events-auto flex h-16 w-16 flex-col items-center justify-center rounded-full border-2 border-cyan-200 bg-cyan-400 font-display text-[10px] font-extrabold text-[#0F172A] shadow-xl active:scale-90 select-none touch-none"
+              >
+                <Bus className="h-5 w-5" />
+                <span>KLAKSON</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onPointerDown={(e) => {
+                  e.stopPropagation();
+                  inputRef.current.jumpQueued = true;
+                }}
+                className="pointer-events-auto flex h-16 w-16 flex-col items-center justify-center rounded-full border-2 border-[#FDE68A] bg-[#F59E0B] font-display text-[11px] font-extrabold text-[#0F172A] shadow-xl active:scale-90 select-none touch-none"
+              >
+                <ArrowUp className="h-5 w-5" />
+                <span>LOMPAT</span>
+              </button>
+            )
           ) : (
             <div />
           )}
@@ -1609,7 +2206,40 @@ export default function Campus3DExperience({
       )}
 
       {/* ===================================================================== */}
-      {/* MODAL PILIH 5 MINI-GAME + MODE EKSPLORASI                             */}
+      {/* GAME 7: KANTIN RUMAH KAYU (RK) RUSH OVERLAY (MODE FULL)               */}
+      {/* ===================================================================== */}
+      {gameMode === "kantin-rush" && !isGameComplete && (
+        <KantinRushOverlay
+          onComplete={handleKantinComplete}
+          onServeRight={handleKantinServeRight}
+          onServeWrong={handleKantinServeWrong}
+          onExit={() => startMode("free-roam")}
+        />
+      )}
+
+      {/* ===================================================================== */}
+      {/* SIMULATOR TELESKOP OAIL MODAL                                         */}
+      {/* ===================================================================== */}
+      {showTelescope && (
+        <OailTelescopeModal
+          onClose={() => setShowTelescope(false)}
+          onLockTarget={() => audioRef.current?.playTelescopeLock()}
+        />
+      )}
+
+      {/* ===================================================================== */}
+      {/* TUTORIAL 2-SLIDE MODAL                                                */}
+      {/* ===================================================================== */}
+      {showTutorial && (
+        <CampusTutorialModal
+          isTouchDevice={isTouchDevice}
+          qualityTier={qualityTier}
+          onClose={handleCloseTutorial}
+        />
+      )}
+
+      {/* ===================================================================== */}
+      {/* MODAL PILIH 7 MINI-GAME + SWITCH MODE RINGAN / FULL                   */}
       {/* ===================================================================== */}
       {showGamePicker && (
         <div className="absolute inset-0 z-30 flex items-center justify-center bg-[#020617]/80 p-3 backdrop-blur-sm sm:p-4">
@@ -1620,8 +2250,8 @@ export default function Campus3DExperience({
                   Pilih Mini-Game &amp; Mode 3D ITERA
                 </h3>
                 <p className="mt-0.5 text-xs text-slate-400">
-                  Pilih salah satu dari 5 mini-game seru atau kembali jelajah
-                  bebas:
+                  Pilih salah satu dari 7 mini-game seru atau atur mode performa
+                  HP di bawah ini:
                 </p>
               </div>
               <button
@@ -1634,9 +2264,44 @@ export default function Campus3DExperience({
               </button>
             </div>
 
+            {/* Live Switcher Mode Ringan / Mode Full */}
+            {onSwitchQualityTier && (
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-white/10 bg-white/5 px-3 py-2 text-xs">
+                <span className="font-semibold text-slate-300">
+                  Mode Performa Aktif:
+                </span>
+                <div className="flex items-center gap-1 rounded-xl bg-slate-950/70 p-0.5">
+                  <button
+                    type="button"
+                    onClick={() => onSwitchQualityTier("lite")}
+                    className={`rounded-lg px-2.5 py-1 text-[11px] font-extrabold transition ${
+                      qualityTier === "lite"
+                        ? "bg-[#F59E0B] text-[#0F172A]"
+                        : "text-slate-300 hover:text-white"
+                    }`}
+                  >
+                    Mode Ringan
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onSwitchQualityTier("full")}
+                    className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-extrabold transition ${
+                      qualityTier === "full"
+                        ? "bg-[#F59E0B] text-[#0F172A]"
+                        : "text-slate-300 hover:text-white"
+                    }`}
+                  >
+                    <Sparkles className="h-3 w-3" />
+                    Mode Full
+                  </button>
+                </div>
+              </div>
+            )}
+
             <div className="mt-3.5 grid gap-2.5 sm:grid-cols-2">
               {MINI_GAMES.map((game) => {
                 const isCurrent = gameMode === game.id;
+                const needsUpgrade = Boolean(game.fullOnly && qualityTier === "lite");
                 return (
                   <button
                     key={game.id}
@@ -1645,7 +2310,9 @@ export default function Campus3DExperience({
                     className={`group flex flex-col justify-between rounded-2xl border p-3.5 text-left transition active:scale-[0.99] sm:p-4 ${
                       isCurrent
                         ? "border-[#F59E0B] bg-amber-500/10"
-                        : "border-white/10 bg-[#131C31] hover:border-[#F59E0B]/70 hover:bg-[#18233C]"
+                        : needsUpgrade
+                          ? "border-white/10 bg-[#131C31]/70 hover:border-[#F59E0B]/60"
+                          : "border-white/10 bg-[#131C31] hover:border-[#F59E0B]/70 hover:bg-[#18233C]"
                     }`}
                   >
                     <div>
@@ -1665,6 +2332,11 @@ export default function Campus3DExperience({
                       <p className="mt-1 text-xs leading-relaxed text-slate-300">
                         {game.tagline}
                       </p>
+                      {needsUpgrade && (
+                        <p className="mt-2 text-[10px] font-extrabold text-[#FDE68A]">
+                          Klik untuk beralih otomatis ke Mode Full &amp; main!
+                        </p>
+                      )}
                     </div>
                   </button>
                 );
@@ -1681,14 +2353,14 @@ export default function Campus3DExperience({
               >
                 <div>
                   <span className="rounded-full border border-emerald-400/40 bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-bold text-emerald-300">
-                    Jalan &amp; Lompat Bebas
+                    Jalan, Selfie &amp; Eksplor
                   </span>
                   <h4 className="mt-2 font-display text-sm font-extrabold text-white">
                     Jelajah Bebas (Tanpa Timer)
                   </h4>
                   <p className="mt-1 text-xs leading-relaxed text-slate-300">
-                    Jalan santai, lompat, ganti 3 sudut kamera, atau naik skuter
-                    keliling seluruh gedung ITERA.
+                    Jalan santai, pose wisuda &amp; selfie PNG, teropong OAIL,
+                    naik skuter/Bus ITERA, dan cari 10 kucing kampus.
                   </p>
                 </div>
               </button>
@@ -1728,14 +2400,18 @@ export default function Campus3DExperience({
                     ? "Akurasi Tebakan"
                     : gameMode === "photo-hunt"
                       ? "Album Foto"
-                      : "Waktu Tempuh"}
+                      : gameMode === "kantin-rush"
+                        ? "Pesanan Terlayani"
+                        : "Waktu Tempuh"}
                 </p>
                 <p className="mt-0.5 font-display text-lg font-extrabold text-emerald-400 sm:text-xl">
                   {gameMode === "geoguessr"
                     ? `${geoCorrectCount} / ${geoRounds.length}`
                     : gameMode === "photo-hunt"
                       ? `${capturedPhotos.length} / ${PHOTO_HUNT_MISSIONS.length}`
-                      : formatTimer(elapsedSec)}
+                      : gameMode === "kantin-rush"
+                        ? `${kantinServedCount} porsi`
+                        : formatTimer(elapsedSec)}
                 </p>
               </div>
             </div>

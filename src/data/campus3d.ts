@@ -13,6 +13,10 @@
 
 export type TimeOfDay = "day" | "sunset" | "night";
 
+export type QualityTier = "lite" | "full";
+
+export type AvatarEmote = "none" | "wave" | "celebrate" | "sit" | "grad";
+
 export type GameMode =
   | "explore"
   | "free-roam"
@@ -20,7 +24,9 @@ export type GameMode =
   | "energy-night"
   | "scooter-race"
   | "geoguessr"
-  | "photo-hunt";
+  | "photo-hunt"
+  | "bus-driver"
+  | "kantin-rush";
 
 export type ZoneGroup = "akademik" | "kuliah-lab" | "fasilitas" | "alam-riset";
 
@@ -705,6 +711,8 @@ export interface MiniGameMeta {
   durationHint: string;
   badge: string;
   accentClass: string;
+  /** Hanya terbuka di Mode Full (agar Mode Ringan tetap hemat GPU/memori HP) */
+  fullOnly?: boolean;
 }
 
 export const MINI_GAMES: MiniGameMeta[] = [
@@ -757,6 +765,28 @@ export const MINI_GAMES: MiniGameMeta[] = [
     durationHint: "±1–2 menit",
     badge: "Foto & Unduh PNG",
     accentClass: "bg-rose-500/15 text-rose-300 border-rose-500/35",
+  },
+  {
+    id: "bus-driver",
+    title: "Driver Bus ITERA!",
+    tagline:
+      "Kemudikan langsung Bus Kampus ITERA! Jemput maba di halte Gerbang & Asrama TB lalu antar ke GKU 2, Labtek 2, dan GSG.",
+    controlHint: "Setir Bus (WASD / Analog 360°)",
+    durationHint: "±1 menit",
+    badge: "Mode Full • Bus",
+    accentClass: "bg-cyan-500/15 text-cyan-300 border-cyan-500/35",
+    fullOnly: true,
+  },
+  {
+    id: "kantin-rush",
+    title: "Kantin Rumah Kayu Rush!",
+    tagline:
+      "Bantu layani antrean mahasiswa lapar jam istirahat di Kantin RK dalam 45 detik! Cocokkan menu makanan & minuman secepat mungkin.",
+    controlHint: "1 Tangan — Tap Menu Pesanan Cepat",
+    durationHint: "45 detik",
+    badge: "Mode Full • Kantin",
+    accentClass: "bg-orange-500/15 text-orange-300 border-orange-500/35",
+    fullOnly: true,
   },
 ];
 
@@ -942,5 +972,228 @@ export const PHOTO_HUNT_MISSIONS: PhotoMission[] = [
     targetZoneId: "gku-2",
     requiredTime: "night",
     requiredTimeLabel: "Malam",
+  },
+];
+
+// ============================================================================
+// HALTE BUS, RUTE BUS KAMPUS ITERA & GAME 6: DRIVER BUS ITERA!
+// ============================================================================
+
+export interface BusStopSpec {
+  id: string;
+  label: string;
+  position: [number, number, number];
+  rotY: number;
+  /** Titik turun penumpang aman di tepi trotoar */
+  dropPos: [number, number, number];
+}
+
+export const BUS_STOPS: BusStopSpec[] = [
+  {
+    id: "halte-gerbang",
+    label: "Halte Gerbang",
+    position: [10.6, 0, -40.2],
+    rotY: -Math.PI / 2,
+    dropPos: [9.5, 0, -40.2],
+  },
+  {
+    id: "halte-gku2",
+    label: "Halte GKU 2",
+    position: [10.6, 0, 6.0],
+    rotY: -Math.PI / 2,
+    dropPos: [9.5, 0, 6.0],
+  },
+  {
+    id: "halte-labtek",
+    label: "Halte Labtek",
+    position: [-48.2, 0, 4.5],
+    rotY: Math.PI / 2,
+    dropPos: [-46.8, 0, 4.5],
+  },
+  {
+    id: "halte-asrama",
+    label: "Halte Asrama TB",
+    position: [48.2, 0, -20.0],
+    rotY: -Math.PI / 2,
+    dropPos: [46.8, 0, -20.0],
+  },
+];
+
+/** Jalur putaran resmi Bus Kampus ITERA di atas aspal utama (bebas collider & bundaran) */
+export const CAMPUS_BUS_LOOP_POINTS: [number, number][] = [
+  [6.0, -48.0],
+  [6.0, -11.6],
+  [1.4, -8.8],
+  [1.4, -6.0],
+  [-44.0, -6.0],
+  [-44.0, 30.0],
+  [44.0, 30.0],
+  [44.0, -34.0],
+  [6.0, -34.0],
+];
+
+export interface BusDriverMission {
+  id: string;
+  kind: "pickup" | "dropoff";
+  title: string;
+  missionText: string;
+  position: [number, number, number];
+}
+
+export const BUS_DRIVER_START: [number, number, number] = [6.0, 0, -44.0];
+
+export const BUS_DRIVER_MISSIONS: BusDriverMission[] = [
+  {
+    id: "bus-1",
+    kind: "pickup",
+    title: "Halte Gerbang Utama",
+    missionText: "Jemput rombongan maba di Halte Gerbang Utama!",
+    position: [6.0, 0, -40.2],
+  },
+  {
+    id: "bus-2",
+    kind: "dropoff",
+    title: "Halte GKU 2",
+    missionText: "Antar penumpang ke Halte GKU 2 untuk kuliah pagi TPB!",
+    position: [6.0, 0, 6.0],
+  },
+  {
+    id: "bus-3",
+    kind: "pickup",
+    title: "Halte Asrama TB",
+    missionText: "Jemput mahasiswa penghuni Asrama TB di koridor timur!",
+    position: [44.0, 0, -20.0],
+  },
+  {
+    id: "bus-4",
+    kind: "dropoff",
+    title: "Halte Labtek",
+    missionText: "Antar mahasiswa praktikum menuju Halte Labtek sisi barat!",
+    position: [-44.0, 0, 4.5],
+  },
+  {
+    id: "bus-5",
+    kind: "dropoff",
+    title: "GSG ITERA",
+    missionText: "Tujuan terakhir! Antar rombongan acara ke depan GSG ITERA!",
+    position: [44.0, 0, 24.0],
+  },
+];
+
+// ============================================================================
+// 10 KUCING KAMPUS ITERA (CAT COLLECTOR — MODE FULL)
+// ============================================================================
+
+export interface CampusCatSpec {
+  id: string;
+  name: string;
+  locationLabel: string;
+  position: [number, number, number];
+  rotY: number;
+  bodyColor: string;
+  accentColor: string;
+  reactionText: string;
+}
+
+export const CAMPUS_CATS: CampusCatSpec[] = [
+  {
+    id: "cat-oyen-rk",
+    name: "Oyen Kantin RK",
+    locationLabel: "Kantin Rumah Kayu",
+    position: [-23.8, 0, -16.2],
+    rotY: 1.2,
+    bodyColor: "#F97316",
+    accentColor: "#FED7AA",
+    reactionText: "Meong! Oyen Kantin RK senang banget dielus — siap minta gorengan!",
+  },
+  {
+    id: "cat-mochi-gku2",
+    name: "Mochi GKU 2",
+    locationLabel: "Pelataran GKU 2",
+    position: [1.4, 0, 8.2],
+    rotY: 0.4,
+    bodyColor: "#F8FAFC",
+    accentColor: "#FDE68A",
+    reactionText: "Mochi GKU 2 mendengkur halus di depan ruang kelas TPB!",
+  },
+  {
+    id: "cat-bintang-oail",
+    name: "Bintang OAIL",
+    locationLabel: "Bukit Observatorium OAIL",
+    position: [46.5, 0, 47.0],
+    rotY: -0.9,
+    bodyColor: "#1E293B",
+    accentColor: "#F8FAFC",
+    reactionText: "Meong! Bintang OAIL hobi ikut begadang mengamati planet.",
+  },
+  {
+    id: "cat-toby-asrama",
+    name: "Toby Asrama TB 1",
+    locationLabel: "Asrama TB 1",
+    position: [50.2, 0, -26.5],
+    rotY: -1.4,
+    bodyColor: "#94A3B8",
+    accentColor: "#F1F5F9",
+    reactionText: "Toby penjaga gerbang Asrama TB 1 melompat senang!",
+  },
+  {
+    id: "cat-surya-plts",
+    name: "Surya PLTS",
+    locationLabel: "Tepi PLTS 1 MWp",
+    position: [-39.6, 0, 13.5],
+    rotY: -1.2,
+    bodyColor: "#EAB308",
+    accentColor: "#FEF08A",
+    reactionText: "Surya suka berjemur hangat di sebelah panel surya PLTS!",
+  },
+  {
+    id: "cat-rimba-kr",
+    name: "Rimba Kebun Raya",
+    locationLabel: "Kebun Raya ITERA",
+    position: [-43.5, 0, 44.5],
+    rotY: 0.7,
+    bodyColor: "#78350F",
+    accentColor: "#FDE68A",
+    reactionText: "Meong! Rimba senang bermain di teduhnya pepohonan Kebun Raya.",
+  },
+  {
+    id: "cat-ciko-gedunga",
+    name: "Ciko Gedung A",
+    locationLabel: "Depan Gedung A",
+    position: [-0.2, 0, -42.0],
+    rotY: 1.5,
+    bodyColor: "#334155",
+    accentColor: "#E2E8F0",
+    reactionText: "Ciko si kucing sopan Gedung A (Rektorat) menyapamu balik!",
+  },
+  {
+    id: "cat-nori-labtek2",
+    name: "Nori Labtek 2",
+    locationLabel: "Pelataran Labtek 2",
+    position: [-50.2, 0, 24.0],
+    rotY: 1.6,
+    bodyColor: "#0F172A",
+    accentColor: "#FFFFFF",
+    reactionText: "Nori Tuxedo Labtek 2 ikut menyemangati praktikum hari ini!",
+  },
+  {
+    id: "cat-kopi-embungc",
+    name: "Kopi Embung C",
+    locationLabel: "Tepi Embung C",
+    position: [-14.0, 0, -1.0],
+    rotY: 0.2,
+    bodyColor: "#92400E",
+    accentColor: "#FED7AA",
+    reactionText: "Kopi suka duduk santai menikmati angin senja Embung C!",
+  },
+  {
+    id: "cat-milo-gsg",
+    name: "Milo GSG",
+    locationLabel: "Depan GSG ITERA",
+    position: [53.2, 0, 24.0],
+    rotY: -1.5,
+    bodyColor: "#D97706",
+    accentColor: "#FFFFFF",
+    reactionText: "Meong! Milo GSG siap menyambut calon wisudawan ITERA!",
   },
 ];

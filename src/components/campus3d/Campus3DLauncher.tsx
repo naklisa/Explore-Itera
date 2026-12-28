@@ -6,13 +6,16 @@ import {
   AlertTriangle,
   Box,
   Compass,
+  Cpu,
   Gamepad2,
   Loader2,
   Play,
+  Sparkles,
 } from "lucide-react";
 import {
   CAMPUS_ZONES,
   type GameMode,
+  type QualityTier,
   type TimeOfDay,
 } from "@/data/campus3d";
 
@@ -28,11 +31,11 @@ const Campus3DExperience = dynamic(() => import("./Campus3DExperience"), {
         <Loader2 className="h-7 w-7 animate-spin" />
       </div>
       <p className="mt-4 font-display text-lg font-extrabold">
-        Memuat Peta 3D &amp; 5 Permainan Kampus ITERA...
+        Memuat Peta 3D &amp; 7 Permainan Kampus ITERA...
       </p>
       <p className="mt-1 max-w-md text-xs text-slate-300">
-        Menyiapkan miniatur seluruh gedung ITERA sesuai denah asli (Gerbang,
-        Gedung A–F, GKU, Labtek, Embung, PLTS, Asrama, Kebun Raya, &amp; OAIL).
+        Menyiapkan 25 gedung asli ITERA, langit senja baru, teleskop OAIL, serta
+        mini-game interaktif sesuai mode performa pilihanmu.
       </p>
     </div>
   ),
@@ -57,6 +60,7 @@ export function Campus3DLauncher() {
   const [isActive, setIsActive] = useState(false);
   const [launchMode, setLaunchMode] = useState<GameMode>("free-roam");
   const [launchTime, setLaunchTime] = useState<TimeOfDay>("day");
+  const [qualityTier, setQualityTier] = useState<QualityTier>("full");
   const [webglUnsupported, setWebglUnsupported] = useState(false);
 
   const handleLaunch = (mode: GameMode) => {
@@ -117,13 +121,15 @@ export function Campus3DLauncher() {
         <Campus3DExperience
           initialTimeOfDay={launchTime}
           initialGameMode={launchMode}
+          qualityTier={qualityTier}
+          onSwitchQualityTier={setQualityTier}
           onClose={() => setIsActive(false)}
         />
       </div>
     );
   }
 
-  // State Awal (Ringan 0 KB Three.js): Kartu Undangan Ringkas & Responsif
+  // State Awal (Ringan 0 KB Three.js): Kartu Undangan + Pilih Mode Ringan / Full
   return (
     <div className="mb-12 overflow-hidden rounded-3xl border border-slate-200 bg-[#0F172A] text-white shadow-xl shadow-slate-900/15 dark:border-[#D4AF37]/30 dark:bg-[#0B1222]">
       <div className="relative p-6 sm:p-8 lg:p-10">
@@ -141,11 +147,11 @@ export function Campus3DLauncher() {
           <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-[#FDE68A]">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-[#F59E0B]/40 bg-[#F59E0B]/15 px-3 py-1">
               <Box className="h-3.5 w-3.5 text-[#F59E0B]" />
-              Miniatur 3D Denah Asli ITERA
+              Miniatur 3D Denah Asli (25 Gedung)
             </span>
             <span className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-slate-300">
-              <Gamepad2 className="h-3.5 w-3.5 text-[#F59E0B]" />3 Sudut Kamera
-              &amp; 5 Mini-Game
+              <Gamepad2 className="h-3.5 w-3.5 text-[#F59E0B]" />
+              Hingga 7 Mini-Game • Pose Selfie • Teleskop OAIL
             </span>
           </div>
 
@@ -153,20 +159,80 @@ export function Campus3DLauncher() {
             Jelajahi Miniatur 3D Kampus ITERA Secara Interaktif
           </h2>
           <p className="mt-2.5 text-sm leading-relaxed text-slate-300">
-            Jalan santai, lompat, ganti sudut pandang kamera (First-Person,
-            Third-Person, hingga Drone View), atau mainkan 5 mini-game seru di
-            dalam peta 3D seluruh gedung ITERA — mulai dari Gerbang Utama, GKU,
-            Labtek, Embung, PLTS 1 MWp, Asrama TB, Kebun Raya, hingga OAIL.
+            Jalan santai, lompat, coba pose wisuda &amp; selfie kampus, teropong
+            bintang di OAIL, naik Bus Kampus ITERA, hingga main mini-game seru di
+            denah asli 25 gedung ITERA. Pilih mode performa sesuai spesifikasi
+            HP-mu sebelum mulai:
           </p>
 
-          <div className="mt-6 flex flex-col gap-2.5 sm:flex-row sm:items-center">
+          {/* Pemilih 2 Mode Performa: Mode Ringan vs Mode Full */}
+          <div className="mt-5 grid gap-3 sm:grid-cols-2">
+            <button
+              type="button"
+              onClick={() => setQualityTier("lite")}
+              className={`rounded-2xl border p-4 text-left transition ${
+                qualityTier === "lite"
+                  ? "border-[#F59E0B] bg-[#F59E0B]/12 ring-1 ring-[#F59E0B]/60"
+                  : "border-white/15 bg-white/5 hover:border-white/30 hover:bg-white/8"
+              }`}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 font-display text-sm font-extrabold text-white">
+                  <Cpu className="h-4 w-4 text-sky-400" />
+                  Mode Ringan (Hemat HP)
+                </span>
+                {qualityTier === "lite" && (
+                  <span className="rounded-full bg-[#F59E0B] px-2 py-0.5 text-[10px] font-extrabold text-[#0F172A]">
+                    Dipilih
+                  </span>
+                )}
+              </div>
+              <p className="mt-1.5 text-xs leading-relaxed text-slate-300">
+                Tanpa bayangan berat, NPC padat, atau properti ekstra — lancar di
+                HP RAM kecil. Lengkap 25 gedung, Langit Senja baru, Pose Selfie,
+                Teleskop OAIL, &amp;{" "}
+                <strong className="text-white">5 Mini-Game inti</strong>.
+              </p>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setQualityTier("full")}
+              className={`rounded-2xl border p-4 text-left transition ${
+                qualityTier === "full"
+                  ? "border-[#F59E0B] bg-[#F59E0B]/12 ring-1 ring-[#F59E0B]/60"
+                  : "border-white/15 bg-white/5 hover:border-white/30 hover:bg-white/8"
+              }`}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 font-display text-sm font-extrabold text-white">
+                  <Sparkles className="h-4 w-4 text-[#F59E0B]" />
+                  Mode Full (Lengkap)
+                </span>
+                {qualityTier === "full" && (
+                  <span className="rounded-full bg-[#F59E0B] px-2 py-0.5 text-[10px] font-extrabold text-[#0F172A]">
+                    Dipilih
+                  </span>
+                )}
+              </div>
+              <p className="mt-1.5 text-xs leading-relaxed text-slate-300">
+                Bayangan &amp; awan bergerak, lampu jalan malam, lalu lintas +{" "}
+                <strong className="text-white">Naik Bus ITERA</strong>,{" "}
+                <strong className="text-white">10 Kucing Kampus</strong>, plus{" "}
+                <strong className="text-white">semua 7 Mini-Game</strong>{" "}
+                terbuka!
+              </p>
+            </button>
+          </div>
+
+          <div className="mt-5 flex flex-col gap-2.5 sm:flex-row sm:items-center">
             <button
               type="button"
               onClick={() => handleLaunch("free-roam")}
               className="inline-flex min-h-[52px] w-full items-center justify-center gap-2.5 rounded-2xl bg-[#F59E0B] px-6 py-3.5 font-display text-sm font-extrabold text-[#0F172A] shadow-lg shadow-amber-500/20 transition hover:bg-amber-400 active:scale-[0.98] sm:w-auto sm:text-base"
             >
               <Play className="h-4 w-4 fill-current" />
-              Mulai Jelajah 3D &amp; Permainan
+              Mulai Jelajah 3D ({qualityTier === "full" ? "Full" : "Ringan"})
             </button>
 
             <button
@@ -180,9 +246,9 @@ export function Campus3DLauncher() {
           </div>
 
           <p className="mt-3 text-[11px] text-slate-400">
-            Hemat kuota &amp; baterai: konten 3D baru dimuat saat kamu menekan
-            tombol Mulai. Di HP, tekan Layar Penuh untuk mode bermain landscape
-            dengan kontrol analog 360 derajat.
+            Hemat kuota &amp; baterai: konten 3D baru dimuat setelah kamu tekan
+            Mulai. Di HP, tekan Layar Penuh untuk mode landscape otomatis dengan
+            analog 360 derajat.
           </p>
         </div>
       </div>
