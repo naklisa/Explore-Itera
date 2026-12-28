@@ -717,7 +717,7 @@ export function DaftarKatingClient({
                       />
                       <label
                         htmlFor="kating-avatar-input"
-                        className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-bold text-[#0F172A] transition hover:border-[#0F172A] hover:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:border-[#F59E0B]"
+                        className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-bold text-[#0F172A] transition hover:border-[#0F172A] hover:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:border-[#F59E0B] dark:hover:bg-slate-700"
                       >
                         <Camera className="h-4 w-4 text-[#D4AF37]" />
                         {avatarPreview ? "Ganti Foto" : "Upload Foto"}

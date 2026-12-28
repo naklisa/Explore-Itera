@@ -1098,11 +1098,12 @@ export const CampusScene = forwardRef<CampusSceneHandle, CampusSceneProps>(
         }
 
         if (cameraPov === "first-person") {
-          look.pitch = THREE.MathUtils.clamp(look.pitch, -0.5, 0.55);
+          look.pitch = THREE.MathUtils.clamp(look.pitch, -1.05, 1.28);
         } else if (cameraPov === "drone") {
-          look.pitch = THREE.MathUtils.clamp(look.pitch, 0.52, 1.25);
+          look.pitch = THREE.MathUtils.clamp(look.pitch, 0.25, 1.25);
         } else {
-          look.pitch = THREE.MathUtils.clamp(look.pitch, 0.16, 1.05);
+          // Negatif = mendongak melihat ke atas (atap gedung, langit senja, & bintang)
+          look.pitch = THREE.MathUtils.clamp(look.pitch, -0.95, 1.15);
         }
 
         const sinY = Math.sin(look.yaw);
@@ -1253,22 +1254,35 @@ export const CampusScene = forwardRef<CampusSceneHandle, CampusSceneProps>(
           camera.lookAt(lookAtX, lookAtY, lookAtZ);
         } else {
           const isDrone = cameraPov === "drone";
-          const dist = isDrone
+          const baseDist = isDrone
             ? 34.0
             : isDrivingBus || isAutoRidingBus
               ? 12.2
               : 9.2;
           const baseHeight = isDrone ? 2.4 : 1.5;
-          const cosP = Math.cos(look.pitch);
+          const upAngle = !isDrone && look.pitch < 0 ? -look.pitch : 0;
+          const dist =
+            upAngle > 0 ? baseDist * (1 - upAngle * 0.34) : baseDist;
+          const cosP = Math.cos(Math.max(0, look.pitch));
+          const desiredCamY =
+            upAngle > 0
+              ? Math.max(0.75, pos.y + baseHeight - Math.sin(upAngle) * 1.15)
+              : Math.max(1.25, pos.y + baseHeight + Math.sin(look.pitch) * dist);
           const desiredCam = new THREE.Vector3(
             pos.x - sinY * cosP * dist,
-            Math.max(1.25, pos.y + baseHeight + Math.sin(look.pitch) * dist),
+            desiredCamY,
             pos.z - cosY * cosP * dist
           );
-          const lookAhead = isDrone ? 0.4 : 0.65;
+          const lookAhead = isDrone
+            ? 0.4
+            : 0.65 + (upAngle > 0 ? Math.sin(upAngle) * 6.0 : 0);
+          const lookTargetY =
+            pos.y +
+            (isDrone ? 0.9 : 1.15) +
+            (upAngle > 0 ? Math.tan(upAngle) * 10.5 : 0);
           const desiredLook = new THREE.Vector3(
             pos.x + sinY * lookAhead,
-            pos.y + (isDrone ? 0.9 : 1.15),
+            lookTargetY,
             pos.z + cosY * lookAhead
           );
           if (snapCameraRef.current) {
@@ -1541,8 +1555,8 @@ export const CampusScene = forwardRef<CampusSceneHandle, CampusSceneProps>(
             dampingFactor={0.08}
             minDistance={12}
             maxDistance={215}
-            minPolarAngle={0.22}
-            maxPolarAngle={Math.PI / 2.25}
+            minPolarAngle={0.18}
+            maxPolarAngle={Math.PI / 2.02}
             onStart={() => {
               isFlyingRef.current = false;
             }}
