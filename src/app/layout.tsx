@@ -5,25 +5,41 @@ import "./globals.css";
 
 const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem('itera-expo-theme');var isDark=t==='dark'||(!t&&window.matchMedia('(prefers-color-scheme: dark)').matches);if(isDark){document.documentElement.classList.add('dark');}else{document.documentElement.classList.remove('dark');}}catch(e){}})();`;
 
-const SITE_URL =
-  process.env.NEXT_PUBLIC_SITE_URL?.trim() ||
-  "https://explore-itera.vercel.app";
+const SITE_URL = (
+  process.env.NEXT_PUBLIC_SITE_URL?.trim() || "https://exploreitera.web.id"
+).replace(/\/+$/, "");
+
+const GOOGLE_SITE_VERIFICATION =
+  process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION?.trim();
+
+const SITE_TITLE =
+  "Explore ITERA — ITERA Goes to School 2027 | Profil & Panduan Interaktif Maba";
+
+const SITE_NAME = "Explore ITERA — ITERA Goes to School 2027";
 
 const OG_ALT =
-  "ITERA Goes to School 2027 — 41 Prodi, Kuis Minat & Peta 3D Kampus";
+  "Explore ITERA — ITERA Goes to School 2027: 41 Prodi, Kuis Minat & Peta 3D Kampus";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: SITE_CONFIG.siteTitle,
-    template: "%s | ITERA Goes to School 2027",
+    default: SITE_TITLE,
+    template: "%s | Explore ITERA",
   },
   description: SITE_CONFIG.siteDescription,
+  ...(GOOGLE_SITE_VERIFICATION
+    ? {
+        verification: {
+          google: GOOGLE_SITE_VERIFICATION,
+        },
+      }
+    : {}),
   icons: {
     icon: SITE_CONFIG.logoPath,
     apple: "/images/logo-itera.png",
   },
   keywords: [
+    "Explore ITERA",
     "ITERA",
     "Institut Teknologi Sumatera",
     "ITERA Goes to School 2027",
@@ -36,10 +52,10 @@ export const metadata: Metadata = {
     "Biaya Hidup Lampung",
   ],
   openGraph: {
-    title: SITE_CONFIG.siteTitle,
+    title: SITE_TITLE,
     description: SITE_CONFIG.siteDescription,
     url: "/",
-    siteName: SITE_CONFIG.eventName,
+    siteName: SITE_NAME,
     type: "website",
     locale: "id_ID",
     images: [
@@ -53,7 +69,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: SITE_CONFIG.siteTitle,
+    title: SITE_TITLE,
     description: SITE_CONFIG.siteDescription,
     images: ["/opengraph-image"],
   },

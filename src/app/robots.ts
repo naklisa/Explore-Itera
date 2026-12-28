@@ -1,8 +1,7 @@
 import type { MetadataRoute } from "next";
 
 const SITE_URL = (
-  process.env.NEXT_PUBLIC_SITE_URL?.trim() ||
-  "https://explore-itera.vercel.app"
+  process.env.NEXT_PUBLIC_SITE_URL?.trim() || "https://exploreitera.web.id"
 ).replace(/\/+$/, "");
 
 export default function robots(): MetadataRoute.Robots {
