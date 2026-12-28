@@ -38,9 +38,9 @@ export const CAMPUS_GALLERY: CampusSpot[] = [
     badge: "Favorit Sore",
     description:
       "ITERA memiliki kawasan embung luas yang berfungsi sekaligus sebagai ruang terbuka hijau dan penyejuk kampus. Menjelang sore, area pinggir embung jadi tempat favorit berolahraga dan menikmati senja.",
-    imageSrc: "/images/campus/embung-itera.jpg",
+    imageSrc: "/images/campus/embung-itera.webp",
     imageAlt: "Pemandangan senja dan refleksi air di Embung ITERA",
-    photoHint: "Foto lokal: public/images/campus/embung-itera.jpg",
+    photoHint: "Foto lokal: public/images/campus/embung-itera.webp",
   },
   {
     id: "kebun-raya-itera",

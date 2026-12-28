@@ -71,10 +71,10 @@ export function SnpmbCountdownCard() {
       };
     }
 
-    // Prioritaskan tahap yang sedang berlangsung (pilih yang paling dekat berakhir)
-    const activeStages = stages.filter(
-      (s) => getStageStatus(s, nowMs) === "active"
-    );
+    // Prioritaskan tahap yang sedang berlangsung (urutkan berdasarkan deadline terdekat!)
+    const activeStages = stages
+      .filter((s) => getStageStatus(s, nowMs) === "active")
+      .sort((a, b) => Date.parse(a.endAt) - Date.parse(b.endAt));
     if (activeStages.length > 0) {
       const targetStage = activeStages[0];
       return {
@@ -84,11 +84,12 @@ export function SnpmbCountdownCard() {
       };
     }
 
-    // Jika tidak ada yang berlangsung, pilih tahap terdekat berikutnya
-    const nextUpcoming = stages.find(
-      (s) => getStageStatus(s, nowMs) === "upcoming"
-    );
-    if (nextUpcoming) {
+    // Jika tidak ada yang berlangsung, pilih tahap terdekat berikutnya berdasarkan waktu mulai
+    const upcomingStages = stages
+      .filter((s) => getStageStatus(s, nowMs) === "upcoming")
+      .sort((a, b) => Date.parse(a.startAt) - Date.parse(b.startAt));
+    if (upcomingStages.length > 0) {
+      const nextUpcoming = upcomingStages[0];
       return {
         stage: nextUpcoming,
         mode: "upcoming" as const,

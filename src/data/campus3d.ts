@@ -177,7 +177,7 @@ export const CAMPUS_ZONES: CampusZone[] = [
       "Jaringan embung konservasi air yang menjadi ikon kesejukan Forest Campus ITERA, dilengkapi lintasan jogging dan spot favorit menikmati matahari terbenam.",
     funFact:
       "Embung A dekat gerbang depan memiliki outdoor gym dan jogging track, sementara Embung E di sisi selatan merupakan embung terluas di ITERA.",
-    photoSrc: "/images/campus/embung-itera.jpg",
+    photoSrc: "/images/campus/embung-itera.webp",
     photoAlt: "Refleksi senja di Embung ITERA",
     accentHex: "#0EA5E9",
     geoHint:

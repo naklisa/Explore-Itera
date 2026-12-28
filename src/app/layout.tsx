@@ -5,7 +5,15 @@ import "./globals.css";
 
 const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem('itera-expo-theme');var isDark=t==='dark'||(!t&&window.matchMedia('(prefers-color-scheme: dark)').matches);if(isDark){document.documentElement.classList.add('dark');}else{document.documentElement.classList.remove('dark');}}catch(e){}})();`;
 
+const SITE_URL =
+  process.env.NEXT_PUBLIC_SITE_URL?.trim() ||
+  "https://explore-itera.vercel.app";
+
+const OG_ALT =
+  "ITERA Goes to School 2027 — 41 Prodi, Kuis Minat & Peta 3D Kampus";
+
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: {
     default: SITE_CONFIG.siteTitle,
     template: "%s | ITERA Goes to School 2027",
@@ -13,7 +21,7 @@ export const metadata: Metadata = {
   description: SITE_CONFIG.siteDescription,
   icons: {
     icon: SITE_CONFIG.logoPath,
-    apple: SITE_CONFIG.logoPath,
+    apple: "/images/logo-itera.png",
   },
   keywords: [
     "ITERA",
@@ -30,8 +38,24 @@ export const metadata: Metadata = {
   openGraph: {
     title: SITE_CONFIG.siteTitle,
     description: SITE_CONFIG.siteDescription,
+    url: "/",
+    siteName: SITE_CONFIG.eventName,
     type: "website",
     locale: "id_ID",
+    images: [
+      {
+        url: "/opengraph-image",
+        width: 1200,
+        height: 630,
+        alt: OG_ALT,
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: SITE_CONFIG.siteTitle,
+    description: SITE_CONFIG.siteDescription,
+    images: ["/opengraph-image"],
   },
 };
 
