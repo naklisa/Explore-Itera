@@ -6,7 +6,7 @@
  * - Tactile SFX: lompat, checkpoint/ring, speed boost, energize, jepret foto, rintangan, dan fanfare menang.
  */
 
-export type BgmMood = "chill" | "night" | "upbeat";
+export type BgmMood = "chill" | "night" | "upbeat" | "stage";
 
 const CHILL_CHORDS: number[][] = [
   [261.63, 329.63, 392.0, 493.88], // Cmaj7
@@ -50,6 +50,22 @@ const UPBEAT_LEAD: (number | null)[] = [
   587.33, 783.99, 987.77, null, 880.0, null, 783.99, null,
   659.25, 783.99, 987.77, null, 1046.5, null, 987.77, 783.99,
   880.0, null, 783.99, 659.25, 587.33, null, 523.25, null,
+];
+
+const STAGE_CHORDS: number[][] = [
+  [261.63, 329.63, 392.0, 523.25], // C
+  [392.0, 493.88, 587.33, 783.99], // G
+  [220.0, 261.63, 329.63, 440.0], // Am
+  [349.23, 440.0, 523.25, 698.46], // F
+];
+const STAGE_BASS: number[] = [
+  130.81, 130.81, 98.0, 98.0, 110.0, 110.0, 87.31, 98.0,
+];
+const STAGE_LEAD: (number | null)[] = [
+  783.99, 880.0, 1046.5, null, 880.0, 783.99, 659.25, null,
+  783.99, 987.77, 1174.66, null, 987.77, 880.0, 783.99, null,
+  880.0, 1046.5, 1318.51, null, 1046.5, 880.0, 783.99, 659.25,
+  698.46, 880.0, 1046.5, null, 987.77, null, 783.99, null,
 ];
 
 interface WindowWithWebkitAudio extends Window {
@@ -124,12 +140,14 @@ export class CampusAudioEngine {
 
   private getCutoffForMood(mood: BgmMood): number {
     if (mood === "night") return 1150;
+    if (mood === "stage") return 2850;
     if (mood === "upbeat") return 2350;
     return 1650;
   }
 
   private getStepMsForMood(mood: BgmMood): number {
     if (mood === "night") return 420;
+    if (mood === "stage") return 218;
     if (mood === "upbeat") return 242;
     return 312;
   }
@@ -354,6 +372,36 @@ export class CampusAudioEngine {
       if (chime) {
         this.playTone(this.bgmBus, chime, now, 0.95, 0.034, "sine", 0.015);
       }
+    } else if (this.mood === "stage") {
+      // "stage": irama pensi/konser mini UKM di depan GSG (synth cerah + four-on-the-floor kick)
+      if (beatInBar === 0 || beatInBar === 2 || beatInBar === 4 || beatInBar === 6) {
+        const chord = STAGE_CHORDS[bar];
+        for (const freq of chord) {
+          this.playTone(this.bgmBus, freq, now, 0.2, 0.042, "sawtooth", 0.008);
+        }
+        this.playTone(this.bgmBus, 138, now, 0.11, 0.15, "sine", 0.003, 46);
+      }
+      if (beatInBar % 2 === 0) {
+        const bassIdx = bar * 2 + (beatInBar >= 4 ? 1 : 0);
+        this.playTone(
+          this.bgmBus,
+          STAGE_BASS[bassIdx % STAGE_BASS.length],
+          now,
+          0.2,
+          0.13,
+          "triangle",
+          0.006
+        );
+      }
+      const lead = STAGE_LEAD[s];
+      if (lead) {
+        this.playTone(this.bgmBus, lead, now, 0.19, 0.055, "triangle", 0.006);
+      }
+      if (beatInBar === 2 || beatInBar === 6) {
+        this.playNoiseBurst(this.bgmBus, now, 0.06, 0.045, "bandpass", 2500);
+      } else if (beatInBar % 2 === 1) {
+        this.playNoiseBurst(this.bgmBus, now, 0.025, 0.026, "highpass", 5800);
+      }
     } else {
       // "upbeat": enerjik ringan untuk Maba Sprint & Balap Skuter
       if (beatInBar === 0 || beatInBar === 3 || beatInBar === 6) {
@@ -556,6 +604,63 @@ export class CampusAudioEngine {
         0.012
       );
     });
+  }
+
+  /** SFX: Cipratan air lembut saat kasih makan bebek & ikan koi */
+  public playSplash(): void {
+    const ready = this.getReadySfxBus();
+    if (!ready) return;
+    const now = ready.ctx.currentTime;
+    this.playTone(ready.bus, 420, now, 0.09, 0.14, "sine", 0.004, 780);
+    this.playTone(ready.bus, 560, now + 0.07, 0.1, 0.11, "sine", 0.004, 920);
+    this.playNoiseBurst(ready.bus, now + 0.02, 0.08, 0.09, "bandpass", 1500);
+  }
+
+  /** SFX: Peluncuran Roket Air UKM di lapangan OAIL */
+  public playRocketLaunch(): void {
+    const ready = this.getReadySfxBus();
+    if (!ready) return;
+    const now = ready.ctx.currentTime;
+    this.playNoiseBurst(ready.bus, now, 0.35, 0.22, "bandpass", 1100);
+    this.playTone(ready.bus, 180, now, 0.55, 0.16, "sawtooth", 0.02, 920);
+    this.playTone(ready.bus, 320, now + 0.08, 0.45, 0.1, "triangle", 0.02, 1280);
+  }
+
+  /** SFX: Desing anak panah dilepas di Arena Panahan UKM */
+  public playArrowShoot(): void {
+    const ready = this.getReadySfxBus();
+    if (!ready) return;
+    const now = ready.ctx.currentTime;
+    this.playTone(ready.bus, 240, now, 0.14, 0.15, "triangle", 0.004, 520);
+    this.playNoiseBurst(ready.bus, now + 0.01, 0.09, 0.14, "highpass", 2400);
+  }
+
+  /** SFX: Pohon tumbuh instan di misi Forest Campus */
+  public playTreeGrow(): void {
+    const ready = this.getReadySfxBus();
+    if (!ready) return;
+    const now = ready.ctx.currentTime;
+    const notes = [392.0, 493.88, 587.33, 783.99, 1046.5];
+    notes.forEach((n, idx) => {
+      this.playTone(
+        ready.bus,
+        n,
+        now + idx * 0.055,
+        0.26,
+        0.13,
+        "sine",
+        0.008
+      );
+    });
+  }
+
+  /** SFX: Sci-fi percepat orbit Tata Surya di Science Park */
+  public playScienceZap(): void {
+    const ready = this.getReadySfxBus();
+    if (!ready) return;
+    const now = ready.ctx.currentTime;
+    this.playTone(ready.bus, 330, now, 0.2, 0.14, "sine", 0.01, 880);
+    this.playTone(ready.bus, 660, now + 0.06, 0.22, 0.1, "triangle", 0.01, 1320);
   }
 
   /** Hentikan musik & tutup AudioContext secara bersih saat keluar dari mode 3D */

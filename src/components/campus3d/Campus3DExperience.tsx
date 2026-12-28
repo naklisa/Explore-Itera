@@ -26,9 +26,12 @@ import {
   MapPin,
   Maximize2,
   Menu,
+  MessageSquareHeart,
   Minimize2,
   Moon,
+  Orbit,
   PawPrint,
+  Rocket,
   RotateCcw,
   Share2,
   SlidersHorizontal,
@@ -37,22 +40,27 @@ import {
   Sparkles,
   Sun,
   Sunset,
+  Target,
   Telescope,
   Timer,
+  Trees,
   Trophy,
   Utensils,
   Video,
   Volume2,
   VolumeX,
+  Waves,
   X,
   Zap,
 } from "lucide-react";
 import {
+  ARCHERY_ARENA,
   BUS_DRIVER_MISSIONS,
   BUS_STOPS,
   CAMPUS_CATS,
   CAMPUS_ZONES,
   ENERGY_NODES,
+  FOREST_PLANT_SPOTS,
   MABA_SPRINT_CHECKPOINTS,
   MINI_GAMES,
   OVERVIEW_CAMERA,
@@ -63,6 +71,7 @@ import {
   type AvatarEmote,
   type CampusCatSpec,
   type CampusZone,
+  type ForestPlantSpot,
   type GameMode,
   type QualityTier,
   type TimeOfDay,
@@ -75,14 +84,18 @@ import {
   type CameraPov,
   type CampusSceneHandle,
   type ControlInputState,
+  type FullInteractTarget,
   type LookState,
   type TeleportTarget,
 } from "./CampusScene";
+import type { ArcheryShotSpec } from "./CampusFullWorldExtras";
 import { VirtualJoystick } from "./VirtualJoystick";
 import { CampusAudioEngine, type BgmMood } from "./campusAudio";
 import { CampusTutorialModal } from "./CampusTutorialModal";
 import { OailTelescopeModal } from "./OailTelescopeModal";
 import { KantinRushOverlay } from "./KantinRushOverlay";
+import { ArcheryOverlay } from "./ArcheryOverlay";
+import { WishingBoardModal } from "./WishingBoardModal";
 
 interface Campus3DExperienceProps {
   initialTimeOfDay: TimeOfDay;
@@ -115,6 +128,7 @@ const EMOTE_OPTIONS: { id: AvatarEmote; label: string }[] = [
 
 const TUTORIAL_STORAGE_KEY = "explore_itera_3d_tutorial_seen";
 const CATS_STORAGE_KEY = "explore_itera_petted_cats";
+const TREES_STORAGE_KEY = "explore_itera_planted_trees";
 
 function getPovLabel(pov: CameraPov): string {
   switch (pov) {
@@ -242,6 +256,30 @@ export default function Campus3DExperience({
   // Game 7: Kantin RK Rush (Mode Full)
   const [kantinServedCount, setKantinServedCount] = useState(0);
 
+  // 9 Fitur Eksklusif Mode Full
+  const [nearGsgStage, setNearGsgStage] = useState(false);
+  const [fullInteractTarget, setFullInteractTarget] =
+    useState<FullInteractTarget | null>(null);
+  const [feedEmbungEvent, setFeedEmbungEvent] = useState<{
+    embungId: "embung-c" | "embung-e";
+    nonce: number;
+  } | null>(null);
+  const feedNonceRef = useRef(1);
+  const [rocketLaunchNonce, setRocketLaunchNonce] = useState(0);
+  const [plantedTreeIds, setPlantedTreeIds] = useState<string[]>([]);
+  const [showWishingBoard, setShowWishingBoard] = useState(false);
+  const [orbitTurbo, setOrbitTurbo] = useState(false);
+
+  // Game 8: Arena Panahan UKM (Mode Full)
+  const [archeryArrowsLeft, setArcheryArrowsLeft] = useState(5);
+  const archeryArrowsRef = useRef(5);
+  const [archeryScore, setArcheryScore] = useState(0);
+  const archeryScoreRef = useRef(0);
+  const [archeryLastHit, setArcheryLastHit] = useState<string | null>(null);
+  const [archeryShot, setArcheryShot] = useState<ArcheryShotSpec | null>(null);
+  const archeryShotNonceRef = useRef(1);
+  const [isArrowFlying, setIsArrowFlying] = useState(false);
+
   // 60 FPS input & free-look refs
   const inputRef = useRef<ControlInputState>({
     moveX: 0,
@@ -289,6 +327,15 @@ export default function Campus3DExperience({
           setPettedCatIds(parsed.filter((x): x is string => typeof x === "string"));
         }
       }
+      const savedTrees = window.localStorage.getItem(TREES_STORAGE_KEY);
+      if (savedTrees) {
+        const parsed = JSON.parse(savedTrees) as unknown;
+        if (Array.isArray(parsed)) {
+          setPlantedTreeIds(
+            parsed.filter((x): x is string => typeof x === "string")
+          );
+        }
+      }
     } catch {
       // Ignore storage error in restricted mode
     }
@@ -309,6 +356,9 @@ export default function Campus3DExperience({
       setRidingBus(false);
       setNearbyBusStopId(null);
       setNearbyCatId(null);
+      setNearGsgStage(false);
+      setFullInteractTarget(null);
+      setShowWishingBoard(false);
     }
   }, [qualityTier]);
 
@@ -431,19 +481,22 @@ export default function Campus3DExperience({
     };
   }, []);
 
-  // Sinkronkan suasana BGM berdasarkan mode game & waktu
+  // Sinkronkan suasana BGM berdasarkan mode game, jarak Panggung GSG, & waktu
   useEffect(() => {
     const nextMood: BgmMood =
-      gameMode === "maba-sprint" ||
-      gameMode === "scooter-race" ||
-      gameMode === "bus-driver" ||
-      gameMode === "kantin-rush"
-        ? "upbeat"
-        : gameMode === "energy-night" || timeOfDay === "night"
-          ? "night"
-          : "chill";
+      qualityTier === "full" && gameMode === "free-roam" && nearGsgStage
+        ? "stage"
+        : gameMode === "maba-sprint" ||
+            gameMode === "scooter-race" ||
+            gameMode === "bus-driver" ||
+            gameMode === "kantin-rush" ||
+            gameMode === "archery"
+          ? "upbeat"
+          : gameMode === "energy-night" || timeOfDay === "night"
+            ? "night"
+            : "chill";
     audioRef.current?.setMood(nextMood);
-  }, [gameMode, timeOfDay]);
+  }, [gameMode, timeOfDay, qualityTier, nearGsgStage]);
 
   const handleToggleMute = useCallback(() => {
     setIsMuted((prev) => {
@@ -532,7 +585,7 @@ export default function Campus3DExperience({
   }, []);
 
   useEffect(() => {
-    if (!isPlayableMode || showTutorial || showTelescope) {
+    if (!isPlayableMode || showTutorial || showTelescope || showWishingBoard) {
       pressedKeysRef.current.clear();
       analogDirRef.current = { x: 0, y: 0 };
       inputRef.current = {
@@ -601,6 +654,7 @@ export default function Campus3DExperience({
     isPlayableMode,
     showTutorial,
     showTelescope,
+    showWishingBoard,
     gameMode,
     syncInputVector,
     cycleCameraPov,
@@ -645,6 +699,9 @@ export default function Campus3DExperience({
       setIsSelfieMode(false);
       setRidingBus(false);
       setShowTelescope(false);
+      setShowWishingBoard(false);
+      setNearGsgStage(false);
+      setFullInteractTarget(null);
 
       if (nextMode === "explore") {
         setGameMode("explore");
@@ -725,6 +782,22 @@ export default function Campus3DExperience({
         const rkZone = getZoneById("kantin-rk");
         triggerFlyTo(rkZone.cameraPos, rkZone.cameraTarget);
         showToast("Jam istirahat ramai! Layani pesanan Kantin RK dalam 45 detik!");
+        return;
+      }
+
+      if (nextMode === "archery") {
+        setArcheryArrowsLeft(5);
+        archeryArrowsRef.current = 5;
+        setArcheryScore(0);
+        archeryScoreRef.current = 0;
+        setArcheryLastHit(null);
+        setIsArrowFlying(false);
+        setTimeOfDay("day");
+        setGameMode("archery");
+        triggerFlyTo(ARCHERY_ARENA.cameraPos, ARCHERY_ARENA.cameraTarget);
+        showToast(
+          "Stand Panahan UKM siap! Bidik papan bergerak dan incar bullseye kuning!"
+        );
       }
     },
     [onSwitchQualityTier, qualityTier, showToast, triggerFlyTo]
@@ -960,6 +1033,106 @@ export default function Campus3DExperience({
     audioRef.current?.playPenalty();
   }, []);
 
+  // Handlers 9 Fitur Eksklusif Mode Full
+  const handlePlantTree = useCallback(
+    (spot: ForestPlantSpot) => {
+      if (plantedTreeIds.includes(spot.id)) return;
+      audioRef.current?.playTreeGrow();
+      setPlantedTreeIds((prev) => {
+        if (prev.includes(spot.id)) return prev;
+        const next = [...prev, spot.id];
+        try {
+          window.localStorage.setItem(TREES_STORAGE_KEY, JSON.stringify(next));
+        } catch {
+          // Ignore
+        }
+        if (next.length >= FOREST_PLANT_SPOTS.length) {
+          audioRef.current?.playVictory();
+          showToast(
+            `Forest Campus Lengkap! ${next.length}/10 pohon berhasil ditanam di ITERA!`
+          );
+        } else {
+          showToast(
+            `Bibit pohon tumbuh di ${spot.label}! (${next.length}/${FOREST_PLANT_SPOTS.length})`
+          );
+        }
+        return next;
+      });
+    },
+    [plantedTreeIds, showToast]
+  );
+
+  const handleFeedEmbung = useCallback(
+    (embungId: "embung-c" | "embung-e", label: string) => {
+      audioRef.current?.playSplash();
+      feedNonceRef.current += 1;
+      setFeedEmbungEvent({ embungId, nonce: feedNonceRef.current });
+      showToast(`Bebek & ikan koi di ${label} berenang mendekati pakan!`);
+    },
+    [showToast]
+  );
+
+  const handleLaunchRocket = useCallback(() => {
+    audioRef.current?.playRocketLaunch();
+    setRocketLaunchNonce((n) => n + 1);
+    showToast(
+      "Roket Air UKM meluncur ke langit! Dongakkan kamera ke atas untuk mengikutinya!"
+    );
+  }, [showToast]);
+
+  const handleToggleOrbitTurbo = useCallback(() => {
+    audioRef.current?.playScienceZap();
+    setOrbitTurbo((prev) => {
+      const next = !prev;
+      showToast(
+        next
+          ? "Orbit Tata Surya Science Park dipercepat 3x!"
+          : "Orbit Tata Surya kembali ke kecepatan normal."
+      );
+      return next;
+    });
+  }, [showToast]);
+
+  // Game 8: Arena Panahan UKM Handlers
+  const handleArcheryShoot = useCallback(
+    (aimOffsetX: number, power: number) => {
+      if (isArrowFlying || archeryArrowsRef.current <= 0) return;
+      audioRef.current?.playArrowShoot();
+      archeryArrowsRef.current -= 1;
+      setArcheryArrowsLeft(archeryArrowsRef.current);
+      setIsArrowFlying(true);
+      archeryShotNonceRef.current += 1;
+      setArcheryShot({
+        nonce: archeryShotNonceRef.current,
+        aimOffsetX,
+        power,
+      });
+    },
+    [isArrowFlying]
+  );
+
+  const handleArcheryHit = useCallback(
+    (points: number, label: string) => {
+      setIsArrowFlying(false);
+      archeryScoreRef.current += points;
+      setArcheryScore(archeryScoreRef.current);
+      setArcheryLastHit(label);
+      if (points > 0) {
+        audioRef.current?.playCheckpoint();
+      } else {
+        audioRef.current?.playPenalty();
+      }
+      if (archeryArrowsRef.current <= 0) {
+        window.setTimeout(() => {
+          setFinalScore(archeryScoreRef.current);
+          setIsGameComplete(true);
+          audioRef.current?.playVictory();
+        }, 650);
+      }
+    },
+    []
+  );
+
   // Game 4 handlers
   const activeGeoRound = geoRounds[geoRoundIdx] ?? null;
 
@@ -1060,7 +1233,9 @@ export default function Campus3DExperience({
           ? `Foto: ${capturedPhotos.length}/5`
           : gameMode === "kantin-rush"
             ? `Pesanan Terlayani: ${kantinServedCount}`
-            : `Waktu: ${formatTimer(elapsedSec)}`;
+            : gameMode === "archery"
+              ? `5 Anak Panah UKM`
+              : `Waktu: ${formatTimer(elapsedSec)}`;
     const text = `Aku baru main "${title}" di Peta 3D Kampus ITERA 2027!\nSkor: ${finalScore} (${playerRank}) | ${extra}\n\nCoba kalahkan skorku di halaman Kampus Explore ITERA:`;
     const url = typeof window !== "undefined" ? window.location.href : "";
 
@@ -1435,7 +1610,7 @@ export default function Campus3DExperience({
           {/* DROPDOWN AKSI FREE-ROAM (Skuter, Selfie, 4 Pose Emote, Teleport 25 Gedung) */}
           {showActionMenu && gameMode === "free-roam" && !ridingBus && (
             <div className="absolute right-0 top-10 z-40 max-h-[72dvh] w-64 overflow-y-auto rounded-2xl border border-[#F59E0B]/40 bg-[#0F172A]/96 p-3 text-white shadow-2xl backdrop-blur-md sm:top-11">
-              <div className="flex items-center justify-between text-[11px] font-bold text-slate-300">
+              <div className="flex flex-wrap items-center justify-between gap-1.5 text-[11px] font-bold text-slate-300">
                 <span>
                   Gedung:{" "}
                   <strong className="text-[#FDE68A]">
@@ -1443,12 +1618,20 @@ export default function Campus3DExperience({
                   </strong>
                 </span>
                 {qualityTier === "full" && (
-                  <span className="inline-flex items-center gap-1">
-                    <PawPrint className="h-3 w-3 text-[#F59E0B]" />
-                    <strong className="text-amber-300">
-                      {pettedCatIds.length}/{CAMPUS_CATS.length}
-                    </strong>
-                  </span>
+                  <div className="flex items-center gap-2">
+                    <span className="inline-flex items-center gap-1">
+                      <PawPrint className="h-3 w-3 text-[#F59E0B]" />
+                      <strong className="text-amber-300">
+                        {pettedCatIds.length}/{CAMPUS_CATS.length}
+                      </strong>
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                      <Trees className="h-3 w-3 text-emerald-400" />
+                      <strong className="text-emerald-300">
+                        {plantedTreeIds.length}/{FOREST_PLANT_SPOTS.length}
+                      </strong>
+                    </span>
+                  </div>
                 )}
               </div>
 
@@ -1657,6 +1840,89 @@ export default function Campus3DExperience({
               </button>
             )}
 
+          {!ridingBus &&
+            qualityTier === "full" &&
+            fullInteractTarget?.kind === "plant" && (
+              <button
+                type="button"
+                onClick={() => handlePlantTree(fullInteractTarget.spot)}
+                className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full border border-emerald-400/70 bg-emerald-500 px-3 py-1.5 text-[11px] font-extrabold text-[#0F172A] shadow-lg transition hover:bg-emerald-400"
+              >
+                <Trees className="h-3.5 w-3.5" />
+                Tanam Bibit ({plantedTreeIds.length}/{FOREST_PLANT_SPOTS.length})
+              </button>
+            )}
+
+          {!ridingBus &&
+            qualityTier === "full" &&
+            fullInteractTarget?.kind === "rocket" && (
+              <button
+                type="button"
+                onClick={handleLaunchRocket}
+                className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full border border-rose-400/70 bg-rose-600 px-3 py-1.5 text-[11px] font-extrabold text-white shadow-lg transition hover:bg-rose-500"
+              >
+                <Rocket className="h-3.5 w-3.5" />
+                Luncurkan Roket Air
+              </button>
+            )}
+
+          {!ridingBus &&
+            qualityTier === "full" &&
+            fullInteractTarget?.kind === "archery" && (
+              <button
+                type="button"
+                onClick={() => startMode("archery")}
+                className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full border border-lime-400/70 bg-lime-400 px-3 py-1.5 text-[11px] font-extrabold text-[#0F172A] shadow-lg transition hover:bg-lime-300"
+              >
+                <Target className="h-3.5 w-3.5" />
+                Main Panahan UKM
+              </button>
+            )}
+
+          {!ridingBus &&
+            qualityTier === "full" &&
+            fullInteractTarget?.kind === "wishing" && (
+              <button
+                type="button"
+                onClick={() => setShowWishingBoard(true)}
+                className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full border border-amber-400/70 bg-[#0F172A]/95 px-3 py-1.5 text-[11px] font-extrabold text-[#FDE68A] shadow-lg backdrop-blur-md transition hover:bg-[#F59E0B] hover:text-[#0F172A]"
+              >
+                <MessageSquareHeart className="h-3.5 w-3.5" />
+                Baca Mading Harapan
+              </button>
+            )}
+
+          {!ridingBus &&
+            qualityTier === "full" &&
+            fullInteractTarget?.kind === "science" && (
+              <button
+                type="button"
+                onClick={handleToggleOrbitTurbo}
+                className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full border border-sky-400/70 bg-sky-950/92 px-3 py-1.5 text-[11px] font-extrabold text-sky-200 shadow-lg backdrop-blur-md transition hover:bg-sky-400 hover:text-[#0F172A]"
+              >
+                <Orbit className="h-3.5 w-3.5" />
+                {orbitTurbo ? "Orbit Normal" : "Percepat Orbit (3x)"}
+              </button>
+            )}
+
+          {!ridingBus &&
+            qualityTier === "full" &&
+            fullInteractTarget?.kind === "feed" && (
+              <button
+                type="button"
+                onClick={() =>
+                  handleFeedEmbung(
+                    fullInteractTarget.embungId,
+                    fullInteractTarget.label
+                  )
+                }
+                className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full border border-sky-400/70 bg-sky-500 px-3 py-1.5 text-[11px] font-extrabold text-[#0F172A] shadow-lg transition hover:bg-sky-400"
+              >
+                <Waves className="h-3.5 w-3.5" />
+                Kasih Makan Ikan ({fullInteractTarget.label})
+              </button>
+            )}
+
           {nearbyZoneId && selectedZoneId !== nearbyZoneId && (
             <button
               type="button"
@@ -1803,6 +2069,16 @@ export default function Campus3DExperience({
             onScooterRingPass={handleScooterRingPass}
             busMissionIndex={busMissionIndex}
             onBusMissionHit={handleBusMissionHit}
+            feedEmbungEvent={feedEmbungEvent}
+            rocketLaunchNonce={rocketLaunchNonce}
+            plantedTreeIds={plantedTreeIds}
+            onPlantTree={handlePlantTree}
+            onOpenWishingBoard={() => setShowWishingBoard(true)}
+            orbitTurbo={orbitTurbo}
+            archeryShot={archeryShot}
+            onArcheryHit={handleArcheryHit}
+            onNearStageChange={setNearGsgStage}
+            onFullInteractTargetChange={setFullInteractTarget}
             isGameComplete={isGameComplete}
             onSelectZone={handleSelectZone}
             onJump={handleJumpSfx}
@@ -2332,6 +2608,27 @@ export default function Campus3DExperience({
       )}
 
       {/* ===================================================================== */}
+      {/* GAME 8: ARENA PANAHAN UKM OVERLAY (MODE FULL)                         */}
+      {/* ===================================================================== */}
+      {gameMode === "archery" && !isGameComplete && (
+        <ArcheryOverlay
+          arrowsLeft={archeryArrowsLeft}
+          score={archeryScore}
+          lastHitText={archeryLastHit}
+          isArrowFlying={isArrowFlying}
+          onShoot={handleArcheryShoot}
+          onExit={() => startMode("free-roam")}
+        />
+      )}
+
+      {/* ===================================================================== */}
+      {/* PAPAN MADING / POHON HARAPAN 3D LIVE MODAL (SUPABASE — MODE FULL)     */}
+      {/* ===================================================================== */}
+      {showWishingBoard && (
+        <WishingBoardModal onClose={() => setShowWishingBoard(false)} />
+      )}
+
+      {/* ===================================================================== */}
       {/* SIMULATOR TELESKOP OAIL MODAL                                         */}
       {/* ===================================================================== */}
       {showTelescope && (
@@ -2353,7 +2650,7 @@ export default function Campus3DExperience({
       )}
 
       {/* ===================================================================== */}
-      {/* MODAL PILIH 7 MINI-GAME + SWITCH MODE RINGAN / FULL                   */}
+      {/* MODAL PILIH 8 MINI-GAME + SWITCH MODE RINGAN / FULL                   */}
       {/* ===================================================================== */}
       {showGamePicker && (
         <div className="absolute inset-0 z-30 flex items-center justify-center bg-[#020617]/80 p-3 backdrop-blur-sm sm:p-4">
@@ -2364,7 +2661,7 @@ export default function Campus3DExperience({
                   Pilih Mini-Game &amp; Mode 3D ITERA
                 </h3>
                 <p className="mt-0.5 text-xs text-slate-400">
-                  Pilih salah satu dari 7 mini-game seru atau atur mode performa
+                  Pilih salah satu dari 8 mini-game seru atau atur mode performa
                   HP di bawah ini:
                 </p>
               </div>
@@ -2516,7 +2813,9 @@ export default function Campus3DExperience({
                       ? "Album Foto"
                       : gameMode === "kantin-rush"
                         ? "Pesanan Terlayani"
-                        : "Waktu Tempuh"}
+                        : gameMode === "archery"
+                          ? "Jumlah Panah"
+                          : "Waktu Tempuh"}
                 </p>
                 <p className="mt-0.5 font-display text-lg font-extrabold text-emerald-400 sm:text-xl">
                   {gameMode === "geoguessr"
@@ -2525,7 +2824,9 @@ export default function Campus3DExperience({
                       ? `${capturedPhotos.length} / ${PHOTO_HUNT_MISSIONS.length}`
                       : gameMode === "kantin-rush"
                         ? `${kantinServedCount} porsi`
-                        : formatTimer(elapsedSec)}
+                        : gameMode === "archery"
+                          ? "5 / 5 Panah"
+                          : formatTimer(elapsedSec)}
                 </p>
               </div>
             </div>

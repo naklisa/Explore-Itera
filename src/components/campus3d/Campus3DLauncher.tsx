@@ -31,7 +31,7 @@ const Campus3DExperience = dynamic(() => import("./Campus3DExperience"), {
         <Loader2 className="h-7 w-7 animate-spin" />
       </div>
       <p className="mt-4 font-display text-lg font-extrabold">
-        Memuat Peta 3D &amp; 7 Permainan Kampus ITERA...
+        Memuat Peta 3D &amp; 8 Permainan Kampus ITERA...
       </p>
       <p className="mt-1 max-w-md text-xs text-slate-300">
         Menyiapkan 25 gedung asli ITERA, langit senja baru, teleskop OAIL, serta
@@ -151,7 +151,7 @@ export function Campus3DLauncher() {
             </span>
             <span className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-slate-300">
               <Gamepad2 className="h-3.5 w-3.5 text-[#F59E0B]" />
-              Hingga 7 Mini-Game • Pose Selfie • Teleskop OAIL
+              Hingga 8 Mini-Game • Pose Selfie • Teleskop OAIL
             </span>
           </div>
 
@@ -216,10 +216,10 @@ export function Campus3DLauncher() {
                 )}
               </div>
               <p className="mt-1.5 text-xs leading-relaxed text-slate-300">
-                Bayangan &amp; awan bergerak, lampu jalan malam, lalu lintas +{" "}
-                <strong className="text-white">Naik Bus ITERA</strong>,{" "}
-                <strong className="text-white">10 Kucing Kampus</strong>, plus{" "}
-                <strong className="text-white">semua 7 Mini-Game</strong>{" "}
+                Bayangan, lampu jalan malam, Panggung Konser GSG, Science Park,
+                Mading Harapan, Roket Air, Jembatan Embung, 10 Kucing &amp; 10
+                Pohon, Naik Bus ITERA, plus{" "}
+                <strong className="text-white">semua 8 Mini-Game</strong>{" "}
                 terbuka!
               </p>
             </button>

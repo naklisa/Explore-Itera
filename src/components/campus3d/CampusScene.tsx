@@ -14,6 +14,7 @@ import { Html, OrbitControls, Stars } from "@react-three/drei";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import * as THREE from "three";
 import {
+  ARCHERY_ARENA,
   BUILDING_COLLIDERS,
   BUS_DRIVER_MISSIONS,
   BUS_DRIVER_START,
@@ -21,20 +22,28 @@ import {
   CAMPUS_BUS_LOOP_POINTS,
   CAMPUS_CATS,
   CAMPUS_ZONES,
+  EMBUNG_FEED_SPOTS,
   ENERGY_NIGHT_START,
   ENERGY_NODES,
+  FOREST_PLANT_SPOTS,
   FREE_ROAM_START,
+  GSG_STAGE_POS,
   MABA_SPRINT_CHECKPOINTS,
   MABA_SPRINT_START,
   OVERVIEW_CAMERA,
+  SCIENCE_PARK_POS,
   SCOOTER_RACE_START,
   SCOOTER_RINGS,
   SPRINT_BOOST_PADS,
   SPRINT_HURDLES,
+  WATER_ROCKET_POS,
+  WISHING_BOARD_POS,
   WORLD_BOUNDS,
+  getEmbungEBridgeHeight,
   getZoneById,
   type AvatarEmote,
   type CampusCatSpec,
+  type ForestPlantSpot,
   type GameMode,
   type PhotoMission,
   type QualityTier,
@@ -46,6 +55,19 @@ import { CampusLife } from "./CampusLife";
 import { CampusSkyDome } from "./CampusSkyDome";
 import { CampusEnvironmentProps } from "./CampusEnvironmentProps";
 import { CampusCats } from "./CampusCats";
+import {
+  CampusFullWorldExtras,
+  type ArcheryShotSpec,
+} from "./CampusFullWorldExtras";
+import { CampusAvatarDust } from "./CampusAvatarDust";
+
+export type FullInteractTarget =
+  | { kind: "feed"; embungId: "embung-c" | "embung-e"; label: string }
+  | { kind: "rocket" }
+  | { kind: "archery" }
+  | { kind: "plant"; spot: ForestPlantSpot }
+  | { kind: "wishing" }
+  | { kind: "science" };
 
 /** Cek tabrakan AABB avatar/skuter/bus terhadap seluruh dinding bangunan */
 function collidesWithBuildings(x: number, z: number, radius: number): boolean {
@@ -142,6 +164,17 @@ interface CampusSceneProps {
   // Game 6: Bus Driver (Mode Full)
   busMissionIndex: number;
   onBusMissionHit: (nextIndex: number) => void;
+  // 9 Fitur Eksklusif Mode Full
+  feedEmbungEvent: { embungId: "embung-c" | "embung-e"; nonce: number } | null;
+  rocketLaunchNonce: number;
+  plantedTreeIds: string[];
+  onPlantTree: (spot: ForestPlantSpot) => void;
+  onOpenWishingBoard: () => void;
+  orbitTurbo: boolean;
+  archeryShot: ArcheryShotSpec | null;
+  onArcheryHit: (points: number, label: string) => void;
+  onNearStageChange: (near: boolean) => void;
+  onFullInteractTargetChange: (target: FullInteractTarget | null) => void;
   // Shared
   isGameComplete: boolean;
   onSelectZone: (zoneId: ZoneId) => void;
@@ -729,6 +762,16 @@ export const CampusScene = forwardRef<CampusSceneHandle, CampusSceneProps>(
       onScooterRingPass,
       busMissionIndex,
       onBusMissionHit,
+      feedEmbungEvent,
+      rocketLaunchNonce,
+      plantedTreeIds,
+      onPlantTree,
+      onOpenWishingBoard,
+      orbitTurbo,
+      archeryShot,
+      onArcheryHit,
+      onNearStageChange,
+      onFullInteractTargetChange,
       isGameComplete,
       onSelectZone,
       onJump,
@@ -838,6 +881,10 @@ export const CampusScene = forwardRef<CampusSceneHandle, CampusSceneProps>(
     const lastNearbyZoneRef = useRef<ZoneId | null>(null);
     const lastNearbyStopRef = useRef<string | null>(null);
     const lastNearbyCatRef = useRef<string | null>(null);
+    const lastNearStageRef = useRef(false);
+    const lastFullTargetKeyRef = useRef("");
+    const isMovingRef = useRef(false);
+    const landedNonceRef = useRef(0);
     const busLoopProgressRef = useRef(0);
     const prevRidingBusRef = useRef(false);
 
@@ -923,9 +970,13 @@ export const CampusScene = forwardRef<CampusSceneHandle, CampusSceneProps>(
         lastNearbyZoneRef.current = null;
         lastNearbyStopRef.current = null;
         lastNearbyCatRef.current = null;
+        lastNearStageRef.current = false;
+        lastFullTargetKeyRef.current = "";
         onNearbyZoneChange(null);
         onNearbyBusStopChange(null);
         onNearbyCatChange(null);
+        onNearStageChange(false);
+        onFullInteractTargetChange(null);
         if (boostStateRef.current) {
           boostStateRef.current = false;
           onBoostChanged(false);
@@ -935,6 +986,8 @@ export const CampusScene = forwardRef<CampusSceneHandle, CampusSceneProps>(
       gameMode,
       lookRef,
       onBoostChanged,
+      onFullInteractTargetChange,
+      onNearStageChange,
       onNearbyBusStopChange,
       onNearbyCatChange,
       onNearbyZoneChange,
@@ -1139,6 +1192,7 @@ export const CampusScene = forwardRef<CampusSceneHandle, CampusSceneProps>(
           }
           avatarVelYRef.current = 0;
           input.jumpQueued = false;
+          isMovingRef.current = false;
         } else {
           let rawRight = input.moveX;
           let rawForward = -input.moveZ;
@@ -1196,11 +1250,17 @@ export const CampusScene = forwardRef<CampusSceneHandle, CampusSceneProps>(
             avatarYawRef.current = look.yaw;
           }
 
+          // Ketinggian pijakan (mengikuti lengkungan Jembatan Kayu Embung E di Mode Full!)
+          const groundY =
+            qualityTier === "full" && !isDrivingBus
+              ? getEmbungEBridgeHeight(pos.x, pos.z)
+              : 0;
+
           // Jump physics (dimatikan saat nyetir Bus atau pose Selfie)
           if (input.jumpQueued) {
             input.jumpQueued = false;
             if (
-              pos.y <= 0.05 &&
+              pos.y <= groundY + 0.08 &&
               !isGameComplete &&
               !isDrivingBus &&
               !isSelfieMode
@@ -1211,10 +1271,20 @@ export const CampusScene = forwardRef<CampusSceneHandle, CampusSceneProps>(
           }
           avatarVelYRef.current -= 22 * delta;
           pos.y += avatarVelYRef.current * delta;
-          if (pos.y < 0) {
-            pos.y = 0;
+          if (pos.y < groundY) {
+            if (avatarVelYRef.current < -3.2) {
+              landedNonceRef.current += 1;
+            }
+            pos.y = groundY;
             avatarVelYRef.current = 0;
           }
+
+          isMovingRef.current =
+            mag > 0.15 &&
+            pos.y <= groundY + 0.12 &&
+            !isDrivingBus &&
+            !isSelfieMode &&
+            !isGameComplete;
         }
 
         avatarGroupRef.current.position.copy(pos);
@@ -1353,6 +1423,93 @@ export const CampusScene = forwardRef<CampusSceneHandle, CampusSceneProps>(
             if (closestCatId !== lastNearbyCatRef.current) {
               lastNearbyCatRef.current = closestCatId;
               onNearbyCatChange(closestCatId);
+            }
+
+            // 1. Panggung Konser Mini GSG (musik otomatis berubah saat dekat!)
+            const isNearStage =
+              Math.hypot(pos.x - GSG_STAGE_POS[0], pos.z - GSG_STAGE_POS[2]) <
+              16.5;
+            if (isNearStage !== lastNearStageRef.current) {
+              lastNearStageRef.current = isNearStage;
+              onNearStageChange(isNearStage);
+            }
+
+            // 2. Deteksi 1 Target Interaksi Mode Full terdekat (tetap rapi 1 tombol!)
+            let nextFullTarget: FullInteractTarget | null = null;
+            if (!isAutoRidingBus) {
+              // Prioritas 1: Petak Tanam Pohon Forest Campus yang belum ditanam
+              let closestSpot: ForestPlantSpot | null = null;
+              let spotDist = 5.6;
+              for (const sp of FOREST_PLANT_SPOTS) {
+                if (plantedTreeIds.includes(sp.id)) continue;
+                const d = Math.hypot(
+                  pos.x - sp.position[0],
+                  pos.z - sp.position[2]
+                );
+                if (d < spotDist) {
+                  spotDist = d;
+                  closestSpot = sp;
+                }
+              }
+
+              if (closestSpot) {
+                nextFullTarget = { kind: "plant", spot: closestSpot };
+              } else if (
+                Math.hypot(
+                  pos.x - WATER_ROCKET_POS[0],
+                  pos.z - WATER_ROCKET_POS[2]
+                ) < 8.5
+              ) {
+                nextFullTarget = { kind: "rocket" };
+              } else if (
+                Math.hypot(
+                  pos.x - ARCHERY_ARENA.standPos[0],
+                  pos.z - ARCHERY_ARENA.standPos[2]
+                ) < 7.5
+              ) {
+                nextFullTarget = { kind: "archery" };
+              } else if (
+                Math.hypot(
+                  pos.x - WISHING_BOARD_POS[0],
+                  pos.z - WISHING_BOARD_POS[2]
+                ) < 7.2
+              ) {
+                nextFullTarget = { kind: "wishing" };
+              } else if (
+                Math.hypot(
+                  pos.x - SCIENCE_PARK_POS[0],
+                  pos.z - SCIENCE_PARK_POS[2]
+                ) < 9.5
+              ) {
+                nextFullTarget = { kind: "science" };
+              } else {
+                for (const feed of EMBUNG_FEED_SPOTS) {
+                  const d = Math.hypot(
+                    pos.x - feed.waterCenter[0],
+                    pos.z - feed.waterCenter[2]
+                  );
+                  if (d < feed.triggerRadius) {
+                    nextFullTarget = {
+                      kind: "feed",
+                      embungId: feed.id,
+                      label: feed.label,
+                    };
+                    break;
+                  }
+                }
+              }
+            }
+
+            const nextKey = nextFullTarget
+              ? nextFullTarget.kind === "plant"
+                ? `plant:${nextFullTarget.spot.id}`
+                : nextFullTarget.kind === "feed"
+                  ? `feed:${nextFullTarget.embungId}`
+                  : nextFullTarget.kind
+              : "";
+            if (nextKey !== lastFullTargetKeyRef.current) {
+              lastFullTargetKeyRef.current = nextKey;
+              onFullInteractTargetChange(nextFullTarget);
             }
           }
         } else if (gameMode === "maba-sprint" && !isGameComplete) {
@@ -1576,7 +1733,7 @@ export const CampusScene = forwardRef<CampusSceneHandle, CampusSceneProps>(
           }}
         />
 
-        {/* Detail Lingkungan Ekstra, Lalu Lintas, NPC & 10 Kucing Kampus (Khusus Mode Full!) */}
+        {/* Detail Lingkungan Ekstra, Lalu Lintas, NPC, 10 Kucing & 9 Fitur Mode Full! */}
         {qualityTier === "full" && (
           <>
             <CampusEnvironmentProps timeOfDay={timeOfDay} />
@@ -1591,7 +1748,28 @@ export const CampusScene = forwardRef<CampusSceneHandle, CampusSceneProps>(
               recentPetCatId={recentPetCatId}
               onPetCat={onPetCat}
             />
+            <CampusFullWorldExtras
+              timeOfDay={timeOfDay}
+              gameMode={gameMode}
+              feedEmbungEvent={feedEmbungEvent}
+              rocketLaunchNonce={rocketLaunchNonce}
+              plantedTreeIds={plantedTreeIds}
+              onPlantTree={onPlantTree}
+              onOpenWishingBoard={onOpenWishingBoard}
+              orbitTurbo={orbitTurbo}
+              archeryShot={archeryShot}
+              onArcheryHit={onArcheryHit}
+            />
           </>
+        )}
+
+        {/* Partikel Debu Lari & Mendarat Avatar (Khusus Mode Full) */}
+        {isPlayableMode && qualityTier === "full" && (
+          <CampusAvatarDust
+            avatarPosRef={avatarPosRef}
+            isMovingRef={isMovingRef}
+            landedNonceRef={landedNonceRef}
+          />
         )}
 
         {/* Pin 25 Gedung Mandiri (Disembunyikan di GeoGuessr, Photo Hunt, Kantin Rush, & Selfie) */}
