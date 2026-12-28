@@ -4,10 +4,14 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react
 import {
   AlertCircle,
   CheckCircle2,
+  Clock,
+  Heart,
   Loader2,
   MessageSquarePlus,
+  Quote,
   RefreshCw,
   Send,
+  Shuffle,
   Sparkles,
 } from "lucide-react";
 import { createBrowserSupabaseClient } from "@/lib/supabase/client";
@@ -28,12 +32,73 @@ export interface StudentMessageRow {
   created_at: string;
 }
 
-const PAGE_SIZE = 9;
+const PAGE_SIZE = 10;
 const MAX_NAME_LEN = STUDENT_MSG_MAX_NAME;
 const MAX_TAG_LEN = STUDENT_MSG_MAX_TAG;
 const MAX_MSG_LEN = STUDENT_MSG_MAX_BODY;
 const COOLDOWN_MS = STUDENT_MSG_COOLDOWN_MS;
 const COOLDOWN_STORAGE_KEY = "explore_itera_wall_cooldown_until";
+const CHEERS_STORAGE_KEY = "explore_itera_wall_cheers";
+
+interface NoteTheme {
+  card: string;
+  tape: string;
+  avatar: string;
+  tag: string;
+  quote: string;
+  tilt: string;
+}
+
+const NOTE_THEMES: NoteTheme[] = [
+  {
+    card: "border-amber-200/90 bg-amber-50/80 dark:border-amber-500/25 dark:bg-amber-950/25",
+    tape: "bg-amber-400/75 dark:bg-amber-400/50",
+    avatar: "from-amber-400 to-orange-500 text-[#0F172A]",
+    tag: "bg-amber-500/15 text-amber-900 dark:bg-amber-400/15 dark:text-amber-300",
+    quote: "text-amber-500/15 dark:text-amber-400/10",
+    tilt: "sm:-rotate-[0.75deg]",
+  },
+  {
+    card: "border-sky-200/90 bg-sky-50/80 dark:border-sky-500/25 dark:bg-sky-950/25",
+    tape: "bg-sky-400/75 dark:bg-sky-400/50",
+    avatar: "from-sky-500 to-blue-600 text-white",
+    tag: "bg-sky-500/15 text-sky-900 dark:bg-sky-400/15 dark:text-sky-300",
+    quote: "text-sky-500/15 dark:text-sky-400/10",
+    tilt: "sm:rotate-[0.7deg]",
+  },
+  {
+    card: "border-emerald-200/90 bg-emerald-50/80 dark:border-emerald-500/25 dark:bg-emerald-950/25",
+    tape: "bg-emerald-400/75 dark:bg-emerald-400/50",
+    avatar: "from-emerald-500 to-teal-600 text-white",
+    tag: "bg-emerald-500/15 text-emerald-900 dark:bg-emerald-400/15 dark:text-emerald-300",
+    quote: "text-emerald-500/15 dark:text-emerald-400/10",
+    tilt: "sm:-rotate-[0.45deg]",
+  },
+  {
+    card: "border-violet-200/90 bg-violet-50/80 dark:border-violet-500/25 dark:bg-violet-950/25",
+    tape: "bg-violet-400/75 dark:bg-violet-400/50",
+    avatar: "from-violet-500 to-indigo-600 text-white",
+    tag: "bg-violet-500/15 text-violet-900 dark:bg-violet-400/15 dark:text-violet-300",
+    quote: "text-violet-500/15 dark:text-violet-400/10",
+    tilt: "sm:rotate-[0.8deg]",
+  },
+  {
+    card: "border-rose-200/90 bg-rose-50/80 dark:border-rose-500/25 dark:bg-rose-950/25",
+    tape: "bg-rose-400/75 dark:bg-rose-400/50",
+    avatar: "from-rose-500 to-pink-600 text-white",
+    tag: "bg-rose-500/15 text-rose-900 dark:bg-rose-400/15 dark:text-rose-300",
+    quote: "text-rose-500/15 dark:text-rose-400/10",
+    tilt: "sm:-rotate-[0.6deg]",
+  },
+];
+
+function getThemeForId(id: string): NoteTheme {
+  let hash = 0;
+  for (let i = 0; i < id.length; i++) {
+    hash = (hash * 31 + id.charCodeAt(i)) >>> 0;
+  }
+  return NOTE_THEMES[hash % NOTE_THEMES.length];
+}
 
 function getInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -64,10 +129,16 @@ export function StudentWallSection() {
   const supabase = useMemo(() => createBrowserSupabaseClient(), []);
 
   const [messages, setMessages] = useState<StudentMessageRow[]>([]);
+  const [totalCount, setTotalCount] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [hasMore, setHasMore] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
+
+  // Urutan tampilan & reaksi ringan Semangat (tersimpan di perangkat)
+  const [sortMode, setSortMode] = useState<"latest" | "random">("latest");
+  const [shuffleSeed, setShuffleSeed] = useState(0);
+  const [cheeredIds, setCheeredIds] = useState<string[]>([]);
 
   // Form states
   const [authorName, setAuthorName] = useState("");
@@ -77,6 +148,20 @@ export function StudentWallSection() {
   const [formError, setFormError] = useState<string | null>(null);
   const [formSuccess, setFormSuccess] = useState<string | null>(null);
   const [cooldownLeftSec, setCooldownLeftSec] = useState(0);
+
+  // Muat daftar pesan yang pernah disemangati di perangkat ini
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(CHEERS_STORAGE_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw) as unknown;
+      if (Array.isArray(parsed)) {
+        setCheeredIds(parsed.filter((x): x is string => typeof x === "string"));
+      }
+    } catch {
+      // Abaikan jika browser memblokir localStorage
+    }
+  }, []);
 
   // Cek cooldown tersimpan di localStorage agar tidak bisa spam beruntun
   useEffect(() => {
@@ -111,9 +196,11 @@ export function StudentWallSection() {
       setLoadError(null);
 
       try {
-        const { data, error } = await supabase
+        const { data, error, count } = await supabase
           .from("student_messages")
-          .select("id, author_name, school_or_target, message, created_at")
+          .select("id, author_name, school_or_target, message, created_at", {
+            count: "exact",
+          })
           .eq("is_visible", true)
           .order("created_at", { ascending: false })
           .range(offset, offset + PAGE_SIZE);
@@ -129,6 +216,9 @@ export function StudentWallSection() {
         const nextHasMore = rows.length > PAGE_SIZE;
         const sliced = nextHasMore ? rows.slice(0, PAGE_SIZE) : rows;
 
+        if (typeof count === "number") {
+          setTotalCount(count);
+        }
         setHasMore(nextHasMore);
         setMessages((prev) => (append ? [...prev, ...sliced] : sliced));
       } catch {
@@ -144,6 +234,33 @@ export function StudentWallSection() {
   useEffect(() => {
     void fetchMessages(0, false);
   }, [fetchMessages]);
+
+  const toggleCheer = (id: string) => {
+    setCheeredIds((prev) => {
+      const next = prev.includes(id)
+        ? prev.filter((item) => item !== id)
+        : [...prev, id];
+      try {
+        window.localStorage.setItem(CHEERS_STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // Abaikan jika localStorage diblokir
+      }
+      return next;
+    });
+  };
+
+  const displayedMessages = useMemo(() => {
+    if (sortMode === "latest") return messages;
+    const copy = [...messages];
+    // Deterministic Fisher-Yates shuffle berdasarkan shuffleSeed
+    let s = (shuffleSeed + 1) * 2654435761;
+    for (let i = copy.length - 1; i > 0; i--) {
+      s = (s * 1664525 + 1013904223) >>> 0;
+      const j = s % (i + 1);
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy;
+  }, [messages, sortMode, shuffleSeed]);
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -213,6 +330,8 @@ export function StudentWallSection() {
 
       if (result.data) {
         setMessages((prev) => [result.data as StudentMessageRow, ...prev]);
+        setTotalCount((prev) => (typeof prev === "number" ? prev + 1 : 1));
+        setSortMode("latest");
       } else {
         void fetchMessages(0, false);
       }
@@ -220,7 +339,7 @@ export function StudentWallSection() {
       setAuthorName("");
       setSchoolOrTarget("");
       setMessageText("");
-      setFormSuccess("Pesanmu berhasil tampil di papan calon maba ITERA!");
+      setFormSuccess("Pesanmu berhasil ditempel di Mading Calon Maba ITERA!");
 
       try {
         window.localStorage.setItem(
@@ -238,6 +357,8 @@ export function StudentWallSection() {
     }
   };
 
+  const countLabel = totalCount ?? messages.length;
+
   return (
     <section className="border-t border-slate-200/80 bg-[#F8FAFC] pb-24 pt-12 dark:border-slate-800/80 dark:bg-[#0B1222] sm:pb-28 sm:pt-16">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
@@ -246,14 +367,14 @@ export function StudentWallSection() {
           <div className="max-w-2xl">
             <p className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#B45309] dark:text-[#F59E0B]">
               <Sparkles className="h-3.5 w-3.5" />
-              Papan Pesan Calon Maba ITERA 2027
+              Mading Harapan Calon Maba ITERA 2027
             </p>
             <h2 className="mt-1 font-display text-2xl font-extrabold tracking-tight text-[#0F172A] dark:text-white sm:text-3xl">
               Tulis Pesan, Doa, atau Target Jurusanmu
             </h2>
             <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-400">
-              Bagikan semangatmu buat masuk ITERA bareng teman-teman SMA lainnya.
-              Tidak perlu login — cukup tulis nama dan pesan singkatmu.
+              Tempel catatan semangatmu di mading digital bareng teman-teman SMA
+              lainnya. Tidak perlu login — cukup tulis nama dan pesan singkatmu.
             </p>
           </div>
 
@@ -263,14 +384,16 @@ export function StudentWallSection() {
             disabled={loading}
             className="inline-flex min-h-[40px] w-fit items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-[#0F172A] shadow-2xs transition hover:border-[#0F172A] disabled:opacity-60 dark:border-slate-700 dark:bg-[#0F172A] dark:text-slate-200 dark:hover:border-[#F59E0B]"
           >
-            <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
-            Segarkan Pesan
+            <RefreshCw
+              className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`}
+            />
+            Segarkan Mading
           </button>
         </div>
 
         <div className="grid gap-6 lg:grid-cols-12 lg:items-start">
           {/* Form Kirim Pesan */}
-          <div className="lg:col-span-4">
+          <div className="lg:sticky lg:top-24 lg:col-span-4">
             <form
               onSubmit={handleSubmit}
               className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-[#0F172A] sm:p-6"
@@ -281,10 +404,10 @@ export function StudentWallSection() {
                 </div>
                 <div>
                   <h3 className="font-display text-base font-extrabold text-[#0F172A] dark:text-white">
-                    Kirim Pesanmu
+                    Tempel Catatanmu
                   </h3>
                   <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                    Langsung tampil publik di halaman ini
+                    Langsung tampil publik di mading ini
                   </p>
                 </div>
               </div>
@@ -310,7 +433,7 @@ export function StudentWallSection() {
                     value={authorName}
                     onChange={(e) => setAuthorName(e.target.value)}
                     placeholder="Contoh: Raka"
-                    className="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-3.5 py-2.5 text-sm text-[#0F172A] placeholder:text-slate-400 focus:border-[#F59E0B] focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-[#131C31] dark:text-white dark:placeholder:text-slate-500 dark:focus:border-[#F59E0B]"
+                    className="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-3.5 py-2.5 text-sm text-[#0F172A] placeholder:text-slate-400 transition focus:border-[#F59E0B] focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-[#131C31] dark:text-white dark:placeholder:text-slate-500 dark:focus:border-[#F59E0B] dark:focus:bg-[#0B1222]"
                   />
                 </div>
 
@@ -321,7 +444,9 @@ export function StudentWallSection() {
                       className="text-xs font-bold text-[#0F172A] dark:text-slate-200"
                     >
                       Asal SMA / Prodi Impian{" "}
-                      <span className="font-normal text-slate-400">(opsional)</span>
+                      <span className="font-normal text-slate-400">
+                        (opsional)
+                      </span>
                     </label>
                     <span className="text-[11px] text-slate-400">
                       {schoolOrTarget.length}/{MAX_TAG_LEN}
@@ -334,7 +459,7 @@ export function StudentWallSection() {
                     value={schoolOrTarget}
                     onChange={(e) => setSchoolOrTarget(e.target.value)}
                     placeholder="Contoh: SMAN 1 • Teknik Informatika"
-                    className="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-3.5 py-2.5 text-sm text-[#0F172A] placeholder:text-slate-400 focus:border-[#F59E0B] focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-[#131C31] dark:text-white dark:placeholder:text-slate-500 dark:focus:border-[#F59E0B]"
+                    className="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-3.5 py-2.5 text-sm text-[#0F172A] placeholder:text-slate-400 transition focus:border-[#F59E0B] focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-[#131C31] dark:text-white dark:placeholder:text-slate-500 dark:focus:border-[#F59E0B] dark:focus:bg-[#0B1222]"
                   />
                 </div>
 
@@ -344,7 +469,8 @@ export function StudentWallSection() {
                       htmlFor="wall-message-text"
                       className="text-xs font-bold text-[#0F172A] dark:text-slate-200"
                     >
-                      Isi Pesan / Harapan <span className="text-rose-500">*</span>
+                      Isi Pesan / Harapan{" "}
+                      <span className="text-rose-500">*</span>
                     </label>
                     <span className="text-[11px] text-slate-400">
                       {messageText.length}/{MAX_MSG_LEN}
@@ -358,7 +484,7 @@ export function StudentWallSection() {
                     value={messageText}
                     onChange={(e) => setMessageText(e.target.value)}
                     placeholder="Contoh: Bismillah lolos SNBP Teknik Informatika ITERA 2027!"
-                    className="w-full resize-none rounded-xl border border-slate-200 bg-[#F8FAFC] px-3.5 py-2.5 text-sm text-[#0F172A] placeholder:text-slate-400 focus:border-[#F59E0B] focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-[#131C31] dark:text-white dark:placeholder:text-slate-500 dark:focus:border-[#F59E0B]"
+                    className="w-full resize-none rounded-xl border border-slate-200 bg-[#F8FAFC] px-3.5 py-2.5 text-sm text-[#0F172A] placeholder:text-slate-400 transition focus:border-[#F59E0B] focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-[#131C31] dark:text-white dark:placeholder:text-slate-500 dark:focus:border-[#F59E0B] dark:focus:bg-[#0B1222]"
                   />
                 </div>
 
@@ -384,14 +510,14 @@ export function StudentWallSection() {
                   {submitting ? (
                     <>
                       <Loader2 className="h-4 w-4 animate-spin" />
-                      Mengirim...
+                      Menempel catatan...
                     </>
                   ) : cooldownLeftSec > 0 ? (
                     <>Tunggu {formatCooldownLabel(cooldownLeftSec)}...</>
                   ) : (
                     <>
                       <Send className="h-4 w-4" />
-                      Kirim ke Papan Pesan
+                      Tempel di Mading Harapan
                     </>
                   )}
                 </button>
@@ -399,24 +525,66 @@ export function StudentWallSection() {
             </form>
           </div>
 
-          {/* Daftar Kartu Pesan Siswa */}
+          {/* Mading Sticky Notes Masonry */}
           <div className="lg:col-span-8">
+            {/* Bar Statistik + Switch Urutan (Terbaru / Acak) */}
+            {supabase && !loading && !loadError && messages.length > 0 && (
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-slate-200/80 bg-white/80 px-4 py-2.5 shadow-2xs dark:border-slate-800 dark:bg-[#0F172A]/85">
+                <p className="text-xs font-bold text-slate-600 dark:text-slate-300">
+                  <strong className="font-display text-sm font-extrabold text-[#0F172A] dark:text-[#F59E0B]">
+                    {countLabel.toLocaleString("id-ID")}
+                  </strong>{" "}
+                  catatan harapan sudah tertempel di mading
+                </p>
+
+                <div className="flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-100/80 p-0.5 dark:border-slate-700 dark:bg-slate-900">
+                  <button
+                    type="button"
+                    onClick={() => setSortMode("latest")}
+                    className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-extrabold transition ${
+                      sortMode === "latest"
+                        ? "bg-[#0F172A] text-[#F59E0B] shadow-xs dark:bg-[#F59E0B] dark:text-[#0F172A]"
+                        : "text-slate-600 hover:text-[#0F172A] dark:text-slate-400 dark:hover:text-white"
+                    }`}
+                  >
+                    <Clock className="h-3 w-3" />
+                    Terbaru
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSortMode("random");
+                      setShuffleSeed((prev) => prev + 1);
+                    }}
+                    className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-extrabold transition ${
+                      sortMode === "random"
+                        ? "bg-[#0F172A] text-[#F59E0B] shadow-xs dark:bg-[#F59E0B] dark:text-[#0F172A]"
+                        : "text-slate-600 hover:text-[#0F172A] dark:text-slate-400 dark:hover:text-white"
+                    }`}
+                  >
+                    <Shuffle className="h-3 w-3" />
+                    Acak
+                  </button>
+                </div>
+              </div>
+            )}
+
             {!supabase ? (
               <div className="rounded-3xl border border-dashed border-slate-300 bg-white/70 p-8 text-center dark:border-slate-700 dark:bg-[#0F172A]/60">
                 <p className="text-sm font-bold text-[#0F172A] dark:text-white">
-                  Papan pesan siap diaktifkan
+                  Mading pesan siap diaktifkan
                 </p>
                 <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                  Hubungkan environment Supabase agar pesan pengunjung tersimpan
-                  secara real-time.
+                  Hubungkan environment Supabase agar catatan pengunjung
+                  tersimpan secara real-time.
                 </p>
               </div>
             ) : loading ? (
-              <div className="grid gap-3.5 sm:grid-cols-2">
+              <div className="grid gap-4 sm:grid-cols-2">
                 {Array.from({ length: 4 }).map((_, idx) => (
                   <div
                     key={idx}
-                    className="h-32 animate-pulse rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-[#0F172A]"
+                    className="h-36 animate-pulse rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-[#0F172A]"
                   >
                     <div className="flex items-center gap-2.5">
                       <div className="h-9 w-9 rounded-full bg-slate-200 dark:bg-slate-800" />
@@ -443,59 +611,99 @@ export function StudentWallSection() {
                   sudah dijalankan di Supabase.
                 </p>
               </div>
-            ) : messages.length === 0 ? (
+            ) : displayedMessages.length === 0 ? (
               <div className="rounded-3xl border border-dashed border-slate-300 bg-white p-8 text-center dark:border-slate-700 dark:bg-[#0F172A]">
                 <p className="font-display text-base font-extrabold text-[#0F172A] dark:text-white">
-                  Belum ada pesan yang masuk
+                  Belum ada catatan yang ditempel
                 </p>
                 <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                  Jadilah siswa pertama yang menuliskan doa, salam, atau target
+                  Jadilah siswa pertama yang menempel doa, salam, atau target
                   prodi ITERA 2027 di formulir samping!
                 </p>
               </div>
             ) : (
               <>
-                <div className="grid gap-3.5 sm:grid-cols-2">
-                  {messages.map((item) => (
-                    <article
-                      key={item.id}
-                      className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs transition hover:border-[#D4AF37]/80 dark:border-slate-800 dark:bg-[#0F172A]"
-                    >
-                      <div>
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="flex min-w-0 items-center gap-2.5">
-                            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#0F172A] font-display text-xs font-extrabold text-[#F59E0B] ring-1 ring-[#D4AF37]/40 dark:bg-slate-800">
-                              {getInitials(item.author_name)}
-                            </div>
-                            <div className="min-w-0">
-                              <h4 className="truncate font-display text-sm font-extrabold text-[#0F172A] dark:text-white">
-                                {item.author_name}
-                              </h4>
-                              {item.school_or_target && (
-                                <p className="truncate text-[11px] font-semibold text-[#B45309] dark:text-[#F59E0B]">
-                                  {item.school_or_target}
-                                </p>
-                              )}
+                <div className="columns-1 gap-4 space-y-4 pt-2 sm:columns-2">
+                  {displayedMessages.map((item) => {
+                    const theme = getThemeForId(item.id);
+                    const isCheered = cheeredIds.includes(item.id);
+                    return (
+                      <article
+                        key={item.id}
+                        className={`group relative break-inside-avoid rounded-2xl border p-4 pt-5 shadow-xs transition duration-200 hover:z-10 hover:-translate-y-0.5 hover:rotate-0 hover:shadow-md ${theme.card} ${theme.tilt}`}
+                      >
+                        {/* Aksen Selotip / Pin Atas Sticky Note */}
+                        <span
+                          aria-hidden="true"
+                          className={`pointer-events-none absolute -top-2 left-1/2 h-3.5 w-12 -translate-x-1/2 rounded-sm shadow-2xs ${theme.tape}`}
+                        />
+
+                        {/* Aksen Tanda Kutip Besar Samar */}
+                        <Quote
+                          aria-hidden="true"
+                          className={`pointer-events-none absolute right-3 top-3 h-10 w-10 ${theme.quote}`}
+                        />
+
+                        <div className="relative">
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="flex min-w-0 items-center gap-2.5">
+                              <div
+                                className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br font-display text-xs font-extrabold shadow-xs ${theme.avatar}`}
+                              >
+                                {getInitials(item.author_name)}
+                              </div>
+                              <div className="min-w-0">
+                                <h4 className="truncate font-display text-sm font-extrabold text-[#0F172A] dark:text-white">
+                                  {item.author_name}
+                                </h4>
+                                <time
+                                  dateTime={item.created_at}
+                                  className="block text-[10px] font-semibold text-slate-500 dark:text-slate-400"
+                                >
+                                  {formatRelativeTime(item.created_at)}
+                                </time>
+                              </div>
                             </div>
                           </div>
-                          <time
-                            dateTime={item.created_at}
-                            className="shrink-0 text-[10px] font-semibold text-slate-400"
-                          >
-                            {formatRelativeTime(item.created_at)}
-                          </time>
-                        </div>
 
-                        <p className="mt-3 break-words text-xs leading-relaxed text-slate-700 dark:text-slate-300 sm:text-sm">
-                          {item.message}
-                        </p>
-                      </div>
-                    </article>
-                  ))}
+                          {item.school_or_target && (
+                            <span
+                              className={`mt-2.5 inline-block max-w-full truncate rounded-full px-2.5 py-0.5 text-[11px] font-bold ${theme.tag}`}
+                            >
+                              {item.school_or_target}
+                            </span>
+                          )}
+
+                          <p className="mt-2.5 break-words text-xs leading-relaxed text-slate-800 dark:text-slate-200 sm:text-sm">
+                            &ldquo;{item.message}&rdquo;
+                          </p>
+
+                          {/* Footer Interaksi Ringan Semangat */}
+                          <div className="mt-3.5 flex items-center justify-end border-t border-slate-900/8 pt-2.5 dark:border-white/10">
+                            <button
+                              type="button"
+                              onClick={() => toggleCheer(item.id)}
+                              aria-pressed={isCheered}
+                              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-extrabold transition active:scale-90 ${
+                                isCheered
+                                  ? "border-rose-400/60 bg-rose-500 text-white shadow-xs"
+                                  : "border-slate-300/80 bg-white/75 text-slate-700 hover:border-rose-300 hover:text-rose-600 dark:border-white/15 dark:bg-white/5 dark:text-slate-300 dark:hover:border-rose-400/50 dark:hover:text-rose-300"
+                              }`}
+                            >
+                              <Heart
+                                className={`h-3 w-3 ${isCheered ? "fill-current" : ""}`}
+                              />
+                              {isCheered ? "Disemangati!" : "Semangat!"}
+                            </button>
+                          </div>
+                        </div>
+                      </article>
+                    );
+                  })}
                 </div>
 
                 {hasMore && (
-                  <div className="mt-5 flex justify-center">
+                  <div className="mt-6 flex justify-center">
                     <button
                       type="button"
                       onClick={() => void fetchMessages(messages.length, true)}
@@ -505,10 +713,10 @@ export function StudentWallSection() {
                       {loadingMore ? (
                         <>
                           <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                          Memuat pesan...
+                          Memuat catatan...
                         </>
                       ) : (
-                        "Muat Lebih Banyak Pesan"
+                        "Muat Lebih Banyak Catatan"
                       )}
                     </button>
                   </div>

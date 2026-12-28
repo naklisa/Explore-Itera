@@ -16,6 +16,7 @@ import {
   Camera,
   Check,
   CheckCircle2,
+  ChevronDown,
   Download,
   Eye,
   Footprints,
@@ -24,11 +25,13 @@ import {
   Info,
   MapPin,
   Maximize2,
+  Menu,
   Minimize2,
   Moon,
   PawPrint,
   RotateCcw,
   Share2,
+  SlidersHorizontal,
   Smartphone,
   Smile,
   Sparkles,
@@ -175,10 +178,11 @@ export default function Campus3DExperience({
   const [flyTarget, setFlyTarget] = useState<CameraFlyTarget | null>(null);
   const flyNonceRef = useRef(1);
 
-  // Free Roam (Jelajah Bebas) + Fitur Interaktif Baru
+  // Free Roam (Jelajah Bebas) + Dropdown HUD Ringkas (Ramah Mobile!)
+  const [showTopMenu, setShowTopMenu] = useState(false);
+  const [showActionMenu, setShowActionMenu] = useState(false);
   const [freeRoamScooter, setFreeRoamScooter] = useState(false);
   const [avatarEmote, setAvatarEmote] = useState<AvatarEmote>("none");
-  const [showEmoteMenu, setShowEmoteMenu] = useState(false);
   const [isSelfieMode, setIsSelfieMode] = useState(false);
   const [selfiePreview, setSelfiePreview] = useState<{
     dataUrl: string;
@@ -636,7 +640,8 @@ export default function Campus3DExperience({
       setIsBoosted(false);
       setPhotoError(null);
       setShowPhotoAlbum(false);
-      setShowEmoteMenu(false);
+      setShowTopMenu(false);
+      setShowActionMenu(false);
       setIsSelfieMode(false);
       setRidingBus(false);
       setShowTelescope(false);
@@ -747,6 +752,7 @@ export default function Campus3DExperience({
     const zone = getZoneById(zId);
     setRidingBus(false);
     setIsSelfieMode(false);
+    setShowActionMenu(false);
     teleportNonceRef.current += 1;
     setTeleportTarget({
       position: zone.teleportPos,
@@ -813,7 +819,7 @@ export default function Campus3DExperience({
       if (next) {
         setFreeRoamScooter(false);
         setIsSelfieMode(false);
-        setShowEmoteMenu(false);
+        setShowActionMenu(false);
         setAvatarEmote("none");
         showToast(
           "Naik Bus Kampus ITERA! Geser layar untuk menikmati pemandangan kampus."
@@ -833,7 +839,8 @@ export default function Campus3DExperience({
         setRidingBus(false);
         setFreeRoamScooter(false);
         setSelectedZoneId(null);
-        setShowEmoteMenu(false);
+        setShowTopMenu(false);
+        setShowActionMenu(false);
         if (avatarEmote === "none") {
           setAvatarEmote("wave");
         }
@@ -1085,6 +1092,8 @@ export default function Campus3DExperience({
 
   // Free-Look 360° Touch & Mouse Drag Handler on Canvas Wrapper (playable modes)
   const handleCanvasPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (showTopMenu) setShowTopMenu(false);
+    if (showActionMenu) setShowActionMenu(false);
     if (
       !isPlayableMode ||
       showGamePicker ||
@@ -1143,67 +1152,239 @@ export default function Campus3DExperience({
   return (
     <div ref={containerRef} className={stageWrapperClass}>
       {/* ===================================================================== */}
-      {/* TOP COMPACT RESPONSIVE HUD BAR                                        */}
+      {/* TOP ULTRA-CLEAN 1-ROW HUD BAR (Dropdown Menu + Aksi -> Layar HP Lega) */}
       {/* ===================================================================== */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-1 p-1.5 sm:gap-1.5 sm:p-3">
-        {/* Left: Jelajah / Peta Orbit + Mini-Game */}
-        <div className="pointer-events-auto flex items-center gap-1 sm:gap-1.5">
-          <div className="flex items-center rounded-xl border border-white/15 bg-[#0F172A]/90 p-0.5 backdrop-blur-md">
-            <button
-              type="button"
-              onClick={() => startMode("free-roam")}
-              aria-label="Mode Jelajah Bebas"
-              className={`inline-flex h-7 items-center gap-1 rounded-lg px-1.5 text-[11px] font-extrabold transition sm:h-8 sm:px-2.5 ${
-                gameMode === "free-roam"
-                  ? "bg-[#F59E0B] text-[#0F172A]"
-                  : "text-slate-300 hover:text-white"
-              }`}
-            >
-              <Footprints className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Jelajah</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => startMode("explore")}
-              aria-label="Mode Peta Orbit"
-              className={`inline-flex h-7 items-center gap-1 rounded-lg px-1.5 text-[11px] font-extrabold transition sm:h-8 sm:px-2.5 ${
-                gameMode === "explore"
-                  ? "bg-[#F59E0B] text-[#0F172A]"
-                  : "text-slate-300 hover:text-white"
-              }`}
-            >
-              <MapPin className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Orbit</span>
-            </button>
-          </div>
-
+      <div className="pointer-events-none absolute inset-x-0 top-0 z-30 flex items-center justify-between gap-1.5 p-2 sm:p-3">
+        {/* Left: 1 Tombol Dropdown Menu + Status Ringkas */}
+        <div className="pointer-events-auto relative flex items-center gap-1.5">
           <button
             type="button"
-            onClick={() => setShowGamePicker((prev) => !prev)}
-            className={`inline-flex h-8 items-center gap-1 rounded-xl px-2 text-[11px] font-extrabold shadow-md transition active:scale-95 sm:h-9 sm:gap-1.5 sm:px-3 sm:text-xs ${
-              currentGameMeta
-                ? "bg-[#F59E0B] text-[#0F172A] hover:bg-amber-400"
-                : "border border-[#F59E0B]/60 bg-[#0F172A]/90 text-[#FDE68A] hover:bg-[#F59E0B] hover:text-[#0F172A]"
+            onClick={() => {
+              setShowTopMenu((prev) => !prev);
+              setShowActionMenu(false);
+            }}
+            aria-expanded={showTopMenu}
+            className={`inline-flex h-8 items-center gap-1.5 rounded-xl border px-2.5 text-[11px] font-extrabold shadow-md backdrop-blur-md transition active:scale-95 sm:h-9 sm:px-3 sm:text-xs ${
+              showTopMenu
+                ? "border-[#F59E0B] bg-[#F59E0B] text-[#0F172A]"
+                : "border-white/20 bg-[#0F172A]/88 text-white hover:border-[#F59E0B]/70"
             }`}
           >
-            <Gamepad2 className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-            <span className="max-w-[68px] truncate sm:max-w-none">
-              {currentGameMeta ? currentGameMeta.title : "Game"}
-              {!currentGameMeta && (
-                <span className="hidden sm:inline"> ({unlockedGameCount})</span>
-              )}
-            </span>
+            <Menu className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+            <span>Menu</span>
+            <ChevronDown
+              className={`h-3 w-3 transition-transform ${showTopMenu ? "rotate-180" : ""}`}
+            />
           </button>
+
+          {/* Mini Status Pill (Gedung/Kucing di Free-Roam atau Timer di Mini-Game) */}
+          {gameMode === "free-roam" && (
+            <div className="flex h-8 items-center gap-1.5 rounded-xl border border-white/15 bg-[#0F172A]/82 px-2.5 text-[11px] font-extrabold text-[#FDE68A] backdrop-blur-md sm:h-9">
+              <span className="inline-flex items-center gap-1">
+                <MapPin className="h-3 w-3 text-[#F59E0B]" />
+                {visitedZones.length}/{CAMPUS_ZONES.length}
+              </span>
+              {qualityTier === "full" && (
+                <span className="hidden items-center gap-1 border-l border-white/15 pl-1.5 text-amber-300 sm:inline-flex">
+                  <PawPrint className="h-3 w-3 text-[#F59E0B]" />
+                  {pettedCatIds.length}/{CAMPUS_CATS.length}
+                </span>
+              )}
+            </div>
+          )}
+
+          {isPlayableMode && gameMode !== "free-roam" && !isGameComplete && (
+            <div className="flex h-8 items-center gap-1.5 rounded-xl border border-[#F59E0B]/50 bg-[#0F172A]/90 px-2.5 text-[11px] font-extrabold text-[#F59E0B] backdrop-blur-md sm:h-9">
+              <Timer className="h-3.5 w-3.5" />
+              <span>{formatTimer(elapsedSec)}</span>
+              {isBoosted && (
+                <span className="inline-flex items-center gap-0.5 rounded-full bg-emerald-500 px-1.5 py-0.5 text-[9px] text-[#0F172A]">
+                  <Zap className="h-2.5 w-2.5" />
+                  BOOST
+                </span>
+              )}
+            </div>
+          )}
+
+          {/* DROPDOWN MENU UTAMA (Mode, Mini-Game, Waktu, Audio, Performa, Panduan) */}
+          {showTopMenu && (
+            <div className="absolute left-0 top-10 z-40 max-h-[74dvh] w-64 overflow-y-auto rounded-2xl border border-white/15 bg-[#0F172A]/96 p-3 text-white shadow-2xl backdrop-blur-md sm:top-11">
+              {/* Mode Jelajah / Orbit */}
+              <p className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+                Mode Eksplorasi
+              </p>
+              <div className="mt-1.5 grid grid-cols-2 gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => startMode("free-roam")}
+                  className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-xs font-extrabold transition ${
+                    gameMode === "free-roam"
+                      ? "bg-[#F59E0B] text-[#0F172A]"
+                      : "bg-white/8 text-slate-200 hover:bg-white/15"
+                  }`}
+                >
+                  <Footprints className="h-3.5 w-3.5" />
+                  Jelajah
+                </button>
+                <button
+                  type="button"
+                  onClick={() => startMode("explore")}
+                  className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-xs font-extrabold transition ${
+                    gameMode === "explore"
+                      ? "bg-[#F59E0B] text-[#0F172A]"
+                      : "bg-white/8 text-slate-200 hover:bg-white/15"
+                  }`}
+                >
+                  <MapPin className="h-3.5 w-3.5" />
+                  Peta Orbit
+                </button>
+              </div>
+
+              {/* Pilih Mini-Game */}
+              <button
+                type="button"
+                onClick={() => {
+                  setShowTopMenu(false);
+                  setShowGamePicker(true);
+                }}
+                className="mt-2 flex w-full items-center justify-between rounded-xl border border-[#F59E0B]/45 bg-[#F59E0B]/15 px-3 py-2 text-xs font-extrabold text-[#FDE68A] transition hover:bg-[#F59E0B] hover:text-[#0F172A]"
+              >
+                <span className="inline-flex items-center gap-1.5">
+                  <Gamepad2 className="h-4 w-4" />
+                  Pilih Mini-Game
+                </span>
+                <span className="rounded-full bg-[#0F172A]/60 px-2 py-0.5 text-[10px] text-[#FDE68A]">
+                  {unlockedGameCount} Game
+                </span>
+              </button>
+
+              {/* Suasana Waktu (Siang / Senja / Malam) */}
+              {gameMode !== "energy-night" && (
+                <div className="mt-3 border-t border-white/10 pt-2.5">
+                  <p className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+                    Suasana Waktu
+                  </p>
+                  <div className="mt-1.5 grid grid-cols-3 gap-1">
+                    {(
+                      [
+                        { id: "day", label: "Siang", Icon: Sun },
+                        { id: "sunset", label: "Senja", Icon: Sunset },
+                        { id: "night", label: "Malam", Icon: Moon },
+                      ] as const
+                    ).map(({ id, label, Icon }) => (
+                      <button
+                        key={id}
+                        type="button"
+                        onClick={() => setTimeOfDay(id)}
+                        className={`inline-flex flex-col items-center gap-0.5 rounded-xl py-1.5 text-[10px] font-extrabold transition ${
+                          timeOfDay === id
+                            ? "bg-[#F59E0B] text-[#0F172A]"
+                            : "bg-white/8 text-slate-300 hover:bg-white/15 hover:text-white"
+                        }`}
+                      >
+                        <Icon className="h-3.5 w-3.5" />
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Mode Performa (Ringan / Full) */}
+              {onSwitchQualityTier && (
+                <div className="mt-3 border-t border-white/10 pt-2.5">
+                  <p className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+                    Mode Performa
+                  </p>
+                  <div className="mt-1.5 grid grid-cols-2 gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => onSwitchQualityTier("lite")}
+                      className={`rounded-xl py-1.5 text-[11px] font-extrabold transition ${
+                        qualityTier === "lite"
+                          ? "bg-[#F59E0B] text-[#0F172A]"
+                          : "bg-white/8 text-slate-300 hover:bg-white/15"
+                      }`}
+                    >
+                      Ringan
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onSwitchQualityTier("full")}
+                      className={`inline-flex items-center justify-center gap-1 rounded-xl py-1.5 text-[11px] font-extrabold transition ${
+                        qualityTier === "full"
+                          ? "bg-[#F59E0B] text-[#0F172A]"
+                          : "bg-white/8 text-slate-300 hover:bg-white/15"
+                      }`}
+                    >
+                      <Sparkles className="h-3 w-3" />
+                      Full
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* Audio + Panduan */}
+              <div className="mt-3 grid grid-cols-2 gap-1.5 border-t border-white/10 pt-2.5">
+                <button
+                  type="button"
+                  onClick={handleToggleMute}
+                  className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-[11px] font-extrabold transition ${
+                    isMuted
+                      ? "bg-white/8 text-slate-400 hover:bg-white/15 hover:text-white"
+                      : "bg-[#F59E0B]/15 text-[#FDE68A] ring-1 ring-[#F59E0B]/40"
+                  }`}
+                >
+                  {isMuted ? (
+                    <VolumeX className="h-3.5 w-3.5" />
+                  ) : (
+                    <Volume2 className="h-3.5 w-3.5" />
+                  )}
+                  {isMuted ? "Mati" : "Musik"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowTopMenu(false);
+                    setShowTutorial(true);
+                  }}
+                  className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-white/8 px-2.5 py-2 text-[11px] font-extrabold text-slate-200 transition hover:bg-white/15 hover:text-white"
+                >
+                  <HelpCircle className="h-3.5 w-3.5" />
+                  Panduan
+                </button>
+              </div>
+            </div>
+          )}
         </div>
 
-        {/* Right: POV + Time + Mute + Panduan (?) + Fullscreen + Close */}
-        <div className="pointer-events-auto flex items-center gap-1 sm:gap-1.5">
+        {/* Right: Hanya Aksi (Free-Roam) + POV + Fullscreen + Tutup */}
+        <div className="pointer-events-auto relative flex items-center gap-1.5">
+          {gameMode === "free-roam" && !ridingBus && !isSelfieMode && (
+            <button
+              type="button"
+              onClick={() => {
+                setShowActionMenu((prev) => !prev);
+                setShowTopMenu(false);
+              }}
+              aria-expanded={showActionMenu}
+              className={`inline-flex h-8 items-center gap-1 rounded-xl border px-2.5 text-[11px] font-extrabold shadow-md backdrop-blur-md transition active:scale-95 sm:h-9 sm:px-3 sm:text-xs ${
+                showActionMenu || freeRoamScooter || avatarEmote !== "none"
+                  ? "border-[#F59E0B] bg-[#F59E0B] text-[#0F172A]"
+                  : "border-white/20 bg-[#0F172A]/88 text-[#FDE68A] hover:border-[#F59E0B]"
+              }`}
+            >
+              <SlidersHorizontal className="h-3.5 w-3.5" />
+              <span>Aksi</span>
+            </button>
+          )}
+
           {isPlayableMode && !isSelfieMode && (
             <button
               type="button"
               onClick={cycleCameraPov}
               title="Ganti sudut pandang kamera (Tombol V)"
-              className="inline-flex h-8 items-center gap-1 rounded-xl border border-sky-400/40 bg-[#0F172A]/90 px-1.5 text-[10px] font-extrabold text-sky-300 backdrop-blur-md transition hover:border-sky-300 hover:bg-sky-950/80 sm:h-9 sm:px-2.5 sm:text-[11px]"
+              className="inline-flex h-8 items-center gap-1 rounded-xl border border-sky-400/40 bg-[#0F172A]/88 px-2 text-[10px] font-extrabold text-sky-300 backdrop-blur-md transition hover:border-sky-300 hover:bg-sky-950/80 sm:h-9 sm:px-2.5 sm:text-[11px]"
             >
               {cameraPov === "first-person" ? (
                 <Eye className="h-3.5 w-3.5" />
@@ -1221,68 +1402,6 @@ export default function Campus3DExperience({
             </button>
           )}
 
-          {/* Siang / Senja / Malam */}
-          {gameMode !== "energy-night" && (
-            <div className="flex items-center rounded-xl border border-white/15 bg-[#0F172A]/85 p-0.5 backdrop-blur-md">
-              {(
-                [
-                  { id: "day", label: "Siang", Icon: Sun },
-                  { id: "sunset", label: "Senja", Icon: Sunset },
-                  { id: "night", label: "Malam", Icon: Moon },
-                ] as const
-              ).map(({ id, label, Icon }) => (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={() => setTimeOfDay(id)}
-                  aria-label={`Ubah suasana ke ${label}`}
-                  className={`inline-flex h-7 items-center gap-1 rounded-lg px-1 text-[11px] font-bold transition sm:h-8 sm:px-2 ${
-                    timeOfDay === id
-                      ? "bg-[#F59E0B] text-[#0F172A]"
-                      : "text-slate-300 hover:text-white"
-                  }`}
-                >
-                  <Icon className="h-3.5 w-3.5" />
-                  <span className="hidden lg:inline">{label}</span>
-                </button>
-              ))}
-            </div>
-          )}
-
-          {/* Mute / Unmute */}
-          <button
-            type="button"
-            onClick={handleToggleMute}
-            aria-label={
-              isMuted
-                ? "Nyalakan musik & efek suara"
-                : "Matikan musik & efek suara"
-            }
-            title={isMuted ? "Nyalakan musik & SFX" : "Matikan musik & SFX"}
-            className={`flex h-8 w-8 items-center justify-center rounded-xl border backdrop-blur-md transition sm:h-9 sm:w-9 ${
-              isMuted
-                ? "border-white/15 bg-[#0F172A]/85 text-slate-400 hover:border-white/30 hover:text-white"
-                : "border-[#F59E0B]/45 bg-[#0F172A]/90 text-[#FDE68A] hover:border-[#F59E0B] hover:text-[#F59E0B]"
-            }`}
-          >
-            {isMuted ? (
-              <VolumeX className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-            ) : (
-              <Volume2 className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-            )}
-          </button>
-
-          {/* Panduan Kontrol (?) */}
-          <button
-            type="button"
-            onClick={() => setShowTutorial(true)}
-            aria-label="Buka panduan kontrol"
-            title="Panduan kontrol & fitur"
-            className="flex h-8 w-8 items-center justify-center rounded-xl border border-white/15 bg-[#0F172A]/85 text-slate-200 backdrop-blur-md transition hover:border-[#F59E0B] hover:text-[#F59E0B] sm:h-9 sm:w-9"
-          >
-            <HelpCircle className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-          </button>
-
           {/* Fullscreen + Auto-Landscape Mobile */}
           <button
             type="button"
@@ -1293,7 +1412,7 @@ export default function Campus3DExperience({
                 ? "Layar penuh otomatis landscape"
                 : "Mode layar penuh"
             }
-            className="flex h-8 w-8 items-center justify-center rounded-xl border border-white/15 bg-[#0F172A]/85 text-white backdrop-blur-md transition hover:border-[#F59E0B] hover:text-[#F59E0B] sm:h-9 sm:w-9"
+            className="flex h-8 w-8 items-center justify-center rounded-xl border border-white/15 bg-[#0F172A]/88 text-white backdrop-blur-md transition hover:border-[#F59E0B] hover:text-[#F59E0B] sm:h-9 sm:w-9"
           >
             {isFullscreen ? (
               <Minimize2 className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
@@ -1307,11 +1426,148 @@ export default function Campus3DExperience({
             type="button"
             onClick={handleCloseExperience}
             aria-label="Tutup Peta 3D"
-            className="flex h-8 w-8 items-center justify-center rounded-xl border border-rose-500/40 bg-rose-950/80 text-rose-200 backdrop-blur-md transition hover:bg-rose-800 hover:text-white sm:h-9 sm:w-auto sm:gap-1 sm:px-2.5"
+            className="flex h-8 w-8 items-center justify-center rounded-xl border border-rose-500/40 bg-rose-950/85 text-rose-200 backdrop-blur-md transition hover:bg-rose-800 hover:text-white sm:h-9 sm:w-auto sm:gap-1 sm:px-2.5"
           >
             <X className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
             <span className="hidden text-xs font-bold sm:inline">Tutup</span>
           </button>
+
+          {/* DROPDOWN AKSI FREE-ROAM (Skuter, Selfie, 4 Pose Emote, Teleport 25 Gedung) */}
+          {showActionMenu && gameMode === "free-roam" && !ridingBus && (
+            <div className="absolute right-0 top-10 z-40 max-h-[72dvh] w-64 overflow-y-auto rounded-2xl border border-[#F59E0B]/40 bg-[#0F172A]/96 p-3 text-white shadow-2xl backdrop-blur-md sm:top-11">
+              <div className="flex items-center justify-between text-[11px] font-bold text-slate-300">
+                <span>
+                  Gedung:{" "}
+                  <strong className="text-[#FDE68A]">
+                    {visitedZones.length}/{CAMPUS_ZONES.length}
+                  </strong>
+                </span>
+                {qualityTier === "full" && (
+                  <span className="inline-flex items-center gap-1">
+                    <PawPrint className="h-3 w-3 text-[#F59E0B]" />
+                    <strong className="text-amber-300">
+                      {pettedCatIds.length}/{CAMPUS_CATS.length}
+                    </strong>
+                  </span>
+                )}
+              </div>
+
+              {/* Skuter & Selfie */}
+              <div className="mt-2.5 grid grid-cols-2 gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsSelfieMode(false);
+                    setShowActionMenu(false);
+                    setFreeRoamScooter((prev) => {
+                      const next = !prev;
+                      if (next) {
+                        setAvatarEmote("none");
+                        audioRef.current?.playBoost();
+                      } else {
+                        audioRef.current?.playUiTap();
+                      }
+                      return next;
+                    });
+                  }}
+                  className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-xs font-extrabold transition ${
+                    freeRoamScooter
+                      ? "bg-emerald-500 text-[#0F172A]"
+                      : "bg-white/10 text-slate-100 hover:bg-white/20"
+                  }`}
+                >
+                  <Zap className="h-3.5 w-3.5" />
+                  {freeRoamScooter ? "Turun Skuter" : "Skuter"}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleToggleSelfie}
+                  className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#F59E0B] px-2.5 py-2 text-xs font-extrabold text-[#0F172A] transition hover:bg-amber-400"
+                >
+                  <Camera className="h-3.5 w-3.5" />
+                  Selfie PNG
+                </button>
+              </div>
+
+              {/* 4 Pose Emote */}
+              <div className="mt-3 border-t border-white/10 pt-2.5">
+                <p className="flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+                  <Smile className="h-3 w-3 text-[#F59E0B]" />
+                  Pose Avatar
+                </p>
+                <div className="mt-1.5 flex flex-wrap gap-1">
+                  {EMOTE_OPTIONS.map((em) => (
+                    <button
+                      key={em.id}
+                      type="button"
+                      onClick={() => {
+                        setFreeRoamScooter(false);
+                        setAvatarEmote(em.id);
+                        audioRef.current?.playUiTap();
+                      }}
+                      className={`rounded-lg px-2 py-1 text-[11px] font-extrabold transition ${
+                        avatarEmote === em.id
+                          ? "bg-[#F59E0B] text-[#0F172A]"
+                          : "bg-white/10 text-slate-200 hover:bg-white/20"
+                      }`}
+                    >
+                      {em.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Teleport 25 Gedung */}
+              <div className="mt-3 border-t border-white/10 pt-2.5">
+                <label
+                  htmlFor="campus-teleport-select"
+                  className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-400"
+                >
+                  Teleport Cepat (25 Gedung)
+                </label>
+                <select
+                  id="campus-teleport-select"
+                  value=""
+                  onChange={(e) => {
+                    if (e.target.value) {
+                      handleTeleportToZone(e.target.value as ZoneId);
+                    }
+                  }}
+                  className="mt-1.5 w-full rounded-xl border border-white/15 bg-[#131C31] px-2.5 py-2 text-xs font-bold text-slate-100 focus:border-[#F59E0B] focus:outline-none"
+                >
+                  <option value="" className="bg-[#0F172A] text-slate-200">
+                    Pilih tujuan gedung...
+                  </option>
+                  {(
+                    [
+                      "akademik",
+                      "kuliah-lab",
+                      "fasilitas",
+                      "alam-riset",
+                    ] as ZoneGroup[]
+                  ).map((groupKey) => (
+                    <optgroup
+                      key={groupKey}
+                      label={ZONE_GROUP_LABELS[groupKey]}
+                      className="bg-[#0F172A] text-amber-300"
+                    >
+                      {CAMPUS_ZONES.filter((z) => z.group === groupKey).map(
+                        (z) => (
+                          <option
+                            key={z.id}
+                            value={z.id}
+                            className="bg-[#0F172A] text-slate-100"
+                          >
+                            {z.shortName}
+                          </option>
+                        )
+                      )}
+                    </optgroup>
+                  ))}
+                </select>
+              </div>
+            </div>
+          )}
         </div>
       </div>
 
@@ -1334,233 +1590,92 @@ export default function Campus3DExperience({
       )}
 
       {/* ===================================================================== */}
-      {/* FREE ROAM HUD BAR (Gedung, Kucing, Skuter, Pose, Selfie, Teleport)    */}
+      {/* CONTEXTUAL ACTION PILLS (BAWAH-TENGAH — TIDAK MENUTUPI LAYAR ATAS!)   */}
       {/* ===================================================================== */}
-      {gameMode === "free-roam" && (
-        <div className="pointer-events-none absolute inset-x-0 top-12 z-20 flex flex-col items-center gap-1.5 px-2 sm:top-14">
-          <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-1.5 rounded-2xl border border-white/15 bg-[#0F172A]/85 px-2.5 py-1 text-[11px] text-white shadow-lg backdrop-blur-md">
-            <span className="font-bold text-[#FDE68A]">
-              {visitedZones.length}/{CAMPUS_ZONES.length} Gedung
-            </span>
-
-            {qualityTier === "full" && (
-              <>
-                <span className="text-slate-600">|</span>
-                <span className="inline-flex items-center gap-1 font-bold text-amber-300">
-                  <PawPrint className="h-3 w-3 text-[#F59E0B]" />
-                  {pettedCatIds.length}/{CAMPUS_CATS.length}
-                </span>
-              </>
-            )}
-
-            <span className="text-slate-600">|</span>
-
-            {!ridingBus && (
-              <>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsSelfieMode(false);
-                    setFreeRoamScooter((prev) => {
-                      const next = !prev;
-                      if (next) {
-                        setAvatarEmote("none");
-                        audioRef.current?.playBoost();
-                      } else {
-                        audioRef.current?.playUiTap();
-                      }
-                      return next;
-                    });
-                  }}
-                  className={`inline-flex items-center gap-1 rounded-lg px-2 py-0.5 text-[11px] font-extrabold transition ${
-                    freeRoamScooter
-                      ? "bg-emerald-500 text-[#0F172A]"
-                      : "bg-white/10 text-slate-200 hover:bg-white/20"
-                  }`}
-                >
-                  <Zap className="h-3 w-3" />
-                  {freeRoamScooter ? "Skuter" : "Skuter"}
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setShowEmoteMenu((prev) => !prev)}
-                  className={`inline-flex items-center gap-1 rounded-lg px-2 py-0.5 text-[11px] font-extrabold transition ${
-                    showEmoteMenu || avatarEmote !== "none"
-                      ? "bg-amber-500/25 text-[#FDE68A] ring-1 ring-[#F59E0B]/50"
-                      : "bg-white/10 text-slate-200 hover:bg-white/20"
-                  }`}
-                >
-                  <Smile className="h-3 w-3" />
-                  Pose
-                </button>
-
-                <button
-                  type="button"
-                  onClick={handleToggleSelfie}
-                  className={`inline-flex items-center gap-1 rounded-lg px-2 py-0.5 text-[11px] font-extrabold transition ${
-                    isSelfieMode
-                      ? "bg-[#F59E0B] text-[#0F172A]"
-                      : "bg-white/10 text-slate-200 hover:bg-white/20"
-                  }`}
-                >
-                  <Camera className="h-3 w-3" />
-                  Selfie
-                </button>
-              </>
-            )}
-
-            <select
-              aria-label="Teleport cepat ke gedung kampus"
-              value=""
-              onChange={(e) => {
-                if (e.target.value) {
-                  handleTeleportToZone(e.target.value as ZoneId);
-                }
-              }}
-              className="rounded-lg border border-white/15 bg-[#131C31] px-2 py-0.5 text-[11px] font-bold text-slate-200 focus:border-[#F59E0B] focus:outline-none"
+      {gameMode === "free-roam" && !isSelfieMode && (
+        <div
+          className={`pointer-events-none absolute z-20 flex flex-wrap items-center justify-center gap-1.5 px-2 ${
+            ridingBus
+              ? "inset-x-0 bottom-4"
+              : "inset-x-24 bottom-4 sm:inset-x-44 sm:bottom-14"
+          }`}
+        >
+          {ridingBus && (
+            <button
+              type="button"
+              onClick={handleToggleRideBus}
+              className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full border border-cyan-400/70 bg-cyan-950/92 px-3.5 py-1.5 text-[11px] font-extrabold text-cyan-200 shadow-lg backdrop-blur-md transition hover:bg-cyan-500 hover:text-[#0F172A]"
             >
-              <option value="" className="bg-[#0F172A] text-slate-200">
-                Teleport (25)...
-              </option>
-              {(
-                [
-                  "akademik",
-                  "kuliah-lab",
-                  "fasilitas",
-                  "alam-riset",
-                ] as ZoneGroup[]
-              ).map((groupKey) => (
-                <optgroup
-                  key={groupKey}
-                  label={ZONE_GROUP_LABELS[groupKey]}
-                  className="bg-[#0F172A] text-amber-300"
-                >
-                  {CAMPUS_ZONES.filter((z) => z.group === groupKey).map((z) => (
-                    <option
-                      key={z.id}
-                      value={z.id}
-                      className="bg-[#0F172A] text-slate-100"
-                    >
-                      {z.shortName}
-                    </option>
-                  ))}
-                </optgroup>
-              ))}
-            </select>
-          </div>
-
-          {/* Pilihan Pose Emote (Saat Tombol Pose Diklik) */}
-          {showEmoteMenu && !ridingBus && (
-            <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-1 rounded-2xl border border-[#F59E0B]/40 bg-[#0F172A]/95 p-1.5 shadow-xl backdrop-blur-md">
-              {EMOTE_OPTIONS.map((em) => (
-                <button
-                  key={em.id}
-                  type="button"
-                  onClick={() => {
-                    setFreeRoamScooter(false);
-                    setAvatarEmote(em.id);
-                    audioRef.current?.playUiTap();
-                  }}
-                  className={`rounded-xl px-2.5 py-1 text-[11px] font-extrabold transition ${
-                    avatarEmote === em.id
-                      ? "bg-[#F59E0B] text-[#0F172A]"
-                      : "bg-white/10 text-slate-200 hover:bg-white/20"
-                  }`}
-                >
-                  {em.label}
-                </button>
-              ))}
-            </div>
+              <Bus className="h-3.5 w-3.5" />
+              Turun Bus ITERA
+            </button>
           )}
 
-          {/* Contextual Action Pills (Info Gedung, Teleskop OAIL, Bus ITERA, Kucing, Kantin RK) */}
-          {!isSelfieMode && (
-            <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-1.5">
-              {ridingBus && (
-                <button
-                  type="button"
-                  onClick={handleToggleRideBus}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-cyan-400/70 bg-cyan-950/92 px-3 py-1 text-[11px] font-extrabold text-cyan-200 shadow-lg transition hover:bg-cyan-500 hover:text-[#0F172A]"
-                >
-                  <Bus className="h-3.5 w-3.5" />
-                  Sedang Naik Bus ITERA — Turun Bus
-                </button>
-              )}
+          {!ridingBus && qualityTier === "full" && nearbyBusStop && (
+            <button
+              type="button"
+              onClick={handleToggleRideBus}
+              className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full border border-cyan-400/70 bg-[#0F172A]/95 px-3 py-1.5 text-[11px] font-extrabold text-cyan-300 shadow-lg backdrop-blur-md transition hover:bg-cyan-400 hover:text-[#0F172A]"
+            >
+              <Bus className="h-3.5 w-3.5" />
+              Naik Bus ({nearbyBusStop.label})
+            </button>
+          )}
 
-              {!ridingBus && qualityTier === "full" && nearbyBusStop && (
-                <button
-                  type="button"
-                  onClick={handleToggleRideBus}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-cyan-400/70 bg-[#0F172A]/95 px-3 py-1 text-[11px] font-extrabold text-cyan-300 shadow-lg transition hover:bg-cyan-400 hover:text-[#0F172A]"
-                >
-                  <Bus className="h-3.5 w-3.5" />
-                  Naik Bus ITERA ({nearbyBusStop.label})
-                </button>
-              )}
+          {!ridingBus && qualityTier === "full" && nearbyCat && (
+            <button
+              type="button"
+              onClick={() => handlePetCat(nearbyCat)}
+              className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full border border-amber-400/70 bg-amber-500 px-3 py-1.5 text-[11px] font-extrabold text-[#0F172A] shadow-lg transition hover:bg-amber-400"
+            >
+              <PawPrint className="h-3.5 w-3.5" />
+              Elus {nearbyCat.name}
+            </button>
+          )}
 
-              {!ridingBus && qualityTier === "full" && nearbyCat && (
-                <button
-                  type="button"
-                  onClick={() => handlePetCat(nearbyCat)}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/70 bg-amber-500 px-3 py-1 text-[11px] font-extrabold text-[#0F172A] shadow-lg transition hover:bg-amber-400"
-                >
-                  <PawPrint className="h-3.5 w-3.5" />
-                  Elus {nearbyCat.name}
-                </button>
-              )}
+          {!ridingBus && nearbyZoneId === "oail" && (
+            <button
+              type="button"
+              onClick={() => setShowTelescope(true)}
+              className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full border border-purple-400/70 bg-purple-950/92 px-3 py-1.5 text-[11px] font-extrabold text-purple-200 shadow-lg backdrop-blur-md transition hover:bg-purple-500 hover:text-white"
+            >
+              <Telescope className="h-3.5 w-3.5" />
+              Teleskop OAIL
+            </button>
+          )}
 
-              {!ridingBus && nearbyZoneId === "oail" && (
-                <button
-                  type="button"
-                  onClick={() => setShowTelescope(true)}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-purple-400/70 bg-purple-950/92 px-3 py-1 text-[11px] font-extrabold text-purple-200 shadow-lg transition hover:bg-purple-500 hover:text-white"
-                >
-                  <Telescope className="h-3.5 w-3.5" />
-                  Buka Teleskop OAIL
-                </button>
-              )}
+          {!ridingBus &&
+            qualityTier === "full" &&
+            nearbyZoneId === "kantin-rk" && (
+              <button
+                type="button"
+                onClick={() => startMode("kantin-rush")}
+                className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full border border-orange-400/70 bg-orange-950/92 px-3 py-1.5 text-[11px] font-extrabold text-orange-200 shadow-lg backdrop-blur-md transition hover:bg-orange-500 hover:text-[#0F172A]"
+              >
+                <Utensils className="h-3.5 w-3.5" />
+                Kantin RK Rush
+              </button>
+            )}
 
-              {!ridingBus &&
-                qualityTier === "full" &&
-                nearbyZoneId === "kantin-rk" && (
-                  <button
-                    type="button"
-                    onClick={() => startMode("kantin-rush")}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-orange-400/70 bg-orange-950/92 px-3 py-1 text-[11px] font-extrabold text-orange-200 shadow-lg transition hover:bg-orange-500 hover:text-[#0F172A]"
-                  >
-                    <Utensils className="h-3.5 w-3.5" />
-                    Bantu Kantin RK Rush!
-                  </button>
-                )}
-
-              {nearbyZoneId && selectedZoneId !== nearbyZoneId && (
-                <button
-                  type="button"
-                  onClick={() => setSelectedZoneId(nearbyZoneId)}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-[#F59E0B]/70 bg-[#0F172A]/95 px-3 py-1 text-[11px] font-extrabold text-[#FDE68A] shadow-lg transition hover:bg-[#F59E0B] hover:text-[#0F172A]"
-                >
-                  <Info className="h-3.5 w-3.5" />
-                  Dekat {getZoneById(nearbyZoneId).shortName} — Lihat Info
-                </button>
-              )}
-            </div>
+          {nearbyZoneId && selectedZoneId !== nearbyZoneId && (
+            <button
+              type="button"
+              onClick={() => setSelectedZoneId(nearbyZoneId)}
+              className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full border border-[#F59E0B]/70 bg-[#0F172A]/95 px-3 py-1.5 text-[11px] font-extrabold text-[#FDE68A] shadow-lg backdrop-blur-md transition hover:bg-[#F59E0B] hover:text-[#0F172A]"
+            >
+              <Info className="h-3.5 w-3.5" />
+              Info {getZoneById(nearbyZoneId).shortName}
+            </button>
           )}
         </div>
       )}
 
       {/* ===================================================================== */}
-      {/* ACTIVE MISSION TOP-CENTER PILL (For Timed Playable Games)             */}
+      {/* ACTIVE MISSION SLIM PILL (Hanya 1 baris singkat saat Mini-Game aktif) */}
       {/* ===================================================================== */}
       {isPlayableMode && gameMode !== "free-roam" && !isGameComplete && (
         <div className="pointer-events-none absolute inset-x-0 top-12 z-20 flex justify-center px-3 sm:top-14">
-          <div className="flex flex-wrap items-center justify-center gap-2 rounded-2xl border border-[#F59E0B]/40 bg-[#0F172A]/90 px-3 py-1.5 text-[11px] text-white shadow-lg backdrop-blur-md sm:text-xs">
-            <span className="inline-flex items-center gap-1 font-display font-extrabold text-[#F59E0B]">
-              <Timer className="h-3.5 w-3.5" />
-              {formatTimer(elapsedSec)}
-            </span>
-            <span className="text-slate-500">|</span>
-
+          <div className="max-w-md truncate rounded-full border border-[#F59E0B]/40 bg-[#0F172A]/88 px-3 py-1 text-[11px] text-white shadow-lg backdrop-blur-md">
             {gameMode === "maba-sprint" &&
               MABA_SPRINT_CHECKPOINTS[sprintIndex] && (
                 <span className="font-semibold text-slate-100">
@@ -1598,20 +1713,19 @@ export default function Campus3DExperience({
                   {BUS_DRIVER_MISSIONS[busMissionIndex].missionText}
                 </span>
               )}
-
-            {isBoosted && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500 px-2 py-0.5 text-[10px] font-extrabold text-[#0F172A]">
-                <Zap className="h-3 w-3" />
-                BOOST!
-              </span>
-            )}
           </div>
         </div>
       )}
 
       {/* Toast Notification */}
       {toastMsg && (
-        <div className="pointer-events-none absolute inset-x-0 top-24 z-30 flex justify-center px-4">
+        <div
+          className={`pointer-events-none absolute inset-x-0 z-30 flex justify-center px-4 ${
+            isPlayableMode && gameMode !== "free-roam"
+              ? "top-20 sm:top-22"
+              : "top-12 sm:top-14"
+          }`}
+        >
           <div className="rounded-xl border border-emerald-400/40 bg-[#0F172A]/95 px-3 py-1.5 text-center text-[11px] font-bold text-emerald-200 shadow-lg backdrop-blur-md sm:text-xs">
             {toastMsg}
           </div>

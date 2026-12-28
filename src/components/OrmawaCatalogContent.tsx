@@ -69,7 +69,7 @@ export default function OrmawaCatalogContent() {
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Cari UKM, hobi, atau organisasi (misal: robotika, basket, musik, pers, mapala, paguyuban)..."
           aria-label="Cari UKM dan organisasi mahasiswa ITERA"
-          className="w-full rounded-2xl border border-slate-200 bg-[#F8FAFC] py-2.5 pl-10 pr-10 text-sm text-[#0F172A] placeholder:text-slate-400 focus:border-[#F59E0B] focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-[#131C31] dark:text-white dark:placeholder:text-slate-500"
+          className="w-full rounded-2xl border border-slate-200 bg-[#F8FAFC] py-2.5 pl-10 pr-10 text-sm text-[#0F172A] placeholder:text-slate-400 transition focus:border-[#F59E0B] focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-[#131C31] dark:text-white dark:placeholder:text-slate-500 dark:focus:border-[#F59E0B] dark:focus:bg-[#0B1222]"
         />
         {query && (
           <button

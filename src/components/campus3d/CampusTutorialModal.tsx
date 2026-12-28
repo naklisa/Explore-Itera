@@ -233,8 +233,11 @@ export function CampusTutorialModal({
               <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-[#F59E0B]/25 bg-[#F59E0B]/10 px-3 py-2 text-[11px] text-[#FDE68A]">
                 <Sparkles className="h-3.5 w-3.5 shrink-0 text-[#F59E0B]" />
                 <span>
-                  Tips: Kamu bisa membuka panduan ini kapan saja lewat tombol{" "}
-                  <strong className="text-white">?</strong> di bar atas.
+                  Tips: Kamu bisa membuka panduan ini, ganti waktu, atau atur
+                  musik kapan saja lewat tombol{" "}
+                  <strong className="text-white">Menu</strong> di pojok kiri
+                  atas, serta Pose/Selfie/Skuter/Teleport di tombol{" "}
+                  <strong className="text-white">Aksi</strong> kanan atas.
                   {qualityTier === "full" && (
                     <>
                       {" "}
