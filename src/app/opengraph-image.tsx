@@ -154,7 +154,7 @@ export default function OpenGraphImage() {
               color: "#FDE68A",
             }}
           >
-            explore-itera.vercel.app
+            exploreitera.web.id
           </div>
         </div>
       </div>

@@ -6,8 +6,15 @@ import {
   validateStudentMessageInput,
 } from "@/lib/studentMessages";
 
+// Lapis 1: Cooldown per perangkat via HttpOnly cookie (5 menit) agar siswa di Wi-Fi sekolah yang sama tidak saling blokir
+const DEVICE_COOLDOWN_COOKIE = "explore_itera_wall_cd";
+const DEVICE_COOLDOWN_MAX_AGE_SEC = Math.ceil(STUDENT_MSG_COOLDOWN_MS / 1000);
+
+// Lapis 2: Sliding window per IP (maks. 10 pesan per 60 detik per IP) untuk menahan burst spam dari 1 jaringan
+const IP_WINDOW_MS = 60 * 1000;
+const IP_MAX_REQUESTS_PER_WINDOW = 10;
 const MAX_RATE_LIMIT_ENTRIES = 5_000;
-const ipCooldownMap = new Map<string, number>();
+const ipRequestTimestampsMap = new Map<string, number[]>();
 
 function getClientIp(request: NextRequest): string {
   const forwardedFor = request.headers.get("x-forwarded-for");
@@ -20,18 +27,23 @@ function getClientIp(request: NextRequest): string {
   return "unknown";
 }
 
-function pruneExpiredCooldowns(nowMs: number): void {
-  for (const [ip, expiresAt] of ipCooldownMap.entries()) {
-    if (expiresAt <= nowMs) {
-      ipCooldownMap.delete(ip);
+function pruneExpiredIpWindows(nowMs: number): void {
+  const cutoff = nowMs - IP_WINDOW_MS;
+  for (const [ip, timestamps] of ipRequestTimestampsMap.entries()) {
+    const active = timestamps.filter((ts) => ts > cutoff);
+    if (active.length === 0) {
+      ipRequestTimestampsMap.delete(ip);
+    } else if (active.length !== timestamps.length) {
+      ipRequestTimestampsMap.set(ip, active);
     }
   }
-  // Pengaman batas ukuran memori pada traffic padat
-  if (ipCooldownMap.size > MAX_RATE_LIMIT_ENTRIES) {
-    const excess = ipCooldownMap.size - MAX_RATE_LIMIT_ENTRIES;
+
+  // Pengaman batas ukuran memori Map pada traffic padat
+  if (ipRequestTimestampsMap.size > MAX_RATE_LIMIT_ENTRIES) {
+    const excess = ipRequestTimestampsMap.size - MAX_RATE_LIMIT_ENTRIES;
     let removed = 0;
-    for (const key of ipCooldownMap.keys()) {
-      ipCooldownMap.delete(key);
+    for (const key of ipRequestTimestampsMap.keys()) {
+      ipRequestTimestampsMap.delete(key);
       removed += 1;
       if (removed >= excess) break;
     }
@@ -40,15 +52,51 @@ function pruneExpiredCooldowns(nowMs: number): void {
 
 export async function POST(request: NextRequest) {
   const nowMs = Date.now();
-  pruneExpiredCooldowns(nowMs);
+  pruneExpiredIpWindows(nowMs);
 
+  // 1. Cek Lapis Per Perangkat (Cookie HttpOnly 5 menit)
+  const rawDeviceCookie = request.cookies.get(DEVICE_COOLDOWN_COOKIE)?.value;
+  if (rawDeviceCookie) {
+    const deviceCooldownUntil = Number(rawDeviceCookie);
+    if (Number.isFinite(deviceCooldownUntil) && deviceCooldownUntil > nowMs) {
+      const retryAfterSec = Math.max(
+        1,
+        Math.min(
+          DEVICE_COOLDOWN_MAX_AGE_SEC,
+          Math.ceil((deviceCooldownUntil - nowMs) / 1000)
+        )
+      );
+      return NextResponse.json(
+        {
+          error: `Tunggu ${formatCooldownLabel(retryAfterSec)} lagi sebelum mengirim pesan berikutnya.`,
+          retryAfterSec,
+        },
+        {
+          status: 429,
+          headers: {
+            "Retry-After": String(retryAfterSec),
+          },
+        }
+      );
+    }
+  }
+
+  // 2. Cek Lapis Per IP (Sliding Window: maks. 10 pesan / 60 detik per IP)
   const clientIp = getClientIp(request);
-  const cooldownUntil = ipCooldownMap.get(clientIp);
-  if (cooldownUntil && cooldownUntil > nowMs) {
-    const retryAfterSec = Math.max(1, Math.ceil((cooldownUntil - nowMs) / 1000));
+  const cutoff = nowMs - IP_WINDOW_MS;
+  const recentIpTimestamps = (ipRequestTimestampsMap.get(clientIp) ?? []).filter(
+    (ts) => ts > cutoff
+  );
+
+  if (recentIpTimestamps.length >= IP_MAX_REQUESTS_PER_WINDOW) {
+    const oldestActiveTs = recentIpTimestamps[0] ?? nowMs;
+    const retryAfterSec = Math.max(
+      1,
+      Math.ceil((oldestActiveTs + IP_WINDOW_MS - nowMs) / 1000)
+    );
     return NextResponse.json(
       {
-        error: `Tunggu ${formatCooldownLabel(retryAfterSec)} lagi sebelum mengirim pesan berikutnya.`,
+        error: `Lalu lintas pengiriman sedang padat. Coba kirim lagi dalam ${formatCooldownLabel(retryAfterSec)}.`,
         retryAfterSec,
       },
       {
@@ -122,8 +170,24 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    ipCooldownMap.set(clientIp, Date.now() + STUDENT_MSG_COOLDOWN_MS);
-    return NextResponse.json({ data }, { status: 201 });
+    const savedAtMs = Date.now();
+    const updatedTimestamps = [
+      ...recentIpTimestamps.filter((ts) => ts > savedAtMs - IP_WINDOW_MS),
+      savedAtMs,
+    ];
+    ipRequestTimestampsMap.set(clientIp, updatedTimestamps);
+
+    const deviceCooldownUntil = savedAtMs + STUDENT_MSG_COOLDOWN_MS;
+    const response = NextResponse.json({ data }, { status: 201 });
+    response.cookies.set(DEVICE_COOLDOWN_COOKIE, String(deviceCooldownUntil), {
+      httpOnly: true,
+      sameSite: "lax",
+      path: "/",
+      secure: process.env.NODE_ENV === "production",
+      maxAge: DEVICE_COOLDOWN_MAX_AGE_SEC,
+    });
+
+    return response;
   } catch {
     return NextResponse.json(
       { error: "Terjadi gangguan server saat menyimpan pesan. Coba lagi nanti." },
