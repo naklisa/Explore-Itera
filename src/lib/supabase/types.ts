@@ -30,6 +30,13 @@ export interface KatingProfileWithSchool extends KatingProfileRecord {
   school: SchoolRecord | null;
 }
 
+export type PublicKatingProfileRecord = Omit<KatingProfileRecord, "email">;
+
+export interface PublicKatingProfileWithSchool
+  extends PublicKatingProfileRecord {
+  school: SchoolRecord | null;
+}
+
 export function isSupabaseConfigured(): boolean {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim();

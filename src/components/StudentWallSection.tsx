@@ -11,6 +11,14 @@ import {
   Sparkles,
 } from "lucide-react";
 import { createBrowserSupabaseClient } from "@/lib/supabase/client";
+import {
+  formatCooldownLabel,
+  STUDENT_MSG_COOLDOWN_MS,
+  STUDENT_MSG_MAX_BODY,
+  STUDENT_MSG_MAX_NAME,
+  STUDENT_MSG_MAX_TAG,
+  validateStudentMessageInput,
+} from "@/lib/studentMessages";
 
 export interface StudentMessageRow {
   id: string;
@@ -21,17 +29,11 @@ export interface StudentMessageRow {
 }
 
 const PAGE_SIZE = 9;
-const MAX_NAME_LEN = 40;
-const MAX_TAG_LEN = 60;
-const MAX_MSG_LEN = 180;
-const COOLDOWN_MS = 300_000;
+const MAX_NAME_LEN = STUDENT_MSG_MAX_NAME;
+const MAX_TAG_LEN = STUDENT_MSG_MAX_TAG;
+const MAX_MSG_LEN = STUDENT_MSG_MAX_BODY;
+const COOLDOWN_MS = STUDENT_MSG_COOLDOWN_MS;
 const COOLDOWN_STORAGE_KEY = "explore_itera_wall_cooldown_until";
-
-const BLOCKED_URL_PATTERN =
-  /(https?:\/\/|www\.|\b[a-z0-9-]+\.(com|net|org|id|xyz|site|online|vip|top|me|ly|gg)\b)/i;
-
-const BLOCKED_WORDS_PATTERN =
-  /\b(anjing|babi|bangsat|bajingan|kontol|memek|ngentot|jancok|jancuk|asu|babi|tolol|goblok|idiot|slot|gacor|maxwin|judol|judi|togel|zeus|scatter|bokep|porno)\b/i;
 
 function getInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -56,10 +58,6 @@ function formatRelativeTime(isoDate: string): string {
     month: "short",
     year: "numeric",
   });
-}
-
-function cleanText(input: string): string {
-  return input.replace(/\s+/g, " ").trim();
 }
 
 export function StudentWallSection() {
@@ -161,71 +159,60 @@ export function StudentWallSection() {
 
     if (cooldownLeftSec > 0) {
       setFormError(
-        `Tunggu ${cooldownLeftSec} detik lagi sebelum mengirim pesan berikutnya.`
+        `Tunggu ${formatCooldownLabel(cooldownLeftSec)} lagi sebelum mengirim pesan berikutnya.`
       );
       return;
     }
 
-    const name = cleanText(authorName);
-    const tag = cleanText(schoolOrTarget);
-    const msg = cleanText(messageText);
+    const validation = validateStudentMessageInput({
+      author_name: authorName,
+      school_or_target: schoolOrTarget,
+      message: messageText,
+    });
 
-    if (name.length < 2) {
-      setFormError("Nama minimal 2 karakter ya.");
-      return;
-    }
-    if (name.length > MAX_NAME_LEN) {
-      setFormError(`Nama maksimal ${MAX_NAME_LEN} karakter.`);
-      return;
-    }
-    if (tag.length > MAX_TAG_LEN) {
-      setFormError(`Asal sekolah / prodi maksimal ${MAX_TAG_LEN} karakter.`);
-      return;
-    }
-    if (msg.length < 5) {
-      setFormError("Tulis pesan minimal 5 karakter ya.");
-      return;
-    }
-    if (msg.length > MAX_MSG_LEN) {
-      setFormError(`Pesan maksimal ${MAX_MSG_LEN} karakter.`);
-      return;
-    }
-
-    const combined = `${name} ${tag} ${msg}`;
-    if (BLOCKED_URL_PATTERN.test(combined)) {
-      setFormError("Pesan tidak boleh mengandung tautan atau alamat website.");
-      return;
-    }
-    if (BLOCKED_WORDS_PATTERN.test(combined)) {
-      setFormError(
-        "Gunakan bahasa yang sopan dan positif ya untuk papan pesan calon maba."
-      );
+    if (!validation.ok) {
+      setFormError(validation.error);
       return;
     }
 
     setSubmitting(true);
     try {
-      const payload = {
-        author_name: name,
-        school_or_target: tag.length > 0 ? tag : null,
-        message: msg,
+      const response = await fetch("/api/student-messages", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(validation.value),
+      });
+
+      const result = (await response.json().catch(() => ({}))) as {
+        data?: StudentMessageRow;
+        error?: string;
+        retryAfterSec?: number;
       };
 
-      const { data, error } = await supabase
-        .from("student_messages")
-        .insert(payload)
-        .select("id, author_name, school_or_target, message, created_at")
-        .single();
-
-      if (error) {
+      if (!response.ok) {
+        if (response.status === 429 && typeof result.retryAfterSec === "number") {
+          const retryMs = Math.max(1, result.retryAfterSec) * 1000;
+          try {
+            window.localStorage.setItem(
+              COOLDOWN_STORAGE_KEY,
+              String(Date.now() + retryMs)
+            );
+          } catch {
+            // Abaikan jika browser memblokir localStorage
+          }
+          setCooldownLeftSec(Math.max(1, Math.ceil(result.retryAfterSec)));
+        }
         setFormError(
-          "Gagal mengirim pesan saat ini. Pastikan tabel papan pesan di Supabase sudah aktif."
+          result.error ??
+            "Gagal mengirim pesan saat ini. Pastikan tabel papan pesan di Supabase sudah aktif."
         );
         return;
       }
 
-      if (data) {
-        setMessages((prev) => [data as StudentMessageRow, ...prev]);
+      if (result.data) {
+        setMessages((prev) => [result.data as StudentMessageRow, ...prev]);
       } else {
         void fetchMessages(0, false);
       }
@@ -400,7 +387,7 @@ export function StudentWallSection() {
                       Mengirim...
                     </>
                   ) : cooldownLeftSec > 0 ? (
-                    <>Tunggu {cooldownLeftSec} detik...</>
+                    <>Tunggu {formatCooldownLabel(cooldownLeftSec)}...</>
                   ) : (
                     <>
                       <Send className="h-4 w-4" />

@@ -19,12 +19,12 @@ import {
   getInitials,
   normalizeInstagramHandle,
   normalizeWhatsAppNumber,
-  type KatingProfileWithSchool,
+  type PublicKatingProfileWithSchool,
   type SchoolRecord,
 } from "@/lib/supabase/types";
 
 interface KatingDirectorySectionProps {
-  initialProfiles: KatingProfileWithSchool[];
+  initialProfiles: PublicKatingProfileWithSchool[];
   initialSchools: SchoolRecord[];
   isConfigured: boolean;
   loadError?: string | null;

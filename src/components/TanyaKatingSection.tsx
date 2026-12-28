@@ -10,10 +10,13 @@ import {
 import { SITE_CONFIG } from "@/data/config";
 
 import { KatingDirectorySection } from "./KatingDirectorySection";
-import type { KatingProfileWithSchool, SchoolRecord } from "@/lib/supabase/types";
+import type {
+  PublicKatingProfileWithSchool,
+  SchoolRecord,
+} from "@/lib/supabase/types";
 
 interface TanyaKatingSectionProps {
-  initialProfiles?: KatingProfileWithSchool[];
+  initialProfiles?: PublicKatingProfileWithSchool[];
   initialSchools?: SchoolRecord[];
   isSupabaseConfigured?: boolean;
   loadError?: string | null;

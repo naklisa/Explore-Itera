@@ -24,7 +24,7 @@ export const SITE_CONFIG = {
   eventBadge: "Expo Kampus 2027",
   campusFullName: "Institut Teknologi Sumatera",
   campusShortName: "ITERA",
-  logoPath: "/images/logo-itera.png",
+  logoPath: "/images/logo-itera.webp",
   accreditationInstitution: {
     grade: "Baik Sekali",
     sk: "SK BAN-PT No. 2795/SK/BAN-PT/Ak/PT/X/2025",

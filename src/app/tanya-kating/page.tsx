@@ -4,11 +4,16 @@ import { createServerSupabaseClient } from "@/lib/supabase/server";
 import {
   isSupabaseConfigured,
   normalizeSchool,
-  type KatingProfileWithSchool,
+  type PublicKatingProfileRecord,
+  type PublicKatingProfileWithSchool,
   type SchoolRecord,
 } from "@/lib/supabase/types";
 
 export const dynamic = "force-dynamic";
+
+type RawPublicKatingRow = PublicKatingProfileRecord & {
+  school: SchoolRecord | SchoolRecord[] | null;
+};
 
 export const metadata: Metadata = {
   title: "Direktori Kating per Asal Sekolah & Tanya Kakak Tingkat",
@@ -18,7 +23,7 @@ export const metadata: Metadata = {
 
 export default async function TanyaKatingPage() {
   const configured = isSupabaseConfigured();
-  let profiles: KatingProfileWithSchool[] = [];
+  let profiles: PublicKatingProfileWithSchool[] = [];
   let schools: SchoolRecord[] = [];
   let loadError: string | null = null;
 
@@ -30,7 +35,7 @@ export default async function TanyaKatingPage() {
           supabase
             .from("kating_profiles")
             .select(
-              "id, email, full_name, school_id, prodi_id, angkatan, tagline, whatsapp, instagram, avatar_url, is_active, created_at, updated_at, school:schools(id, name, city, logo_url)"
+              "id, full_name, school_id, prodi_id, angkatan, tagline, whatsapp, instagram, avatar_url, is_active, created_at, updated_at, school:schools(id, name, city, logo_url)"
             )
             .eq("is_active", true)
             .order("updated_at", { ascending: false }),
@@ -43,11 +48,10 @@ export default async function TanyaKatingPage() {
         if (profilesRes.error) {
           loadError = profilesRes.error.message;
         } else if (profilesRes.data) {
-          profiles = profilesRes.data.map((row) => ({
+          const rows = profilesRes.data as RawPublicKatingRow[];
+          profiles = rows.map((row: RawPublicKatingRow) => ({
             ...row,
-            school: normalizeSchool(
-              row.school as SchoolRecord | SchoolRecord[] | null
-            ),
+            school: normalizeSchool(row.school),
           }));
         }
 

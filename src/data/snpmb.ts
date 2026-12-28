@@ -66,6 +66,14 @@ export const SNPMB_2027_STAGES: Record<SnpmbTrack, SnpmbStage[]> = {
       studentHighlight: true,
     },
     {
+      id: "snbp-kartu",
+      track: "snbp",
+      title: "Unduh Kartu Peserta SNBP",
+      dateLabel: "2 Feb – 30 Apr 2027",
+      startAt: "2027-02-02T15:00:00+07:00",
+      endAt: "2027-04-30T15:00:00+07:00",
+    },
+    {
       id: "snbp-pengumuman",
       track: "snbp",
       title: "Pengumuman Hasil SNBP",
@@ -120,6 +128,14 @@ export const SNPMB_2027_STAGES: Record<SnpmbTrack, SnpmbStage[]> = {
       studentHighlight: true,
     },
     {
+      id: "snbt-sanggah",
+      track: "snbt",
+      title: "Sanggah Keikutsertaan UTBK",
+      dateLabel: "7 – 11 Mei 2027",
+      startAt: "2027-05-07T15:00:00+07:00",
+      endAt: "2027-05-11T15:00:00+07:00",
+    },
+    {
       id: "snbt-pengumuman",
       track: "snbt",
       title: "Pengumuman Hasil SNBT",
@@ -127,6 +143,14 @@ export const SNPMB_2027_STAGES: Record<SnpmbTrack, SnpmbStage[]> = {
       startAt: "2027-06-01T15:00:00+07:00",
       endAt: "2027-06-01T23:59:59+07:00",
       studentHighlight: true,
+    },
+    {
+      id: "snbt-sertifikat",
+      track: "snbt",
+      title: "Unduh Sertifikat UTBK",
+      dateLabel: "1 Jun – 23 Jul 2027",
+      startAt: "2027-06-01T15:00:00+07:00",
+      endAt: "2027-07-23T15:00:00+07:00",
     },
   ],
 };
