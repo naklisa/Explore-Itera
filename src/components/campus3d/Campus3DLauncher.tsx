@@ -82,8 +82,8 @@ export function Campus3DLauncher() {
             <p className="font-bold">Mode Ringan Aktif (WebGL Tidak Tersedia)</p>
             <p className="mt-0.5">
               Perangkat atau browser kamu belum mengaktifkan WebGL untuk 3D.
-              Tenang, kamu tetap bisa melihat daftar 10 zona utama kampus ITERA
-              di bawah ini!
+              Tenang, kamu tetap bisa melihat daftar 25 gedung &amp; lokasi utama
+              kampus ITERA di bawah ini!
             </p>
           </div>
         </div>

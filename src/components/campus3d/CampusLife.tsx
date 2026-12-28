@@ -21,15 +21,16 @@ interface NpcWalkerSpec {
   phaseOffset: number;
 }
 
+/** 10 NPC Mahasiswa berjalan di trotoar & plaza peta super besar 204x154 (bebas collider gedung) */
 const STUDENT_NPCS: NpcWalkerSpec[] = [
   {
     id: "npc-1",
     waypoints: [
-      [1.2, -16.5],
-      [1.2, -4.5],
-      [1.2, 8.5],
+      [2.2, -40.0],
+      [2.2, -16.0],
+      [2.2, 16.0],
     ],
-    speed: 2.2,
+    speed: 2.8,
     shirtColor: "#1E3A8A",
     bagColor: "#F59E0B",
     messages: [
@@ -41,11 +42,11 @@ const STUDENT_NPCS: NpcWalkerSpec[] = [
   {
     id: "npc-2",
     waypoints: [
-      [6.2, -17.5],
-      [18.5, -17.5],
-      [25.2, -12.0],
+      [11.0, -31.2],
+      [32.0, -31.2],
+      [48.5, -26.0],
     ],
-    speed: 2.5,
+    speed: 3.1,
     shirtColor: "#0F766E",
     bagColor: "#1E293B",
     messages: [
@@ -57,11 +58,11 @@ const STUDENT_NPCS: NpcWalkerSpec[] = [
   {
     id: "npc-3",
     waypoints: [
-      [-10.5, -5.2],
-      [-10.5, -10.5],
-      [-5.2, -12.0],
+      [-22.0, -27.0],
+      [-22.0, -15.5],
+      [-15.0, -11.5],
     ],
-    speed: 2.0,
+    speed: 2.6,
     shirtColor: "#7C3AED",
     bagColor: "#FDE68A",
     messages: [
@@ -73,11 +74,11 @@ const STUDENT_NPCS: NpcWalkerSpec[] = [
   {
     id: "npc-4",
     waypoints: [
-      [-3.5, 4.8],
-      [-14.5, 4.8],
-      [-24.0, 6.2],
+      [-2.0, -2.5],
+      [-26.0, -2.5],
+      [-48.2, 10.0],
     ],
-    speed: 2.6,
+    speed: 3.2,
     shirtColor: "#B45309",
     bagColor: "#0F172A",
     messages: [
@@ -89,11 +90,11 @@ const STUDENT_NPCS: NpcWalkerSpec[] = [
   {
     id: "npc-5",
     waypoints: [
-      [-25.0, 2.0],
-      [-25.0, 12.5],
-      [-33.5, 11.0],
+      [-48.2, -2.0],
+      [-48.2, 14.0],
+      [-48.2, 26.0],
     ],
-    speed: 2.3,
+    speed: 2.9,
     shirtColor: "#0369A1",
     bagColor: "#D4AF37",
     messages: [
@@ -105,11 +106,11 @@ const STUDENT_NPCS: NpcWalkerSpec[] = [
   {
     id: "npc-6",
     waypoints: [
-      [-11.5, -17.8],
-      [-19.5, -17.8],
-      [-12.5, -17.2],
+      [-24.0, -38.5],
+      [-44.0, -38.5],
+      [-28.0, -38.5],
     ],
-    speed: 1.9,
+    speed: 2.4,
     shirtColor: "#BE123C",
     bagColor: "#FFFFFF",
     messages: [
@@ -121,11 +122,11 @@ const STUDENT_NPCS: NpcWalkerSpec[] = [
   {
     id: "npc-7",
     waypoints: [
-      [-19.5, -5.2],
-      [-13.5, -1.5],
-      [-22.0, 4.5],
+      [-39.5, 4.0],
+      [-26.5, 4.0],
+      [-39.8, 18.0],
     ],
-    speed: 2.1,
+    speed: 2.7,
     shirtColor: "#047857",
     bagColor: "#F59E0B",
     messages: [
@@ -137,11 +138,11 @@ const STUDENT_NPCS: NpcWalkerSpec[] = [
   {
     id: "npc-8",
     waypoints: [
-      [18.5, 13.5],
-      [25.0, 18.5],
-      [21.0, 22.5],
+      [48.5, 25.0],
+      [44.0, 38.0],
+      [44.0, 46.0],
     ],
-    speed: 2.0,
+    speed: 2.6,
     shirtColor: "#4338CA",
     bagColor: "#FDE68A",
     messages: [
@@ -153,11 +154,11 @@ const STUDENT_NPCS: NpcWalkerSpec[] = [
   {
     id: "npc-9",
     waypoints: [
-      [-19.0, 22.5],
-      [-24.5, 23.8],
-      [-21.0, 27.5],
+      [-35.0, 38.0],
+      [-48.0, 38.0],
+      [-58.0, 44.0],
     ],
-    speed: 1.8,
+    speed: 2.4,
     shirtColor: "#15803D",
     bagColor: "#D4AF37",
     messages: [
@@ -169,11 +170,11 @@ const STUDENT_NPCS: NpcWalkerSpec[] = [
   {
     id: "npc-10",
     waypoints: [
-      [6.2, -3.0],
-      [14.5, 2.5],
-      [11.0, 11.5],
+      [12.0, -10.0],
+      [16.0, 2.0],
+      [20.0, 14.0],
     ],
-    speed: 2.3,
+    speed: 2.8,
     shirtColor: "#0F172A",
     bagColor: "#38BDF8",
     messages: [
@@ -184,7 +185,7 @@ const STUDENT_NPCS: NpcWalkerSpec[] = [
   },
 ];
 
-/** NPC Mahasiswa yang berjalan bolak-balik di trotoar + bubble chat proximity-culled */
+/** NPC Mahasiswa yang berjalan bolak-balik + balon chat melebar horizontal & tetap kecil */
 function StudentNpc({
   spec,
   showBubbles,
@@ -200,7 +201,6 @@ function StudentNpc({
   const [bubbleText, setBubbleText] = useState<string | null>(null);
   const lastCheckRef = useRef(0);
 
-  // Hitung total panjang jalur bolak-balik
   const loopPath = useMemo(() => {
     const pts = [...spec.waypoints];
     for (let i = spec.waypoints.length - 2; i >= 1; i--) {
@@ -251,7 +251,7 @@ function StudentNpc({
     if (leftLegRef.current) leftLegRef.current.rotation.x = swing;
     if (rightLegRef.current) rightLegRef.current.rotation.x = -swing;
 
-    // Cek jarak kamera tiap 0.45s agar hemat CPU & hanya munculkan bubble di dekat pemain!
+    // Cek jarak kamera tiap 0.45s agar hemat CPU & hanya munculkan bubble di dekat pemain
     if (t - lastCheckRef.current > 0.45) {
       lastCheckRef.current = t;
       if (!showBubbles) {
@@ -260,7 +260,7 @@ function StudentNpc({
       }
       const camDist = Math.hypot(camera.position.x - x, camera.position.z - z);
       const cycle = Math.floor((t + spec.phaseOffset * 2) / 5.5) % 3;
-      const shouldShow = camDist < 24 && cycle < 2;
+      const shouldShow = camDist < 34 && cycle < 2;
       if (shouldShow) {
         const nextMsg = spec.messages[cycle % spec.messages.length];
         if (bubbleText !== nextMsg) setBubbleText(nextMsg);
@@ -297,10 +297,10 @@ function StudentNpc({
         <meshStandardMaterial color="#0F172A" />
       </mesh>
 
-      {/* Balon Chat Ringkas di Atas Kepala NPC (tanpa distanceFactor agar tidak membesar raksasa saat dekat) */}
+      {/* Balon Chat Melebar ke Samping (w-max mencegah teks terjepit vertikal) & Font Tetap Kecil */}
       {bubbleText && (
-        <Html position={[0, 2.05, 0]} center zIndexRange={[5, 0]}>
-          <div className="pointer-events-none max-w-[135px] rounded-lg border border-slate-200/80 bg-white/92 px-2 py-0.5 text-center text-[9px] font-bold leading-tight text-[#0F172A] shadow-sm backdrop-blur-xs dark:border-slate-700 dark:bg-[#0F172A]/92 dark:text-slate-100">
+        <Html position={[0, 2.08, 0]} center zIndexRange={[5, 0]}>
+          <div className="pointer-events-none w-max max-w-[230px] rounded-full border border-slate-200/85 bg-white/92 px-2.5 py-1 text-center text-[9px] font-bold leading-snug text-[#0F172A] shadow-sm backdrop-blur-xs dark:border-slate-700 dark:bg-[#0F172A]/92 dark:text-slate-100">
             {bubbleText}
           </div>
         </Html>
@@ -310,13 +310,13 @@ function StudentNpc({
 }
 
 // ============================================================================
-// LALU LINTAS KENDARAAN: MOBIL, MOTOR, & BUS KAMPUS ITERA ("Si TAyO")
+// LALU LINTAS KENDARAAN: MOBIL, MOTOR, & BUS KAMPUS ITERA
 // ============================================================================
 
 interface HighwayVehicleSpec {
   id: string;
   kind: "car" | "motorbike" | "bus";
-  laneOffset: number; // -1.3 (jalur utara ke barat) atau +1.3 (jalur selatan ke timur)
+  laneOffset: number;
   direction: 1 | -1;
   speed: number;
   startPos: number;
@@ -324,23 +324,25 @@ interface HighwayVehicleSpec {
 }
 
 const RYACUDU_VEHICLES: HighwayVehicleSpec[] = [
-  { id: "h-car-1", kind: "car", laneOffset: 1.35, direction: 1, speed: 12.5, startPos: -42, color: "#EF4444" },
-  { id: "h-moto-1", kind: "motorbike", laneOffset: 1.1, direction: 1, speed: 15.5, startPos: -10, color: "#0F172A" },
-  { id: "h-car-2", kind: "car", laneOffset: 1.35, direction: 1, speed: 11.2, startPos: 22, color: "#E2E8F0" },
-  { id: "h-car-3", kind: "car", laneOffset: -1.35, direction: -1, speed: 13.0, startPos: 45, color: "#2563EB" },
-  { id: "h-moto-2", kind: "motorbike", laneOffset: -1.1, direction: -1, speed: 16.0, startPos: 8, color: "#F59E0B" },
-  { id: "h-car-4", kind: "car", laneOffset: -1.35, direction: -1, speed: 11.8, startPos: -28, color: "#10B981" },
+  { id: "h-car-1", kind: "car", laneOffset: 1.8, direction: 1, speed: 18.0, startPos: -78, color: "#EF4444" },
+  { id: "h-moto-1", kind: "motorbike", laneOffset: 1.5, direction: 1, speed: 22.0, startPos: -20, color: "#0F172A" },
+  { id: "h-car-2", kind: "car", laneOffset: 1.8, direction: 1, speed: 16.5, startPos: 42, color: "#E2E8F0" },
+  { id: "h-car-3", kind: "car", laneOffset: -1.8, direction: -1, speed: 19.0, startPos: 82, color: "#2563EB" },
+  { id: "h-moto-2", kind: "motorbike", laneOffset: -1.5, direction: -1, speed: 23.0, startPos: 14, color: "#F59E0B" },
+  { id: "h-car-4", kind: "car", laneOffset: -1.8, direction: -1, speed: 17.0, startPos: -54, color: "#10B981" },
 ];
 
-/** Rute loop dalam kampus (Gerbang -> Bundaran -> Barat Labtek -> Selatan Gedung F -> Timur Asrama -> Gerbang) */
+/** Rute loop dalam kampus tepat di atas aspal jalan (memutari sisi luar pulau Bundaran Tengah!) */
 const CAMPUS_LOOP_POINTS: [number, number][] = [
-  [3.7, -20.5],
-  [3.7, -3.0],
-  [-22.6, -3.0],
-  [-22.6, 17.0],
-  [23.1, 17.0],
-  [23.1, -17.0],
-  [3.7, -17.0],
+  [6.0, -48.0],
+  [6.0, -11.6],
+  [1.4, -8.8],
+  [1.4, -6.0],
+  [-44.0, -6.0],
+  [-44.0, 30.0],
+  [44.0, 30.0],
+  [44.0, -34.0],
+  [6.0, -34.0],
 ];
 
 interface CampusLoopVehicleSpec {
@@ -352,11 +354,11 @@ interface CampusLoopVehicleSpec {
 }
 
 const CAMPUS_VEHICLES: CampusLoopVehicleSpec[] = [
-  { id: "c-bus-itera", kind: "bus", speed: 6.8, startOffset: 0, color: "#0F172A" },
-  { id: "c-moto-1", kind: "motorbike", speed: 10.5, startOffset: 38, color: "#DC2626" },
-  { id: "c-car-1", kind: "car", speed: 8.2, startOffset: 76, color: "#F8FAFC" },
-  { id: "c-moto-2", kind: "motorbike", speed: 11.0, startOffset: 115, color: "#0284C7" },
-  { id: "c-car-2", kind: "car", speed: 7.8, startOffset: 152, color: "#64748B" },
+  { id: "c-bus-itera", kind: "bus", speed: 10.5, startOffset: 0, color: "#0F172A" },
+  { id: "c-moto-1", kind: "motorbike", speed: 15.5, startOffset: 65, color: "#DC2626" },
+  { id: "c-car-1", kind: "car", speed: 12.5, startOffset: 135, color: "#F8FAFC" },
+  { id: "c-moto-2", kind: "motorbike", speed: 16.0, startOffset: 205, color: "#0284C7" },
+  { id: "c-car-2", kind: "car", speed: 12.0, startOffset: 275, color: "#64748B" },
 ];
 
 /** Mesh kendaraan Low-Poly (Mobil / Motor / Bus Kampus ITERA) */
@@ -372,7 +374,6 @@ function VehicleMesh({
   if (kind === "bus") {
     return (
       <group>
-        {/* Badan Bus Kampus ITERA (Navy + Strip Gold) */}
         <mesh position={[0, 0.85, 0]} castShadow>
           <boxGeometry args={[1.45, 1.3, 3.6]} />
           <meshStandardMaterial color="#0F172A" roughness={0.45} />
@@ -389,7 +390,6 @@ function VehicleMesh({
             emissiveIntensity={headlightsOn ? 0.65 : 0}
           />
         </mesh>
-        {/* Lampu Depan */}
         {[-0.48, 0.48].map((lx, i) => (
           <mesh key={i} position={[lx, 0.45, 1.82]}>
             <boxGeometry args={[0.24, 0.16, 0.06]} />
@@ -400,7 +400,6 @@ function VehicleMesh({
             />
           </mesh>
         ))}
-        {/* 4 Roda */}
         {[
           [-0.72, 1.15],
           [0.72, 1.15],
@@ -419,12 +418,10 @@ function VehicleMesh({
   if (kind === "motorbike") {
     return (
       <group>
-        {/* Bodi Motor */}
         <mesh position={[0, 0.42, 0]} castShadow>
           <boxGeometry args={[0.42, 0.42, 1.25]} />
           <meshStandardMaterial color={color} roughness={0.45} />
         </mesh>
-        {/* Roda */}
         <mesh position={[0, 0.22, 0.48]} rotation={[0, 0, Math.PI / 2]}>
           <cylinderGeometry args={[0.22, 0.22, 0.14, 10]} />
           <meshStandardMaterial color="#1E293B" />
@@ -433,7 +430,6 @@ function VehicleMesh({
           <cylinderGeometry args={[0.22, 0.22, 0.14, 10]} />
           <meshStandardMaterial color="#1E293B" />
         </mesh>
-        {/* Pengendara + Helm */}
         <mesh position={[0, 0.92, -0.05]} castShadow>
           <boxGeometry args={[0.4, 0.52, 0.32]} />
           <meshStandardMaterial color="#1E293B" />
@@ -442,7 +438,6 @@ function VehicleMesh({
           <sphereGeometry args={[0.2, 8, 8]} />
           <meshStandardMaterial color="#F59E0B" />
         </mesh>
-        {/* Lampu Depan Motor */}
         <mesh position={[0, 0.62, 0.65]}>
           <sphereGeometry args={[0.09, 6, 6]} />
           <meshStandardMaterial
@@ -455,7 +450,6 @@ function VehicleMesh({
     );
   }
 
-  // Mobil Sedan / Hatchback Low-Poly
   return (
     <group>
       <mesh position={[0, 0.42, 0]} castShadow>
@@ -495,7 +489,7 @@ function VehicleMesh({
   );
 }
 
-/** Kendaraan melaju 2 arah sepanjang Jl. Terusan Ryacudu (Utara) */
+/** Kendaraan melaju 2 arah sepanjang Jl. Terusan Ryacudu (Z = -58) */
 function RyacuduVehicle({
   spec,
   headlightsOn,
@@ -509,8 +503,8 @@ function RyacuduVehicle({
   useFrame((_, rawDelta) => {
     const delta = Math.min(rawDelta, 0.05);
     posRef.current += spec.direction * spec.speed * delta;
-    if (posRef.current > 53) posRef.current = -53;
-    if (posRef.current < -53) posRef.current = 53;
+    if (posRef.current > 96) posRef.current = -96;
+    if (posRef.current < -96) posRef.current = 96;
 
     if (ref.current) {
       ref.current.position.set(posRef.current, 0.08, spec.laneOffset);
@@ -529,7 +523,7 @@ function RyacuduVehicle({
   );
 }
 
-/** Kendaraan & Bus Kampus ITERA melaju memutari boulevard dalam kampus */
+/** Kendaraan & Bus Kampus ITERA melaju memutari jalan dalam kampus */
 function CampusLoopVehicle({
   spec,
   headlightsOn,
@@ -588,25 +582,24 @@ function CampusLoopVehicle({
 
 export function CampusLife({ timeOfDay, gameMode }: CampusLifeProps) {
   const headlightsOn = timeOfDay === "night" || timeOfDay === "sunset";
-  // Sembunyikan balon chat NPC saat GeoGuessr & Photo Hunt agar tidak mengganggu/membocorkan
   const showNpcBubbles =
     gameMode !== "geoguessr" && gameMode !== "photo-hunt";
 
   return (
     <group>
-      {/* 10 NPC Mahasiswa ITERA + Balon Chat */}
+      {/* 10 NPC Mahasiswa ITERA + Balon Chat Melebar Horizontal */}
       {STUDENT_NPCS.map((npc) => (
         <StudentNpc key={npc.id} spec={npc} showBubbles={showNpcBubbles} />
       ))}
 
-      {/* Lalu Lintas Jl. Terusan Ryacudu (2 Arah) */}
-      <group position={[0, 0, -27.4]} rotation={[0, 0.12, 0]}>
+      {/* Lalu Lintas Jl. Terusan Ryacudu (2 Arah Lurus Z = -58) */}
+      <group position={[0, 0, -58.0]}>
         {RYACUDU_VEHICLES.map((v) => (
           <RyacuduVehicle key={v.id} spec={v} headlightsOn={headlightsOn} />
         ))}
       </group>
 
-      {/* Lalu Lintas Boulevard Dalam Kampus (Motor, Mobil, & Bus Kampus ITERA) */}
+      {/* Lalu Lintas Jalan Dalam Kampus (Motor, Mobil, & Bus Kampus ITERA) */}
       {CAMPUS_VEHICLES.map((v) => (
         <CampusLoopVehicle key={v.id} spec={v} headlightsOn={headlightsOn} />
       ))}
