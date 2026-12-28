@@ -4,11 +4,16 @@ import { useMemo, useRef, useState } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { Html } from "@react-three/drei";
 import * as THREE from "three";
-import type { GameMode, TimeOfDay } from "@/data/campus3d";
+import {
+  CAMPUS_BUS_LOOP_POINTS,
+  type GameMode,
+  type TimeOfDay,
+} from "@/data/campus3d";
 
 interface CampusLifeProps {
   timeOfDay: TimeOfDay;
   gameMode: GameMode;
+  hideMainBus?: boolean;
 }
 
 interface NpcWalkerSpec {
@@ -332,18 +337,8 @@ const RYACUDU_VEHICLES: HighwayVehicleSpec[] = [
   { id: "h-car-4", kind: "car", laneOffset: -1.8, direction: -1, speed: 17.0, startPos: -54, color: "#10B981" },
 ];
 
-/** Rute loop dalam kampus tepat di atas aspal jalan (memutari sisi luar pulau Bundaran Tengah!) */
-const CAMPUS_LOOP_POINTS: [number, number][] = [
-  [6.0, -48.0],
-  [6.0, -11.6],
-  [1.4, -8.8],
-  [1.4, -6.0],
-  [-44.0, -6.0],
-  [-44.0, 30.0],
-  [44.0, 30.0],
-  [44.0, -34.0],
-  [6.0, -34.0],
-];
+/** Rute loop dalam kampus menggunakan koordinat bersama dari data/campus3d.ts */
+const CAMPUS_LOOP_POINTS = CAMPUS_BUS_LOOP_POINTS;
 
 interface CampusLoopVehicleSpec {
   id: string;
@@ -580,10 +575,20 @@ function CampusLoopVehicle({
   );
 }
 
-export function CampusLife({ timeOfDay, gameMode }: CampusLifeProps) {
+export function CampusLife({
+  timeOfDay,
+  gameMode,
+  hideMainBus = false,
+}: CampusLifeProps) {
   const headlightsOn = timeOfDay === "night" || timeOfDay === "sunset";
   const showNpcBubbles =
-    gameMode !== "geoguessr" && gameMode !== "photo-hunt";
+    gameMode !== "geoguessr" &&
+    gameMode !== "photo-hunt" &&
+    gameMode !== "kantin-rush";
+
+  const visibleCampusVehicles = hideMainBus
+    ? CAMPUS_VEHICLES.filter((v) => v.id !== "c-bus-itera")
+    : CAMPUS_VEHICLES;
 
   return (
     <group>
@@ -600,7 +605,7 @@ export function CampusLife({ timeOfDay, gameMode }: CampusLifeProps) {
       </group>
 
       {/* Lalu Lintas Jalan Dalam Kampus (Motor, Mobil, & Bus Kampus ITERA) */}
-      {CAMPUS_VEHICLES.map((v) => (
+      {visibleCampusVehicles.map((v) => (
         <CampusLoopVehicle key={v.id} spec={v} headlightsOn={headlightsOn} />
       ))}
     </group>

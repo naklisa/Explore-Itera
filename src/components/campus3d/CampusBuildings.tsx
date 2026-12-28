@@ -467,7 +467,7 @@ export function CampusBuildings({
 
   const waterColor =
     timeOfDay === "sunset"
-      ? "#0284C7"
+      ? "#38BDF8"
       : timeOfDay === "night"
         ? "#0C4A6E"
         : "#0EA5E9";
@@ -541,7 +541,13 @@ export function CampusBuildings({
       <mesh position={[0, -0.06, 4]} receiveShadow>
         <boxGeometry args={[200, 0.12, 150]} />
         <meshStandardMaterial
-          color={timeOfDay === "night" ? "#14352A" : "#3F8E5B"}
+          color={
+            timeOfDay === "night"
+              ? "#14352A"
+              : timeOfDay === "sunset"
+                ? "#3C7D50"
+                : "#3F8E5B"
+          }
           roughness={0.95}
         />
       </mesh>

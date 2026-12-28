@@ -510,6 +510,54 @@ export class CampusAudioEngine {
     this.playTone(ready.bus, 660, now, 0.05, 0.08, "sine", 0.004, 520);
   }
 
+  /** SFX: Suara meong kucing kampus halus saat dielus */
+  public playMeow(): void {
+    const ready = this.getReadySfxBus();
+    if (!ready) return;
+    const now = ready.ctx.currentTime;
+    this.playTone(ready.bus, 520, now, 0.14, 0.14, "sine", 0.015, 790);
+    this.playTone(ready.bus, 780, now + 0.13, 0.22, 0.13, "triangle", 0.01, 470);
+  }
+
+  /** SFX: Klakson / bel lembut Bus Kampus ITERA */
+  public playBusHorn(): void {
+    const ready = this.getReadySfxBus();
+    if (!ready) return;
+    const now = ready.ctx.currentTime;
+    this.playTone(ready.bus, 329.63, now, 0.2, 0.13, "triangle", 0.015);
+    this.playTone(ready.bus, 415.3, now, 0.2, 0.11, "triangle", 0.015);
+    this.playTone(ready.bus, 329.63, now + 0.24, 0.26, 0.13, "triangle", 0.015);
+    this.playTone(ready.bus, 415.3, now + 0.24, 0.26, 0.11, "triangle", 0.015);
+  }
+
+  /** SFX: Bel pesanan selesai di Kantin Rumah Kayu */
+  public playKantinBell(): void {
+    const ready = this.getReadySfxBus();
+    if (!ready) return;
+    const now = ready.ctx.currentTime;
+    this.playTone(ready.bus, 1046.5, now, 0.28, 0.16, "sine", 0.004);
+    this.playTone(ready.bus, 2093.0, now, 0.18, 0.07, "sine", 0.004);
+  }
+
+  /** SFX: Kunci target benda langit di Teleskop OAIL */
+  public playTelescopeLock(): void {
+    const ready = this.getReadySfxBus();
+    if (!ready) return;
+    const now = ready.ctx.currentTime;
+    const notes = [440, 659.25, 880, 1318.51];
+    notes.forEach((n, idx) => {
+      this.playTone(
+        ready.bus,
+        n,
+        now + idx * 0.06,
+        0.38,
+        0.13,
+        "sine",
+        0.012
+      );
+    });
+  }
+
   /** Hentikan musik & tutup AudioContext secara bersih saat keluar dari mode 3D */
   public dispose(): void {
     this.disposed = true;
