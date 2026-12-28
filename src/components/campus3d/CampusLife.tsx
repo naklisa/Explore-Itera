@@ -584,7 +584,8 @@ export function CampusLife({
   const showNpcBubbles =
     gameMode !== "geoguessr" &&
     gameMode !== "photo-hunt" &&
-    gameMode !== "kantin-rush";
+    gameMode !== "kantin-rush" &&
+    gameMode !== "archery";
 
   const visibleCampusVehicles = hideMainBus
     ? CAMPUS_VEHICLES.filter((v) => v.id !== "c-bus-itera")

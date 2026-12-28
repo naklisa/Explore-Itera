@@ -26,7 +26,8 @@ export type GameMode =
   | "geoguessr"
   | "photo-hunt"
   | "bus-driver"
-  | "kantin-rush";
+  | "kantin-rush"
+  | "archery";
 
 export type ZoneGroup = "akademik" | "kuliah-lab" | "fasilitas" | "alam-riset";
 
@@ -788,6 +789,17 @@ export const MINI_GAMES: MiniGameMeta[] = [
     accentClass: "bg-orange-500/15 text-orange-300 border-orange-500/35",
     fullOnly: true,
   },
+  {
+    id: "archery",
+    title: "Arena Panahan UKM ITERA",
+    tagline:
+      "Uji fokusmu dengan 5 anak panah di stand UKM Panahan dekat Kebun Raya! Bidik 3 papan target bergerak dan incar bullseye kuning.",
+    controlHint: "1 Tangan — Bidik & Lepas Panah 3D",
+    durationHint: "±45 detik",
+    badge: "Mode Full • UKM",
+    accentClass: "bg-lime-500/15 text-lime-300 border-lime-500/35",
+    fullOnly: true,
+  },
 ];
 
 // GAME 1: MABA TELAT KULIAH! (Semua titik & rintangan di koridor jalan terbuka)
@@ -1197,3 +1209,100 @@ export const CAMPUS_CATS: CampusCatSpec[] = [
     reactionText: "Meong! Milo GSG siap menyambut calon wisudawan ITERA!",
   },
 ];
+
+// ============================================================================
+// 9 FITUR EKSKLUSIF MODE FULL (KOORDINAT BERSIH 0 OVERLAP JALAN & GEDUNG!)
+// ============================================================================
+
+/** 1. Panggung Konser Mini UKM di Pelataran Depan Barat GSG */
+export const GSG_STAGE_POS: [number, number, number] = [53.5, 0, 14.5];
+
+/** 2. Titik Pemberian Pakan Bebek & Ikan Koi di Tepian Embung C & Embung E */
+export const EMBUNG_FEED_SPOTS: {
+  id: "embung-c" | "embung-e";
+  label: string;
+  waterCenter: [number, number, number];
+  triggerRadius: number;
+}[] = [
+  {
+    id: "embung-c",
+    label: "Embung C",
+    waterCenter: [-19.5, 0, 3.0],
+    triggerRadius: 10.5,
+  },
+  {
+    id: "embung-e",
+    label: "Embung E",
+    waterCenter: [8.0, 0, 49.0],
+    triggerRadius: 15.5,
+  },
+];
+
+/** 3. Zona Uji Roket Air UKM (antara Embung E & Bukit OAIL) + 2 Turbin Angin PLTS */
+export const WATER_ROCKET_POS: [number, number, number] = [33.0, 0, 45.0];
+export const PLTS_TURBINES: [number, number, number][] = [
+  [-36.5, 0, 9.5],
+  [-26.5, 0, 22.8],
+];
+
+/** 4. Arena Latihan Panahan UKM (Mini-Game #8 — Mode Full) */
+export const ARCHERY_ARENA = {
+  standPos: [-23.5, 0, 39.5] as [number, number, number],
+  cameraPos: [-23.5, 3.1, 35.8] as [number, number, number],
+  cameraTarget: [-23.5, 2.2, 51.0] as [number, number, number],
+  targetZ: 51.0,
+} as const;
+
+/** 5. Misi "Forest Campus" — 10 Petak Tanam Pohon Instan 3D */
+export interface ForestPlantSpot {
+  id: string;
+  label: string;
+  position: [number, number, number];
+}
+
+export const FOREST_PLANT_SPOTS: ForestPlantSpot[] = [
+  { id: "tree-1", label: "Gerbang Kebun Raya", position: [-45.5, 0, 36.5] },
+  { id: "tree-2", label: "Tepi Labirin Utara", position: [-36.5, 0, 48.0] },
+  { id: "tree-3", label: "Sisi Barat Embung E", position: [-10.0, 0, 42.0] },
+  { id: "tree-4", label: "Sisi Timur Embung E", position: [25.5, 0, 52.5] },
+  { id: "tree-5", label: "Taman Selatan Gedung F", position: [-6.0, 0, 36.5] },
+  { id: "tree-6", label: "Sabuk Hijau Embung A", position: [-20.0, 0, -37.0] },
+  { id: "tree-7", label: "Taman Dekat Masjid BI", position: [-36.0, 0, -29.0] },
+  { id: "tree-8", label: "Bukit Utara OAIL", position: [44.0, 0, 37.5] },
+  { id: "tree-9", label: "Taman Timur Bundaran", position: [28.0, 0, -24.5] },
+  { id: "tree-10", label: "Hutan Selatan Kebun Raya", position: [-51.5, 0, 48.0] },
+];
+
+/** 6. Papan Mading / Pohon Harapan 3D Live (Tersambung Pesan Supabase) */
+export const WISHING_BOARD_POS: [number, number, number] = [15.5, 0, -21.0];
+
+/** 7. Science Park ITERA (Miniatur Tata Surya Mengorbit & Pendulum Newton) */
+export const SCIENCE_PARK_POS: [number, number, number] = [-18.5, 0, 17.5];
+
+/** 8. Jembatan Kayu Lengkung & Air Mancur Menari di Embung E */
+export const EMBUNG_E_BRIDGE = {
+  centerX: 8.0,
+  centerZ: 49.0,
+  halfWidth: 1.75,
+  halfLength: 7.4,
+  peakHeight: 1.45,
+} as const;
+
+export const EMBUNG_E_FOUNTAINS: [number, number, number][] = [
+  [0.5, 0.15, 49.0],
+  [15.5, 0.15, 49.0],
+];
+
+/**
+ * Hitung ketinggian permukaan tanah/jembatan pada koordinat (x, z)
+ * agar avatar bisa berjalan naik-turun mulus menyeberangi Jembatan Embung E!
+ */
+export function getEmbungEBridgeHeight(x: number, z: number): number {
+  const dx = Math.abs(x - EMBUNG_E_BRIDGE.centerX);
+  const dz = Math.abs(z - EMBUNG_E_BRIDGE.centerZ);
+  if (dx <= EMBUNG_E_BRIDGE.halfWidth && dz <= EMBUNG_E_BRIDGE.halfLength) {
+    const t = dz / EMBUNG_E_BRIDGE.halfLength; // 0 di tengah -> 1 di ujung
+    return Math.max(0, EMBUNG_E_BRIDGE.peakHeight * (1 - t * t));
+  }
+  return 0;
+}
