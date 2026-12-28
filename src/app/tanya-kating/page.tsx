@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { TanyaKatingSection } from "@/components/TanyaKatingSection";
-import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { createPublicServerSupabaseClient } from "@/lib/supabase/server";
 import {
   isSupabaseConfigured,
   normalizeSchool,
@@ -9,7 +9,7 @@ import {
   type SchoolRecord,
 } from "@/lib/supabase/types";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 type RawPublicKatingRow = PublicKatingProfileRecord & {
   school: SchoolRecord | SchoolRecord[] | null;
@@ -29,7 +29,7 @@ export default async function TanyaKatingPage() {
 
   if (configured) {
     try {
-      const supabase = await createServerSupabaseClient();
+      const supabase = createPublicServerSupabaseClient();
       if (supabase) {
         const [profilesRes, schoolsRes] = await Promise.all([
           supabase
