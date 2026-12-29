@@ -125,6 +125,7 @@ export interface CampusSceneHandle {
     currentTime: TimeOfDay
   ) => PhotoCaptureResult;
   captureSelfie: (locationLabel: string) => string | null;
+  getArcheryAimPoint: (power: number) => { targetX: number; targetY: number };
 }
 
 interface CampusSceneProps {
@@ -133,6 +134,7 @@ interface CampusSceneProps {
   gameMode: GameMode;
   cameraPov: CameraPov;
   isFullscreen: boolean;
+  isArcheryScoping: boolean;
   selectedZoneId: ZoneId | null;
   flyTarget: CameraFlyTarget | null;
   inputRef: MutableRefObject<ControlInputState>;
@@ -737,6 +739,7 @@ export const CampusScene = forwardRef<CampusSceneHandle, CampusSceneProps>(
       gameMode,
       cameraPov,
       isFullscreen,
+      isArcheryScoping,
       selectedZoneId,
       flyTarget,
       inputRef,
@@ -962,6 +965,11 @@ export const CampusScene = forwardRef<CampusSceneHandle, CampusSceneProps>(
         } else if (gameMode === "bus-driver") {
           avatarPosRef.current.set(...BUS_DRIVER_START);
           lookRef.current.yaw = 0;
+        } else if (gameMode === "archery") {
+          lookRef.current.yaw = 0;
+          lookRef.current.pitch = 0;
+          isFlyingRef.current = false;
+          snapCameraRef.current = true;
         }
         avatarVelYRef.current = 0;
         avatarYawRef.current = lookRef.current.yaw;
@@ -1118,16 +1126,64 @@ export const CampusScene = forwardRef<CampusSceneHandle, CampusSceneProps>(
             return null;
           }
         },
+
+        getArcheryAimPoint(power: number): { targetX: number; targetY: number } {
+          const eyeX = ARCHERY_ARENA.standPos[0];
+          const eyeY = 2.22;
+          const eyeZ = ARCHERY_ARENA.standPos[2] + 0.55;
+          const yaw = THREE.MathUtils.clamp(lookRef.current.yaw, -0.62, 0.62);
+          const pitch = THREE.MathUtils.clamp(lookRef.current.pitch, -0.28, 0.36);
+          const cosP = Math.cos(pitch);
+          const dirX = Math.sin(yaw) * cosP;
+          const dirY = Math.sin(pitch);
+          const dirZ = Math.cos(yaw) * cosP;
+          const planeZ = ARCHERY_ARENA.targetZ - 0.16;
+          const tPlane = (planeZ - eyeZ) / Math.max(dirZ, 0.2);
+          const normPow = THREE.MathUtils.clamp((power - 0.35) / 0.65, 0, 1);
+          const gravityDrop =
+            normPow >= 0.88 ? 0 : Math.pow(1 - normPow, 1.4) * 1.45;
+          return {
+            targetX: eyeX + dirX * tPlane,
+            targetY: Math.max(0.35, eyeY + dirY * tPlane - gravityDrop),
+          };
+        },
       }),
-      [camera, gl, scene]
+      [camera, gl, lookRef, scene]
     );
 
-    // Main 60 FPS loop: Orbit Fly-To + Playable Character + Bus Auto-Loop + Selfie Camera
+    // Main 60 FPS loop: Scope FOV + Archery POV + Orbit Fly-To + Playable Character + Selfie Camera
     useFrame((state, rawDelta) => {
       const delta = Math.min(rawDelta, 0.05);
       const elapsed = state.clock.getElapsedTime();
 
-      // 1. Non-Playable Mode: Smooth Orbit Fly-To
+      // 0. Smooth Camera FOV Zoom (Scope / Ngeker Panahan UKM <-> FOV normal 46°)
+      if (camera instanceof THREE.PerspectiveCamera) {
+        const targetFov =
+          gameMode === "archery" && isArcheryScoping ? 26 : 46;
+        if (Math.abs(camera.fov - targetFov) > 0.05) {
+          camera.fov += (targetFov - camera.fov) * Math.min(1, delta * 11);
+          camera.updateProjectionMatrix();
+        }
+      }
+
+      // 1. Archery Mode: Direct POV Pemanah (geser layar untuk membidik + tahan tombol kanan untuk ngeker)
+      if (gameMode === "archery") {
+        const look = lookRef.current;
+        look.yaw = THREE.MathUtils.clamp(look.yaw, -0.62, 0.62);
+        look.pitch = THREE.MathUtils.clamp(look.pitch, -0.28, 0.36);
+        const eyeX = ARCHERY_ARENA.standPos[0];
+        const eyeY = 2.22;
+        const eyeZ = ARCHERY_ARENA.standPos[2] + 0.55;
+        const cosP = Math.cos(look.pitch);
+        const dirX = Math.sin(look.yaw) * cosP;
+        const dirY = Math.sin(look.pitch);
+        const dirZ = Math.cos(look.yaw) * cosP;
+        camera.position.set(eyeX, eyeY, eyeZ);
+        camera.lookAt(eyeX + dirX * 14, eyeY + dirY * 14, eyeZ + dirZ * 14);
+        return;
+      }
+
+      // 2. Non-Playable Mode: Smooth Orbit Fly-To
       if (!isPlayableMode && isFlyingRef.current && controlsRef.current) {
         const lerpFactor = 1 - Math.exp(-5.2 * delta);
         camera.position.lerp(goalPosRef.current, lerpFactor);
@@ -1704,7 +1760,7 @@ export const CampusScene = forwardRef<CampusSceneHandle, CampusSceneProps>(
         )}
 
         {/* OrbitControls hanya aktif di Mode Peta Orbit / GeoGuessr / Photo Hunt / Kantin Rush */}
-        {!isPlayableMode && (
+        {!isPlayableMode && gameMode !== "archery" && (
           <OrbitControls
             ref={controlsRef}
             makeDefault

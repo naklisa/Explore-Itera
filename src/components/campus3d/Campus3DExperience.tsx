@@ -54,7 +54,6 @@ import {
   Zap,
 } from "lucide-react";
 import {
-  ARCHERY_ARENA,
   BUS_DRIVER_MISSIONS,
   BUS_STOPS,
   CAMPUS_CATS,
@@ -279,6 +278,8 @@ export default function Campus3DExperience({
   const [archeryShot, setArcheryShot] = useState<ArcheryShotSpec | null>(null);
   const archeryShotNonceRef = useRef(1);
   const [isArrowFlying, setIsArrowFlying] = useState(false);
+  const [isArcheryScoping, setIsArcheryScoping] = useState(false);
+  const isArcheryScopingRef = useRef(false);
 
   // 60 FPS input & free-look refs
   const inputRef = useRef<ControlInputState>({
@@ -358,6 +359,8 @@ export default function Campus3DExperience({
       setNearbyCatId(null);
       setNearGsgStage(false);
       setFullInteractTarget(null);
+      isArcheryScopingRef.current = false;
+      setIsArcheryScoping(false);
       setShowWishingBoard(false);
     }
   }, [qualityTier]);
@@ -702,6 +705,8 @@ export default function Campus3DExperience({
       setShowWishingBoard(false);
       setNearGsgStage(false);
       setFullInteractTarget(null);
+      isArcheryScopingRef.current = false;
+      setIsArcheryScoping(false);
 
       if (nextMode === "explore") {
         setGameMode("explore");
@@ -792,11 +797,13 @@ export default function Campus3DExperience({
         archeryScoreRef.current = 0;
         setArcheryLastHit(null);
         setIsArrowFlying(false);
+        isArcheryScopingRef.current = false;
+        setIsArcheryScoping(false);
+        lookRef.current = { yaw: 0, pitch: 0 };
         setTimeOfDay("day");
         setGameMode("archery");
-        triggerFlyTo(ARCHERY_ARENA.cameraPos, ARCHERY_ARENA.cameraTarget);
         showToast(
-          "Stand Panahan UKM siap! Bidik papan bergerak dan incar bullseye kuning!"
+          "Geser layar untuk membidik, lalu tahan tombol kanan (atau Space) untuk ngeker & menembak!"
         );
       }
     },
@@ -1093,10 +1100,34 @@ export default function Campus3DExperience({
     });
   }, [showToast]);
 
-  // Game 8: Arena Panahan UKM Handlers
+  // Game 8: Arena Panahan UKM (Direct POV + Scope / Ngeker) Handlers
+  const handleArcheryScopeChange = useCallback((scoping: boolean) => {
+    isArcheryScopingRef.current = scoping;
+    setIsArcheryScoping(scoping);
+  }, []);
+
+  const applyArcheryAimDelta = useCallback(
+    (dx: number, dy: number, isTouch: boolean) => {
+      const baseSens = isTouch ? 0.0046 : 0.0035;
+      const sens = isArcheryScopingRef.current ? baseSens * 0.52 : baseSens;
+      lookRef.current.yaw = Math.max(
+        -0.62,
+        Math.min(0.62, lookRef.current.yaw - dx * sens)
+      );
+      lookRef.current.pitch = Math.max(
+        -0.28,
+        Math.min(0.36, lookRef.current.pitch - dy * sens * 0.85)
+      );
+    },
+    []
+  );
+
   const handleArcheryShoot = useCallback(
-    (aimOffsetX: number, power: number) => {
-      if (isArrowFlying || archeryArrowsRef.current <= 0) return;
+    (power: number) => {
+      if (isArrowFlying || archeryArrowsRef.current <= 0 || !sceneRef.current) {
+        return;
+      }
+      const aimPoint = sceneRef.current.getArcheryAimPoint(power);
       audioRef.current?.playArrowShoot();
       archeryArrowsRef.current -= 1;
       setArcheryArrowsLeft(archeryArrowsRef.current);
@@ -1104,7 +1135,8 @@ export default function Campus3DExperience({
       archeryShotNonceRef.current += 1;
       setArcheryShot({
         nonce: archeryShotNonceRef.current,
-        aimOffsetX,
+        targetX: aimPoint.targetX,
+        targetY: aimPoint.targetY,
         power,
       });
     },
@@ -1265,16 +1297,18 @@ export default function Campus3DExperience({
     [syncInputVector]
   );
 
-  // Free-Look 360° Touch & Mouse Drag Handler on Canvas Wrapper (playable modes)
+  // Free-Look 360° Touch & Mouse Drag Handler on Canvas Wrapper (playable modes + archery POV)
   const handleCanvasPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (showTopMenu) setShowTopMenu(false);
     if (showActionMenu) setShowActionMenu(false);
+    const canLookDrag = isPlayableMode || gameMode === "archery";
     if (
-      !isPlayableMode ||
+      !canLookDrag ||
       showGamePicker ||
       isGameComplete ||
       showTutorial ||
       showTelescope ||
+      showWishingBoard ||
       isSelfieMode
     ) {
       return;
@@ -1289,11 +1323,17 @@ export default function Campus3DExperience({
 
   const handleCanvasPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     const lp = lookPointerRef.current;
-    if (!lp || e.pointerId !== lp.id || !isPlayableMode) return;
+    const canLookDrag = isPlayableMode || gameMode === "archery";
+    if (!lp || e.pointerId !== lp.id || !canLookDrag) return;
     const dx = e.clientX - lp.lastX;
     const dy = e.clientY - lp.lastY;
     lp.lastX = e.clientX;
     lp.lastY = e.clientY;
+
+    if (gameMode === "archery") {
+      applyArcheryAimDelta(dx, dy, e.pointerType === "touch");
+      return;
+    }
 
     const sens = e.pointerType === "touch" ? 0.0068 : 0.0052;
     lookRef.current.yaw -= dx * sens;
@@ -1987,9 +2027,11 @@ export default function Campus3DExperience({
       {toastMsg && (
         <div
           className={`pointer-events-none absolute inset-x-0 z-30 flex justify-center px-4 ${
-            isPlayableMode && gameMode !== "free-roam"
-              ? "top-20 sm:top-22"
-              : "top-12 sm:top-14"
+            gameMode === "archery"
+              ? "top-22 sm:top-14"
+              : isPlayableMode && gameMode !== "free-roam"
+                ? "top-20 sm:top-22"
+                : "top-12 sm:top-14"
           }`}
         >
           <div className="rounded-xl border border-emerald-400/40 bg-[#0F172A]/95 px-3 py-1.5 text-center text-[11px] font-bold text-emerald-200 shadow-lg backdrop-blur-md sm:text-xs">
@@ -2044,6 +2086,7 @@ export default function Campus3DExperience({
             gameMode={gameMode}
             cameraPov={cameraPov}
             isFullscreen={isFullscreen}
+            isArcheryScoping={isArcheryScoping}
             selectedZoneId={selectedZoneId}
             flyTarget={flyTarget}
             inputRef={inputRef}
@@ -2608,7 +2651,7 @@ export default function Campus3DExperience({
       )}
 
       {/* ===================================================================== */}
-      {/* GAME 8: ARENA PANAHAN UKM OVERLAY (MODE FULL)                         */}
+      {/* GAME 8: ARENA PANAHAN UKM OVERLAY (MODE SCOPE / NGEKER POV)           */}
       {/* ===================================================================== */}
       {gameMode === "archery" && !isGameComplete && (
         <ArcheryOverlay
@@ -2616,7 +2659,9 @@ export default function Campus3DExperience({
           score={archeryScore}
           lastHitText={archeryLastHit}
           isArrowFlying={isArrowFlying}
-          onShoot={handleArcheryShoot}
+          onScopeChange={handleArcheryScopeChange}
+          onAimDelta={applyArcheryAimDelta}
+          onShootPower={handleArcheryShoot}
           onExit={() => startMode("free-roam")}
         />
       )}

@@ -6,6 +6,7 @@ import {
   ArrowRight,
   CalendarClock,
   CheckCircle2,
+  ChevronDown,
   Clock,
   ExternalLink,
   Radio,
@@ -51,6 +52,7 @@ function pad2(val: number): string {
 export function SnpmbCountdownCard() {
   const [activeTrack, setActiveTrack] = useState<SnpmbTrack>("snbp");
   const [nowMs, setNowMs] = useState<number | null>(null);
+  const [showAllStages, setShowAllStages] = useState(false);
 
   useEffect(() => {
     setNowMs(Date.now());
@@ -209,68 +211,94 @@ export function SnpmbCountdownCard() {
         </div>
       </div>
 
-      {/* Compact Timeline List */}
-      <ol className="mt-3.5 space-y-1.5">
-        {stages.map((stage) => {
-          const status: StageStatus =
-            nowMs === null ? "upcoming" : getStageStatus(stage, nowMs);
-          const isFocus = focusInfo.stage.id === stage.id;
-          return (
-            <li
-              key={stage.id}
-              className={`flex items-center justify-between gap-2 rounded-xl border px-2.5 py-1.5 text-[11px] transition ${
-                status === "active"
-                  ? "border-emerald-400/40 bg-emerald-500/10 text-white"
-                  : isFocus
-                    ? "border-[#F59E0B]/40 bg-amber-500/10 text-white"
-                    : status === "done"
-                      ? "border-white/5 bg-white/[0.03] text-slate-400"
-                      : "border-white/5 bg-[#0F172A]/45 text-slate-200"
-              }`}
-            >
-              <div className="flex min-w-0 items-center gap-2">
-                <span
-                  aria-hidden="true"
-                  className={`h-2 w-2 shrink-0 rounded-full ${
+      {/* Tombol Expand-on-Click untuk Menampilkan / Menyembunyikan Semua Tahapan */}
+      <button
+        type="button"
+        onClick={() => setShowAllStages((prev) => !prev)}
+        aria-expanded={showAllStages}
+        className="mt-3 flex min-h-[40px] w-full items-center justify-between gap-2 rounded-xl border border-white/15 bg-[#0F172A]/75 px-3.5 py-2 text-left text-xs font-extrabold text-[#FDE68A] transition hover:border-[#F59E0B]/60 hover:bg-[#0F172A]"
+      >
+        <span>
+          {showAllStages
+            ? "Sembunyikan Rincian Jadwal"
+            : `Lihat Semua Jadwal Lengkap (${stages.length} Tahap)`}
+        </span>
+        <ChevronDown
+          className={`h-4 w-4 shrink-0 text-[#F59E0B] transition-transform duration-200 ${
+            showAllStages ? "rotate-180" : ""
+          }`}
+        />
+      </button>
+
+      {/* Compact Timeline List (Baru Muncul Saat Diklik!) */}
+      {showAllStages && (
+        <div className="mt-3">
+          <ol className="space-y-1.5">
+            {stages.map((stage) => {
+              const status: StageStatus =
+                nowMs === null ? "upcoming" : getStageStatus(stage, nowMs);
+              const isFocus = focusInfo.stage.id === stage.id;
+              return (
+                <li
+                  key={stage.id}
+                  className={`flex items-center justify-between gap-2 rounded-xl border px-2.5 py-1.5 text-[11px] transition ${
                     status === "active"
-                      ? "bg-emerald-400 shadow-[0_0_8px_#34D399]"
-                      : status === "done"
-                        ? "bg-emerald-500/60"
-                        : isFocus
-                          ? "bg-[#F59E0B]"
-                          : "bg-slate-500"
-                  }`}
-                />
-                <span
-                  className={`truncate font-semibold ${
-                    status === "done" ? "line-through decoration-slate-500" : ""
+                      ? "border-emerald-400/40 bg-emerald-500/10 text-white"
+                      : isFocus
+                        ? "border-[#F59E0B]/40 bg-amber-500/10 text-white"
+                        : status === "done"
+                          ? "border-white/5 bg-white/[0.03] text-slate-400"
+                          : "border-white/5 bg-[#0F172A]/45 text-slate-200"
                   }`}
                 >
-                  {stage.title}
-                </span>
-              </div>
-              <span
-                className={`shrink-0 font-bold tabular-nums ${
-                  status === "active"
-                    ? "text-emerald-300"
-                    : isFocus
-                      ? "text-[#FDE68A]"
-                      : "text-slate-400"
-                }`}
-              >
-                {stage.dateLabel}
-              </span>
-            </li>
-          );
-        })}
-      </ol>
+                  <div className="flex min-w-0 items-center gap-2">
+                    <span
+                      aria-hidden="true"
+                      className={`h-2 w-2 shrink-0 rounded-full ${
+                        status === "active"
+                          ? "bg-emerald-400 shadow-[0_0_8px_#34D399]"
+                          : status === "done"
+                            ? "bg-emerald-500/60"
+                            : isFocus
+                              ? "bg-[#F59E0B]"
+                              : "bg-slate-500"
+                      }`}
+                    />
+                    <span
+                      className={`truncate font-semibold ${
+                        status === "done"
+                          ? "line-through decoration-slate-500"
+                          : ""
+                      }`}
+                    >
+                      {stage.title}
+                    </span>
+                  </div>
+                  <span
+                    className={`shrink-0 font-bold tabular-nums ${
+                      status === "active"
+                        ? "text-emerald-300"
+                        : isFocus
+                          ? "text-[#FDE68A]"
+                          : "text-slate-400"
+                    }`}
+                  >
+                    {stage.dateLabel}
+                  </span>
+                </li>
+              );
+            })}
+          </ol>
 
-      {/* Footer Note & Official Links */}
-      <div className="mt-3.5 border-t border-white/10 pt-3">
-        <p className="text-[11px] leading-relaxed text-slate-400">
-          {SMMPTN_BARAT_NOTE} Batas waktu resmi pukul 15.00 WIB.
-        </p>
-        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
+          <p className="mt-2.5 text-[11px] leading-relaxed text-slate-400">
+            {SMMPTN_BARAT_NOTE} Batas waktu resmi pukul 15.00 WIB.
+          </p>
+        </div>
+      )}
+
+      {/* Footer Official Links */}
+      <div className="mt-3 border-t border-white/10 pt-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <Link
             href="/jalur-masuk"
             className="inline-flex items-center gap-1 text-xs font-extrabold text-[#F59E0B] hover:text-[#FDE68A]"
