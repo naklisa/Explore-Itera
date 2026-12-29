@@ -21,9 +21,11 @@ import {
 
 export interface ArcheryShotSpec {
   nonce: number;
-  /** Target offset horizontal (-5.2 .. +5.2) dari pusat arena */
-  aimOffsetX: number;
-  /** Kekuatan tarikan (0.35 .. 1.0) mempengaruhi ketinggian mengenai target */
+  /** Titik X dunia tujuan bidikan crosshair pada bidang papan target */
+  targetX: number;
+  /** Titik Y dunia tujuan bidikan (sudah termasuk drop gravitasi tarikan busur) */
+  targetY: number;
+  /** Kekuatan tarikan busur (0.35 .. 1.0) untuk kecepatan & lengkungan panah */
   power: number;
 }
 
@@ -701,9 +703,26 @@ function ArcheryArena3D({
   const flightRef = useRef<{
     active: boolean;
     t: number;
-    aimX: number;
-    power: number;
-  }>({ active: false, t: 0, aimX: 0, power: 0.7 });
+    duration: number;
+    arcHeight: number;
+    targetX: number;
+    targetY: number;
+    stuckTimer: number;
+    stuckTargetIdx: number;
+    stuckOffsetX: number;
+    stuckY: number;
+  }>({
+    active: false,
+    t: 0,
+    duration: 0.34,
+    arcHeight: 0.28,
+    targetX: ARCHERY_ARENA.standPos[0],
+    targetY: 2.15,
+    stuckTimer: 0,
+    stuckTargetIdx: -1,
+    stuckOffsetX: 0,
+    stuckY: 2.15,
+  });
 
   const targetSpecs = useMemo(
     () => [
@@ -718,11 +737,22 @@ function ArcheryArena3D({
   useEffect(() => {
     if (!archeryShot || archeryShot.nonce === lastNonceRef.current) return;
     lastNonceRef.current = archeryShot.nonce;
+    const normPow = THREE.MathUtils.clamp(
+      (archeryShot.power - 0.35) / 0.65,
+      0,
+      1
+    );
     flightRef.current = {
       active: true,
       t: 0,
-      aimX: archeryShot.aimOffsetX,
-      power: archeryShot.power,
+      duration: 0.44 - normPow * 0.16,
+      arcHeight: 0.62 - normPow * 0.42,
+      targetX: archeryShot.targetX,
+      targetY: archeryShot.targetY,
+      stuckTimer: 0,
+      stuckTargetIdx: -1,
+      stuckOffsetX: 0,
+      stuckY: archeryShot.targetY,
     };
   }, [archeryShot]);
 
@@ -740,45 +770,90 @@ function ArcheryArena3D({
         Math.sin(t * spec.speed + spec.phase) * spec.amp;
     });
 
-    // Animasi lintasan anak panah 3D melengkung (parabola)
     const fl = flightRef.current;
+    const planeZ = ARCHERY_ARENA.targetZ - 0.16;
+
+    // Animasi lintasan anak panah 3D dari sudut pandang pemanah ke titik crosshair
     if (fl.active && arrowRef.current) {
       arrowRef.current.visible = true;
-      fl.t += delta / 0.44;
+      fl.t += delta / fl.duration;
       const p = Math.min(1, fl.t);
-      const startX = ARCHERY_ARENA.standPos[0];
-      const startZ = ARCHERY_ARENA.standPos[2];
-      const endX = startX + fl.aimX;
-      const endZ = ARCHERY_ARENA.targetZ;
-      const targetHitY = 1.15 + fl.power * 1.45; // Sweet spot bullseye di Y = 2.15 (power ~0.69)
+      const startX = ARCHERY_ARENA.standPos[0] + 0.16;
+      const startY = 1.98;
+      const startZ = ARCHERY_ARENA.standPos[2] + 0.9;
+      const endX = fl.targetX;
+      const endY = fl.targetY;
+      const endZ = planeZ;
 
       const curX = startX + (endX - startX) * p;
       const curZ = startZ + (endZ - startZ) * p;
-      const arcBoost = Math.sin(p * Math.PI) * 1.35;
-      const curY = 1.9 + (targetHitY - 1.9) * p + arcBoost;
+      const arcBoost = Math.sin(p * Math.PI) * fl.arcHeight;
+      const curY = startY + (endY - startY) * p + arcBoost;
+
+      const nextP = Math.min(1, p + 0.04);
+      const nextX = startX + (endX - startX) * nextP;
+      const nextZ = startZ + (endZ - startZ) * nextP;
+      const nextY =
+        startY +
+        (endY - startY) * nextP +
+        Math.sin(nextP * Math.PI) * fl.arcHeight;
 
       arrowRef.current.position.set(curX, curY, curZ);
-      arrowRef.current.rotation.x = (p - 0.5) * 0.42;
+      if (nextP > p) {
+        arrowRef.current.lookAt(nextX, nextY, nextZ);
+      }
 
       if (p >= 1) {
         fl.active = false;
-        // Evaluasi jarak nyata anak panah ke titik pusat 3 papan target yang bergerak!
+        // Evaluasi jarak nyata anak panah ke pusat 3 papan target yang bergerak
         let bestDist = Infinity;
+        let bestIdx = -1;
         for (let i = 0; i < targetSpecs.length; i++) {
           const grp = targetRefs.current[i];
           if (!grp) continue;
           const dist = Math.hypot(curX - grp.position.x, curY - 2.15);
-          if (dist < bestDist) bestDist = dist;
+          if (dist < bestDist) {
+            bestDist = dist;
+            bestIdx = i;
+          }
         }
-        if (bestDist <= 0.58) {
-          onArcheryHit(150, "BULLSEYE KUNING! (+150)");
-        } else if (bestDist <= 1.05) {
-          onArcheryHit(100, "Tepat Lingkar Merah! (+100)");
-        } else if (bestDist <= 1.55) {
-          onArcheryHit(50, "Kena Lingkar Biru! (+50)");
+        if (bestDist <= 1.42 && bestIdx >= 0) {
+          const hitGrp = targetRefs.current[bestIdx];
+          fl.stuckTargetIdx = bestIdx;
+          fl.stuckOffsetX = hitGrp ? curX - hitGrp.position.x : 0;
+          fl.stuckY = curY;
+          fl.stuckTimer = 0.95;
         } else {
-          onArcheryHit(0, "Melenceng! Perhatikan arah gerak target.");
+          fl.stuckTargetIdx = -1;
+          fl.stuckTimer = 0.35;
         }
+
+        if (bestDist <= 0.44) {
+          onArcheryHit(150, "BULLSEYE KUNING! (+150)");
+        } else if (bestDist <= 0.8) {
+          onArcheryHit(100, "Tepat Lingkar Merah! (+100)");
+        } else if (bestDist <= 1.15) {
+          onArcheryHit(50, "Kena Lingkar Biru! (+50)");
+        } else if (bestDist <= 1.42) {
+          onArcheryHit(25, "Kena Lingkar Putih! (+25)");
+        } else {
+          onArcheryHit(0, "Melenceng! Geser bidikan mengikuti gerak papan.");
+        }
+      }
+    } else if (fl.stuckTimer > 0 && arrowRef.current) {
+      fl.stuckTimer -= delta;
+      if (fl.stuckTargetIdx >= 0) {
+        const hitGrp = targetRefs.current[fl.stuckTargetIdx];
+        if (hitGrp) {
+          arrowRef.current.position.set(
+            hitGrp.position.x + fl.stuckOffsetX,
+            fl.stuckY,
+            planeZ - 0.35
+          );
+        }
+      }
+      if (fl.stuckTimer <= 0) {
+        arrowRef.current.visible = false;
       }
     }
   });
@@ -847,15 +922,23 @@ function ArcheryArena3D({
         </group>
       ))}
 
-      {/* Anak Panah 3D */}
-      <group ref={arrowRef} position={[sx, 1.9, sz]} visible={false}>
+      {/* Anak Panah 3D dengan bulu ekor agar lintasan terbaca tajam dari POV pemanah */}
+      <group ref={arrowRef} position={[sx, 1.98, sz + 0.9]} visible={false}>
         <mesh rotation={[Math.PI / 2, 0, 0]}>
-          <cylinderGeometry args={[0.04, 0.04, 1.4, 6]} />
+          <cylinderGeometry args={[0.036, 0.036, 1.35, 6]} />
           <meshStandardMaterial color="#F59E0B" />
         </mesh>
-        <mesh position={[0, 0, 0.78]} rotation={[Math.PI / 2, 0, 0]}>
-          <coneGeometry args={[0.1, 0.28, 6]} />
+        <mesh position={[0, 0, 0.74]} rotation={[Math.PI / 2, 0, 0]}>
+          <coneGeometry args={[0.09, 0.26, 6]} />
           <meshStandardMaterial color="#E2E8F0" metalness={0.6} />
+        </mesh>
+        <mesh position={[0, 0, -0.58]}>
+          <boxGeometry args={[0.24, 0.03, 0.24]} />
+          <meshStandardMaterial color="#84CC16" emissive="#84CC16" emissiveIntensity={0.35} />
+        </mesh>
+        <mesh position={[0, 0, -0.58]}>
+          <boxGeometry args={[0.03, 0.24, 0.24]} />
+          <meshStandardMaterial color="#FFFFFF" />
         </mesh>
       </group>
     </group>

@@ -157,9 +157,9 @@ export function HeroSection() {
               </div>
 
               <h1 className="font-display text-3xl font-extrabold leading-[1.14] tracking-tight text-white sm:text-4xl lg:text-5xl">
-                Panduan Lengkap Masuk{" "}
+                Explore ITERA,{" "}
                 <span className="bg-gradient-to-r from-[#FDE68A] via-[#F59E0B] to-[#D4AF37] bg-clip-text text-transparent">
-                  Institut Teknologi Sumatera
+                  Temukan Prodimu!
                 </span>
               </h1>
 
