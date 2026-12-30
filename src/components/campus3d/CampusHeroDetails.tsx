@@ -475,34 +475,138 @@ export function UpgradedGerbangItera({
         </>
       )}
 
-      {/* Pos Keamanan Berkaca Reflektif + Atap Kanopi */}
+      {/* Pos Satpam Modern (Atap Miring, Kaca Terang Ber-Interior Meja Jaga, & NPC Pak Satpam) */}
       <group position={[8.5, 0, 1.5]}>
         <mesh position={[0, 0.08, 0]} receiveShadow>
-          <boxGeometry args={[3.2, 0.16, 2.8]} />
+          <boxGeometry args={[3.4, 0.16, 3.0]} />
           <meshStandardMaterial
             map={pbr?.pavingMap}
             color="#CBD5E1"
             roughness={0.88}
           />
         </mesh>
-        <mesh position={[0, 0.96, 0]} castShadow>
-          <boxGeometry args={[2.5, 1.65, 2.1]} />
-          <meshStandardMaterial color="#F1F5F9" roughness={0.65} />
+        {/* Dinding Bawah & Tiang Sudut Pos Satpam */}
+        <mesh position={[0, 0.56, 0]} castShadow>
+          <boxGeometry args={[2.5, 0.84, 2.1]} />
+          <meshStandardMaterial color="#F1F5F9" roughness={0.62} />
         </mesh>
-        <mesh position={[0, 1.15, 0]}>
-          <boxGeometry args={[2.56, 0.62, 1.65]} />
-          <meshStandardMaterial
-            color={lit ? "#FDE68A" : "#334E68"}
-            emissive={lit ? "#F59E0B" : "#000000"}
-            emissiveIntensity={lit ? 0.9 : 0}
-            roughness={0.14}
-            metalness={0.35}
-          />
-        </mesh>
-        <mesh position={[0, 1.9, 0]} castShadow>
-          <boxGeometry args={[2.95, 0.22, 2.55]} />
+        <mesh position={[0, 1.68, 0]} castShadow>
+          <boxGeometry args={[2.55, 0.28, 2.15]} />
           <meshStandardMaterial color="#0F172A" roughness={0.48} />
         </mesh>
+        {[
+          [-1.18, -0.98],
+          [1.18, -0.98],
+          [-1.18, 0.98],
+          [1.18, 0.98],
+        ].map(([cx, cz], i) => (
+          <mesh key={`sc-${i}`} position={[cx, 1.26, cz]}>
+            <boxGeometry args={[0.14, 0.72, 0.14]} />
+            <meshStandardMaterial color="#1E293B" />
+          </mesh>
+        ))}
+        {/* Interior Meja Jaga + Monitor + Lampu Plafon Pos Satpam */}
+        <mesh position={[0, 0.84, 0.1]}>
+          <boxGeometry args={[1.55, 0.52, 0.62]} />
+          <meshStandardMaterial color="#78350F" roughness={0.75} />
+        </mesh>
+        <mesh position={[0.25, 1.22, 0.12]}>
+          <boxGeometry args={[0.45, 0.3, 0.06]} />
+          <meshStandardMaterial
+            color="#38BDF8"
+            emissive="#0EA5E9"
+            emissiveIntensity={lit ? 1.5 : 0.6}
+          />
+        </mesh>
+        <mesh position={[0, 1.54, 0]}>
+          <boxGeometry args={[0.85, 0.06, 0.45]} />
+          <meshStandardMaterial
+            color="#FFFBEB"
+            emissive="#FDE68A"
+            emissiveIntensity={lit ? 2.4 : 0.65}
+          />
+        </mesh>
+        {/* Kaca Semi-Transparan Keliling Pos Satpam */}
+        <mesh position={[0, 1.26, 0]}>
+          <boxGeometry args={[2.36, 0.66, 1.96]} />
+          <meshStandardMaterial
+            color={lit ? "#FDE68A" : "#7DD3FC"}
+            transparent
+            opacity={0.36}
+            roughness={0.12}
+            metalness={0.45}
+            depthWrite={false}
+          />
+        </mesh>
+        {/* Atap Miring Modern + Lis Emas */}
+        <mesh position={[0, 2.02, 0]} rotation={[0.12, 0, 0]} castShadow>
+          <boxGeometry args={[3.2, 0.2, 2.75]} />
+          <meshStandardMaterial color="#0F172A" roughness={0.42} />
+        </mesh>
+        <mesh position={[0, 1.88, -1.36]} rotation={[0.12, 0, 0]}>
+          <boxGeometry args={[3.0, 0.08, 0.08]} />
+          <meshStandardMaterial
+            color="#F59E0B"
+            emissive={lit ? "#F59E0B" : "#000000"}
+            emissiveIntensity={lit ? 1.3 : 0}
+          />
+        </mesh>
+
+        {/* NPC Pak Satpam ITERA Berjaga di Samping Pos Menghadap Gerbang */}
+        <group position={[-1.95, 0, -0.7]} rotation={[0, -Math.PI * 0.72, 0]}>
+          <mesh position={[0, 0.02, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+            <circleGeometry args={[0.36, 12]} />
+            <meshBasicMaterial color="#0F172A" transparent opacity={0.28} depthWrite={false} />
+          </mesh>
+          <mesh position={[-0.11, 0.27, 0]} castShadow>
+            <capsuleGeometry args={[0.08, 0.34, 4, 8]} />
+            <meshStandardMaterial color="#0F172A" roughness={0.8} />
+          </mesh>
+          <mesh position={[0.11, 0.27, 0]} castShadow>
+            <capsuleGeometry args={[0.08, 0.34, 4, 8]} />
+            <meshStandardMaterial color="#0F172A" roughness={0.8} />
+          </mesh>
+          {/* Seragam Kemeja Satpam Cokelat-Khaki / Navy + Sabuk Putih */}
+          <mesh position={[0, 0.78, 0]} castShadow>
+            <capsuleGeometry args={[0.21, 0.28, 5, 10]} />
+            <meshStandardMaterial color="#1E3A8A" roughness={0.72} />
+          </mesh>
+          <mesh position={[0, 0.58, 0]}>
+            <cylinderGeometry args={[0.22, 0.22, 0.08, 10]} />
+            <meshStandardMaterial color="#F8FAFC" roughness={0.5} />
+          </mesh>
+          <mesh position={[-0.27, 0.78, 0]} rotation={[0, 0, 0.14]} castShadow>
+            <capsuleGeometry args={[0.068, 0.28, 4, 8]} />
+            <meshStandardMaterial color="#1E3A8A" roughness={0.72} />
+          </mesh>
+          <mesh position={[0.27, 0.84, 0.06]} rotation={[-0.45, 0, -0.25]} castShadow>
+            <capsuleGeometry args={[0.068, 0.28, 4, 8]} />
+            <meshStandardMaterial color="#1E3A8A" roughness={0.72} />
+          </mesh>
+          {/* Kepala + Mata + Topi Pet Satpam */}
+          <mesh position={[0, 1.32, 0]} castShadow>
+            <sphereGeometry args={[0.22, 12, 12]} />
+            <meshStandardMaterial color="#FDBA74" roughness={0.68} />
+          </mesh>
+          {[-0.07, 0.07].map((ex, i) => (
+            <mesh key={`se-${i}`} position={[ex, 1.34, 0.2]}>
+              <sphereGeometry args={[0.024, 6, 6]} />
+              <meshStandardMaterial color="#0F172A" />
+            </mesh>
+          ))}
+          <mesh position={[0, 1.5, 0]} castShadow>
+            <cylinderGeometry args={[0.24, 0.22, 0.14, 12]} />
+            <meshStandardMaterial color="#0F172A" roughness={0.5} />
+          </mesh>
+          <mesh position={[0, 1.44, 0.14]}>
+            <boxGeometry args={[0.36, 0.04, 0.22]} />
+            <meshStandardMaterial color="#020617" />
+          </mesh>
+          <mesh position={[0, 1.51, 0.23]}>
+            <boxGeometry args={[0.08, 0.06, 0.02]} />
+            <meshStandardMaterial color="#F59E0B" metalness={0.6} />
+          </mesh>
+        </group>
       </group>
     </group>
   );

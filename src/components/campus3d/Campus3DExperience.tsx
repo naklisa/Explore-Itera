@@ -9,6 +9,7 @@ import {
 } from "react";
 import { Canvas } from "@react-three/fiber";
 import {
+  Armchair,
   ArrowLeft,
   ArrowRight,
   ArrowUp,
@@ -69,6 +70,7 @@ import {
   getZoneById,
   type AvatarEmote,
   type CampusCatSpec,
+  type CampusSeatSpec,
   type CampusZone,
   type ForestPlantSpot,
   type GameMode,
@@ -259,6 +261,7 @@ export default function Campus3DExperience({
   const [nearGsgStage, setNearGsgStage] = useState(false);
   const [fullInteractTarget, setFullInteractTarget] =
     useState<FullInteractTarget | null>(null);
+  const [activeSeat, setActiveSeat] = useState<CampusSeatSpec | null>(null);
   const [feedEmbungEvent, setFeedEmbungEvent] = useState<{
     embungId: "embung-c" | "embung-e";
     nonce: number;
@@ -355,6 +358,7 @@ export default function Campus3DExperience({
   useEffect(() => {
     if (qualityTier === "lite") {
       setRidingBus(false);
+      setActiveSeat(null);
       setNearbyBusStopId(null);
       setNearbyCatId(null);
       setNearGsgStage(false);
@@ -701,6 +705,7 @@ export default function Campus3DExperience({
       setShowActionMenu(false);
       setIsSelfieMode(false);
       setRidingBus(false);
+      setActiveSeat(null);
       setShowTelescope(false);
       setShowWishingBoard(false);
       setNearGsgStage(false);
@@ -1099,6 +1104,42 @@ export default function Campus3DExperience({
       return next;
     });
   }, [showToast]);
+
+  const handleToggleSeat = useCallback(
+    (seat: CampusSeatSpec) => {
+      audioRef.current?.playUiTap();
+      setActiveSeat((prev) => {
+        if (prev && prev.id === seat.id) {
+          showToast("Berdiri kembali! Siap lanjut jelajah kampus.");
+          return null;
+        }
+        setFreeRoamScooter(false);
+        setRidingBus(false);
+        showToast(
+          `Duduk santai di ${seat.label}. Geser layar buat nikmati view 360 derajat!`
+        );
+        return seat;
+      });
+    },
+    [showToast]
+  );
+
+  const handleStandUpSeat = useCallback(() => {
+    setActiveSeat(null);
+  }, []);
+
+  // Otomatis berdiri jika naik skuter, naik bus, atau teleport ke gedung lain
+  useEffect(() => {
+    if (freeRoamScooter || ridingBus) {
+      setActiveSeat(null);
+    }
+  }, [freeRoamScooter, ridingBus]);
+
+  useEffect(() => {
+    if (teleportTarget) {
+      setActiveSeat(null);
+    }
+  }, [teleportTarget]);
 
   // Game 8: Arena Panahan UKM (Direct POV + Scope / Ngeker) Handlers
   const handleArcheryScopeChange = useCallback((scoping: boolean) => {
@@ -1881,6 +1922,33 @@ export default function Campus3DExperience({
             )}
 
           {!ridingBus &&
+            !freeRoamScooter &&
+            qualityTier === "full" &&
+            (activeSeat || fullInteractTarget?.kind === "seat") && (
+              <button
+                type="button"
+                onClick={() => {
+                  const seatTarget =
+                    activeSeat ??
+                    (fullInteractTarget?.kind === "seat"
+                      ? fullInteractTarget.seat
+                      : null);
+                  if (seatTarget) handleToggleSeat(seatTarget);
+                }}
+                className={`pointer-events-auto inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-extrabold shadow-lg backdrop-blur-md transition ${
+                  activeSeat
+                    ? "border-amber-400/80 bg-[#F59E0B] text-[#0F172A] hover:bg-amber-400"
+                    : "border-emerald-400/70 bg-emerald-950/92 text-emerald-200 hover:bg-emerald-500 hover:text-[#0F172A]"
+                }`}
+              >
+                <Armchair className="h-3.5 w-3.5" />
+                {activeSeat
+                  ? "Berdiri"
+                  : `Duduk Santai (${fullInteractTarget?.kind === "seat" ? fullInteractTarget.seat.label : "Bangku"})`}
+              </button>
+            )}
+
+          {!ridingBus &&
             qualityTier === "full" &&
             fullInteractTarget?.kind === "plant" && (
               <button
@@ -2122,6 +2190,8 @@ export default function Campus3DExperience({
             onArcheryHit={handleArcheryHit}
             onNearStageChange={setNearGsgStage}
             onFullInteractTargetChange={setFullInteractTarget}
+            activeSeat={activeSeat}
+            onStandUpSeat={handleStandUpSeat}
             isGameComplete={isGameComplete}
             onSelectZone={handleSelectZone}
             onJump={handleJumpSfx}

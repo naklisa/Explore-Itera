@@ -1306,3 +1306,121 @@ export function getEmbungEBridgeHeight(x: number, z: number): number {
   }
   return 0;
 }
+
+/**
+ * 12 Titik Kursi & Bangku Taman Interaktif (Khusus Mode Full):
+ * Avatar bisa duduk santai & melihat pemandangan 360° di seluruh bangku taman & halte bus.
+ */
+export interface CampusSeatSpec {
+  id: string;
+  label: string;
+  kind: "bench" | "halte";
+  /** Posisi dasar bangku di dunia (untuk render bangku taman) */
+  position: [number, number, number];
+  /** Posisi tepat dudukan avatar saat duduk */
+  seatPos: [number, number, number];
+  /** Arah hadap avatar saat duduk (radian Y) */
+  rotY: number;
+  /** Titik aman saat avatar berdiri kembali */
+  standPos: [number, number, number];
+}
+
+export const PARK_BENCH_SEATS: CampusSeatSpec[] = [
+  {
+    id: "bench-boulevard-barat",
+    label: "Bangku Boulevard Barat",
+    kind: "bench",
+    position: [1.7, 0, -21.0],
+    seatPos: [1.74, 0.42, -21.0],
+    rotY: Math.PI / 2,
+    standPos: [2.55, 0, -21.0],
+  },
+  {
+    id: "bench-boulevard-timur",
+    label: "Bangku Boulevard Timur",
+    kind: "bench",
+    position: [10.4, 0, -18.0],
+    seatPos: [10.36, 0.42, -18.0],
+    rotY: -Math.PI / 2,
+    standPos: [9.55, 0, -18.0],
+  },
+  {
+    id: "bench-embung-c",
+    label: "Bangku Tepi Embung C",
+    kind: "bench",
+    position: [-13.2, 0, 3.0],
+    seatPos: [-13.24, 0.42, 3.0],
+    rotY: -Math.PI / 2,
+    standPos: [-12.35, 0, 3.0],
+  },
+  {
+    id: "bench-embung-e",
+    label: "Bangku Tepi Embung E",
+    kind: "bench",
+    position: [12.6, 0, 41.2],
+    seatPos: [12.6, 0.42, 41.24],
+    rotY: 0,
+    standPos: [12.6, 0, 42.15],
+  },
+  {
+    id: "bench-kebun-raya",
+    label: "Bangku Gazebo Kebun Raya",
+    kind: "bench",
+    position: [-40.5, 0, 49.0],
+    seatPos: [-40.54, 0.42, 49.04],
+    rotY: -0.7,
+    standPos: [-41.3, 0, 49.75],
+  },
+  {
+    id: "bench-kebun-raya-utara",
+    label: "Bangku Taman Kebun Raya",
+    kind: "bench",
+    position: [-53.2, 0, 45.6],
+    seatPos: [-53.17, 0.42, 45.64],
+    rotY: 0.55,
+    standPos: [-52.55, 0, 46.5],
+  },
+  {
+    id: "bench-taman-selatan",
+    label: "Bangku Taman Selatan",
+    kind: "bench",
+    position: [36.0, 0, 26.2],
+    seatPos: [36.0, 0.42, 26.24],
+    rotY: 0,
+    standPos: [36.0, 0, 27.1],
+  },
+  {
+    id: "bench-asrama-taman",
+    label: "Bangku Taman Asrama TB",
+    kind: "bench",
+    position: [61.5, 0, -20.0],
+    seatPos: [61.54, 0.42, -20.0],
+    rotY: Math.PI / 2,
+    standPos: [62.4, 0, -20.0],
+  },
+];
+
+export const CAMPUS_SEATS: CampusSeatSpec[] = [
+  ...PARK_BENCH_SEATS,
+  ...BUS_STOPS.map((stop) => {
+    const sinR = Math.sin(stop.rotY);
+    const cosR = Math.cos(stop.rotY);
+    return {
+      id: `seat-${stop.id}`,
+      label: `Kursi ${stop.label}`,
+      kind: "halte" as const,
+      position: stop.position,
+      seatPos: [
+        stop.position[0] - sinR * 0.32,
+        0.46,
+        stop.position[2] - cosR * 0.32,
+      ] as [number, number, number],
+      rotY: stop.rotY,
+      standPos: [
+        stop.position[0] + sinR * 1.15,
+        0,
+        stop.position[2] + cosR * 1.15,
+      ] as [number, number, number],
+    };
+  }),
+];

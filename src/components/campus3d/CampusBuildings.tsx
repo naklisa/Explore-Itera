@@ -26,6 +26,13 @@ import {
   UpgradedGerbangItera,
   ZebraCrossing,
 } from "./CampusHeroDetails";
+import {
+  AsramaCentralGarden,
+  BuildingGlassLobbyInterior,
+  BundaranMonumentFull,
+  KebunRayaFullUpgrade,
+  PltsEduParkExtras,
+} from "./CampusFullDetailsPack";
 
 interface CampusBuildingsProps {
   timeOfDay: TimeOfDay;
@@ -322,6 +329,9 @@ function AsramaTbBlock({
     if (shouldShow !== visibleLabel) setVisibleLabel(shouldShow);
   });
 
+  const [bw, bh, bd] = spec.size;
+  const motoColors = ["#DC2626", "#2563EB", "#0F172A", "#F59E0B", "#10B981"];
+
   return (
     <group>
       <AcademicBlock
@@ -335,9 +345,52 @@ function AsramaTbBlock({
         pbr={pbr}
         onClick={onSelect}
       />
+      {/* Detail Khas Asrama Mahasiswa (Balkon Berpagar, Kanopi Lobi, & Parkiran Motor — Khusus Mode Full!) */}
+      {isFull && (
+        <group position={spec.position}>
+          {/* Balkon Kamar Menonjol + Railing Tipis di Lantai 2 & 3 (Sisi Depan & Belakang) */}
+          {[1.42, 2.52].map((by, floorIdx) =>
+            [-1, 1].map((side) => (
+              <group key={`balc-${floorIdx}-${side}`} position={[0, by, side * (bd / 2 + 0.16)]}>
+                <mesh castShadow>
+                  <boxGeometry args={[bw - 0.8, 0.1, 0.34]} />
+                  <meshStandardMaterial color="#E2E8F0" roughness={0.75} />
+                </mesh>
+                <mesh position={[0, 0.24, side * 0.14]}>
+                  <boxGeometry args={[bw - 0.82, 0.05, 0.04]} />
+                  <meshStandardMaterial color="#065F46" metalness={0.45} />
+                </mesh>
+                {[-3.0, -1.5, 0, 1.5, 3.0].map((rx, ri) => (
+                  <mesh key={ri} position={[rx, 0.14, side * 0.14]}>
+                    <boxGeometry args={[0.04, 0.24, 0.04]} />
+                    <meshStandardMaterial color="#0F172A" metalness={0.5} />
+                  </mesh>
+                ))}
+              </group>
+            ))
+          )}
+          {/* Deretan Motor Mahasiswa Terparkir Rapi di Sisi Plaza Asrama */}
+          {[-2.8, -1.9, -1.0].map((mx, mi) => (
+            <group key={`tb-moto-${mi}`} position={[mx, 0.08, bd / 2 + 0.56]} rotation={[0, 0.15, 0]}>
+              <mesh position={[0, 0.26, 0]} castShadow>
+                <boxGeometry args={[0.3, 0.38, 0.82]} />
+                <meshStandardMaterial
+                  color={motoColors[(mi + spec.id.charCodeAt(3)) % motoColors.length]}
+                  roughness={0.42}
+                  metalness={0.25}
+                />
+              </mesh>
+              <mesh position={[0, 0.5, 0.24]}>
+                <boxGeometry args={[0.42, 0.06, 0.08]} />
+                <meshStandardMaterial color="#1E293B" />
+              </mesh>
+            </group>
+          ))}
+        </group>
+      )}
       {visibleLabel && (
         <Html
-          position={[spec.position[0], spec.size[1] + 1.35, spec.position[2]]}
+          position={[spec.position[0], bh + 1.35, spec.position[2]]}
           center
           zIndexRange={[7, 0]}
         >
@@ -571,12 +624,75 @@ function CampusMosque({
       </mesh>
       {isFull && (
         <>
-          {/* Pilar Kolonade Depan & Leher Kubah Bertingkat */}
+          {/* Pilar Kolonade Depan, Kisi-Kisi Ornamen Emas, & Leher Kubah Bertingkat */}
           {[-1.25, -0.42, 0.42, 1.25].map((px, i) => (
             <mesh key={i} position={[px, 1.02, 1.62]} castShadow>
               <cylinderGeometry args={[0.08, 0.09, 1.56, 8]} />
               <meshStandardMaterial color="#E2E8F0" roughness={0.6} />
             </mesh>
+          ))}
+          {/* Aksen Kisi-Kisi Ornamen Emas di Fasad Depan */}
+          {[-0.84, 0, 0.84].map((gx, i) => (
+            <mesh key={`lat-${i}`} position={[gx, 1.52, 1.58]}>
+              <boxGeometry args={[0.52, 0.34, 0.06]} />
+              <meshStandardMaterial color="#D4AF37" metalness={0.58} roughness={0.3} />
+            </mesh>
+          ))}
+          {/* Gerbang Lengkung Islami (Archway) di Akses Masuk Pelataran */}
+          <group position={[0, 0.24, 2.02]}>
+            {[-0.82, 0.82].map((ax, i) => (
+              <mesh key={`ap-${i}`} position={[ax, 0.72, 0]} castShadow>
+                <boxGeometry args={[0.2, 1.44, 0.24]} />
+                <meshStandardMaterial color="#F8FAFC" roughness={0.55} />
+              </mesh>
+            ))}
+            <mesh position={[0, 1.44, 0]} castShadow>
+              <boxGeometry args={[1.92, 0.24, 0.3]} />
+              <meshStandardMaterial color="#0F766E" roughness={0.4} />
+            </mesh>
+            <mesh position={[0, 1.66, 0]}>
+              <coneGeometry args={[0.42, 0.34, 4]} />
+              <meshStandardMaterial color="#D4AF37" metalness={0.6} roughness={0.28} />
+            </mesh>
+          </group>
+          {/* Selasar / Tempat Wudhu Teduh di Sisi Barat Masjid */}
+          <group position={[-2.02, 0.24, 0.15]}>
+            <mesh position={[0, 1.05, 0]} castShadow>
+              <boxGeometry args={[0.68, 0.12, 2.25]} />
+              <meshStandardMaterial color="#0F766E" roughness={0.48} />
+            </mesh>
+            {[-0.95, 0, 0.95].map((wz, i) => (
+              <mesh key={`wp-${i}`} position={[-0.25, 0.52, wz]}>
+                <cylinderGeometry args={[0.045, 0.05, 1.02, 6]} />
+                <meshStandardMaterial color="#E2E8F0" />
+              </mesh>
+            ))}
+            <mesh position={[0.08, 0.26, 0]}>
+              <boxGeometry args={[0.32, 0.36, 1.85]} />
+              <meshStandardMaterial color="#CBD5E1" roughness={0.75} />
+            </mesh>
+          </group>
+          {/* 4 Lampu Pilar Klasik di Sudut Pelataran Masjid */}
+          {[
+            [-2.05, -1.9],
+            [2.05, -1.9],
+            [-2.05, 1.9],
+            [2.05, 1.9],
+          ].map(([lx, lz], i) => (
+            <group key={`mlamp-${i}`} position={[lx, 0.24, lz]}>
+              <mesh position={[0, 0.42, 0]}>
+                <cylinderGeometry args={[0.06, 0.08, 0.84, 6]} />
+                <meshStandardMaterial color="#1E293B" metalness={0.45} />
+              </mesh>
+              <mesh position={[0, 0.88, 0]}>
+                <sphereGeometry args={[0.11, 8, 8]} />
+                <meshStandardMaterial
+                  color={lit ? "#FEF08A" : "#E2E8F0"}
+                  emissive={lit ? "#F59E0B" : "#000000"}
+                  emissiveIntensity={lit ? 2.0 : 0}
+                />
+              </mesh>
+            </group>
           ))}
           <mesh position={[0, 1.94, 0]}>
             <cylinderGeometry args={[1.38, 1.48, 0.28, 20]} />
@@ -622,9 +738,11 @@ function CampusMosque({
 /** Ladang Panel Surya PLTS ITERA 1 MWp (terletak rapi di kavling bebas jalan [-32, 16]) */
 function PltsSolarFarm({
   lit,
+  isFull,
   onClick,
 }: {
   lit: boolean;
+  isFull: boolean;
   onClick: () => void;
 }) {
   const panels = useMemo(() => {
@@ -679,6 +797,8 @@ function PltsSolarFarm({
           emissiveIntensity={lit ? 1.2 : 0}
         />
       </mesh>
+      {/* Detail Taman Edukasi Energi PLTS (Khusus Mode Full!) */}
+      {isFull && <PltsEduParkExtras lit={lit} />}
     </group>
   );
 }
@@ -895,40 +1015,30 @@ export function CampusBuildings({
         <meshStandardMaterial color="#E2E8F0" />
       </mesh>
 
-      {/* BUNDARAN TENGAH ITERA (6, -6) */}
+      {/* BUNDARAN TENGAH ITERA (6, -6) — Taman Bunga 2 Tingkat + Tugu Siger di Mode Full! */}
       <mesh position={[6.0, 0.04, -6.0]} receiveShadow>
         <cylinderGeometry args={[6.8, 7.0, 0.08, 32]} />
         <meshStandardMaterial {...roadMatProps} />
       </mesh>
-      <mesh position={[6.0, 0.18, -6.0]}>
-        <cylinderGeometry args={[2.9, 3.1, 0.28, 28]} />
-        <meshStandardMaterial
-          map={isFull && pbr ? pbr.stoneMap : undefined}
-          color={isFull ? "#5C8E51" : "#16A34A"}
-          roughness={0.86}
-        />
-      </mesh>
-      <mesh position={[6.0, 0.85, -6.0]} castShadow>
-        <cylinderGeometry args={[0.3, 0.48, 1.35, 8]} />
-        <meshStandardMaterial
-          color="#D4AF37"
-          emissive={isLitWarm ? "#F59E0B" : "#000000"}
-          emissiveIntensity={isLitWarm ? 0.65 : 0}
-          metalness={isFull ? 0.62 : 0.2}
-          roughness={0.28}
-        />
-      </mesh>
-      {isFull && (
-        <mesh position={[6.0, 1.78, -6.0]} castShadow>
-          <octahedronGeometry args={[0.48, 0]} />
-          <meshStandardMaterial
-            color="#F59E0B"
-            emissive={isLitWarm ? "#F59E0B" : "#000000"}
-            emissiveIntensity={isLitWarm ? 0.95 : 0}
-            metalness={0.65}
-            roughness={0.2}
-          />
-        </mesh>
+      {isFull ? (
+        <BundaranMonumentFull pbr={pbr} lit={isLitWarm} />
+      ) : (
+        <>
+          <mesh position={[6.0, 0.18, -6.0]}>
+            <cylinderGeometry args={[2.9, 3.1, 0.28, 28]} />
+            <meshStandardMaterial color="#16A34A" roughness={0.86} />
+          </mesh>
+          <mesh position={[6.0, 0.85, -6.0]} castShadow>
+            <cylinderGeometry args={[0.3, 0.48, 1.35, 8]} />
+            <meshStandardMaterial
+              color="#D4AF37"
+              emissive={isLitWarm ? "#F59E0B" : "#000000"}
+              emissiveIntensity={isLitWarm ? 0.65 : 0}
+              metalness={0.2}
+              roughness={0.28}
+            />
+          </mesh>
+        </>
       )}
 
       {/* KORIDOR DEPAN TIMUR (X = 6..80, Z = -34 — menyambung utuh ke Masjid At-Tanwir & Asrama TB!) */}
@@ -1295,9 +1405,33 @@ export function CampusBuildings({
         onClick={() => onSelectZone("gsg")}
       />
 
-      {/* Papan Nama Fisik 3D di Pelataran Hero Landmarks (Khusus Mode Full, 100% bebas jalan!) */}
+      {/* Papan Nama Fisik 3D & Lobi Kaca Interior 3D Gedung Utama (Khusus Mode Full, 100% bebas jalan!) */}
       {isFull && (
         <>
+          <BuildingGlassLobbyInterior
+            position={[-5.5, 0, -39.4]}
+            rotationY={0}
+            width={3.4}
+            lit={isLitWarm}
+          />
+          <BuildingGlassLobbyInterior
+            position={[-0.2, 0, 6.0]}
+            rotationY={Math.PI / 2}
+            width={3.4}
+            lit={isLitWarm}
+          />
+          <BuildingGlassLobbyInterior
+            position={[28.0, 0, 9.6]}
+            rotationY={Math.PI}
+            width={2.8}
+            lit={isLitWarm}
+          />
+          <BuildingGlassLobbyInterior
+            position={[56.0, 0, 24.0]}
+            rotationY={-Math.PI / 2}
+            width={4.0}
+            lit={isLitWarm}
+          />
           <PhysicalSignPlaque
             position={[-0.2, 0, -38.0]}
             rotationY={Math.PI / 2}
@@ -1556,6 +1690,7 @@ export function CampusBuildings({
       {/* ===================================================================== */}
       <PltsSolarFarm
         lit={isClusterLit("plts")}
+        isFull={isFull}
         onClick={() => onSelectZone("plts")}
       />
 
@@ -1573,6 +1708,8 @@ export function CampusBuildings({
           onSelect={() => onSelectZone("asrama")}
         />
       ))}
+      {/* Taman Duduk Teduh Tengah Kompleks Asrama TB (Khusus Mode Full!) */}
+      {isFull && <AsramaCentralGarden pbr={pbr} />}
       {/* Lapangan Olahraga Asrama (bebas collider, bisa dimainkan) */}
       <mesh position={[77.0, 0.04, -3.0]} receiveShadow>
         <boxGeometry args={[8.4, 0.06, 5.8]} />
@@ -1695,6 +1832,8 @@ export function CampusBuildings({
           <meshStandardMaterial color="#15803D" roughness={0.75} />
         </mesh>
       </group>
+      {/* Gerbang Kayu, 110 Semak Pakis Rimbun & Lampu Setapak Kebun Raya (Khusus Mode Full!) */}
+      {isFull && <KebunRayaFullUpgrade pbr={pbr} lit={isLitWarm} />}
 
       {/* ===================================================================== */}
       {/* 11. OBSERVATORIUM ASTRONOMI (OAIL)                                    */}

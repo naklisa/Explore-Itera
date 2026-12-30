@@ -97,8 +97,10 @@ function isSafeLawnSpot(x: number, z: number): boolean {
   if (Math.hypot(x - SCIENCE_PARK_POS[0], z - SCIENCE_PARK_POS[2]) < 5.2) {
     return false;
   }
-  // Monumen tulisan 3D "ITERA" di depan gerbang barat
-  if (x >= -7.8 && x <= 1.2 && z >= -52.2 && z <= -47.8) return false;
+  // Monumen tulisan 3D "ITERA", Taman Asrama TB, & Gerbang Kebun Raya
+  if (x >= -8.6 && x <= 1.2 && z >= -52.2 && z <= -47.8) return false;
+  if (Math.abs(x - 58.8) < 4.0 && Math.abs(z + 20.0) < 2.8) return false;
+  if (Math.abs(x + 48.0) < 3.6 && Math.abs(z - 42.6) < 2.2) return false;
 
   return true;
 }
