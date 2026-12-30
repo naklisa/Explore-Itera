@@ -193,6 +193,7 @@ export function MonumentalIteraSign({
   return (
     <group
       position={[-4.4, 0, -50.2]}
+      rotation={[0, Math.PI, 0]}
       onClick={(e) => {
         e.stopPropagation();
         onClick();
@@ -213,8 +214,8 @@ export function MonumentalIteraSign({
         <boxGeometry args={[6.9, 0.1, 1.75]} />
         <meshStandardMaterial color="#0F172A" roughness={0.5} />
       </mesh>
-      {/* Strip Lampu Taman Emas */}
-      <mesh position={[0, 0.45, -0.92]}>
+      {/* Strip Lampu Taman Emas (Menghadap Jl. Terusan Ryacudu setelah rotasi 180 derajat) */}
+      <mesh position={[0, 0.45, 0.92]}>
         <boxGeometry args={[6.6, 0.06, 0.06]} />
         <meshStandardMaterial
           color="#FDE68A"
@@ -448,10 +449,10 @@ export function UpgradedGerbangItera({
         ))}
       </group>
 
-      {/* Papan Nama Gerbang Utama 2 Sisi */}
+      {/* Papan Nama Gerbang Utama 2 Sisi (Depan menghadap -Z Jl. Ryacudu, Belakang menghadap +Z Boulevard) */}
       {gateSignTex && (
         <>
-          <mesh position={[0, 4.92, -1.63]}>
+          <mesh position={[0, 4.92, -1.63]} rotation={[0, Math.PI, 0]}>
             <planeGeometry args={[6.8, 0.58]} />
             <meshStandardMaterial
               map={gateSignTex}
@@ -461,7 +462,7 @@ export function UpgradedGerbangItera({
               roughness={0.32}
             />
           </mesh>
-          <mesh position={[0, 4.92, 1.63]} rotation={[0, Math.PI, 0]}>
+          <mesh position={[0, 4.92, 1.63]}>
             <planeGeometry args={[6.8, 0.58]} />
             <meshStandardMaterial
               map={gateSignTex}

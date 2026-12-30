@@ -37,8 +37,10 @@ function isSafeLawnSpot(x: number, z: number): boolean {
   if (x >= 2.0 && x <= 10.0 && z >= -56 && z <= 33.5) return false;
   // 3. Bundaran Tengah ITERA (6, -6)
   if (Math.hypot(x - 6.0, z + 6.0) < 7.8) return false;
-  // 4. Koridor Depan Timur (X = 6..47, Z = -34)
-  if (x >= 5.5 && x <= 47.5 && z >= -37.2 && z <= -30.8) return false;
+  // 4. Koridor Depan Timur (X = 6..80, Z = -34) + Akses Masjid At-Tanwir & Koridor Tengah Asrama TB
+  if (x >= 5.5 && x <= 81.0 && z >= -37.2 && z <= -30.8) return false;
+  if (x >= 60.8 && x <= 67.2 && z >= -41.2 && z <= -33.5) return false;
+  if (x >= 61.8 && x <= 68.2 && z >= -34.5 && z <= -5.2) return false;
   // 5. Koridor Tengah Barat (X = -47..6, Z = -6)
   if (x >= -47.5 && x <= 6.5 && z >= -9.3 && z <= -2.7) return false;
   // 6. Koridor Vertikal Barat (X = -44, Z = -9..33)

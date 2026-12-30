@@ -46,8 +46,8 @@ interface CampusFullWorldExtrasProps {
 // 1. PANGGUNG KONSER MINI UKM DI DEPAN GSG (LAMPU SOROT + NPC GOYANG)
 // ============================================================================
 function GsgMiniConcertStage({ timeOfDay }: { timeOfDay: TimeOfDay }) {
-  const beamLeftRef = useRef<THREE.Mesh | null>(null);
-  const beamRightRef = useRef<THREE.Mesh | null>(null);
+  const beamLeftRef = useRef<THREE.Group | null>(null);
+  const beamRightRef = useRef<THREE.Group | null>(null);
   const speakerLeftRef = useRef<THREE.Mesh | null>(null);
   const speakerRightRef = useRef<THREE.Mesh | null>(null);
   const crowdRefs = useRef<(THREE.Group | null)[]>([]);
@@ -76,13 +76,14 @@ function GsgMiniConcertStage({ timeOfDay }: { timeOfDay: TimeOfDay }) {
       const s = 1 + beat * 0.08;
       speakerRightRef.current.scale.set(s, s, s);
     }
+    // Sorot kompak ke bawah panggung (tidak pernah mencuat melewati atap truss!)
     if (beamLeftRef.current) {
-      beamLeftRef.current.rotation.z = -0.35 + Math.sin(t * 1.9) * 0.4;
-      beamLeftRef.current.rotation.x = 0.25 + Math.cos(t * 1.4) * 0.22;
+      beamLeftRef.current.rotation.z = 0.28 + Math.sin(t * 1.8) * 0.22;
+      beamLeftRef.current.rotation.x = -0.26 + Math.cos(t * 1.3) * 0.14;
     }
     if (beamRightRef.current) {
-      beamRightRef.current.rotation.z = 0.35 - Math.sin(t * 2.1 + 1.0) * 0.4;
-      beamRightRef.current.rotation.x = 0.25 + Math.sin(t * 1.6) * 0.22;
+      beamRightRef.current.rotation.z = -0.28 - Math.sin(t * 2.0 + 1.0) * 0.22;
+      beamRightRef.current.rotation.x = -0.26 + Math.sin(t * 1.5) * 0.14;
     }
     crowdRefs.current.forEach((grp, idx) => {
       if (!grp) return;
@@ -145,27 +146,55 @@ function GsgMiniConcertStage({ timeOfDay }: { timeOfDay: TimeOfDay }) {
         <meshStandardMaterial color="#020617" roughness={0.4} />
       </mesh>
 
-      {/* 2 Lampu Sorot Panggung Berputar ke Langit */}
-      <mesh ref={beamLeftRef} position={[-2.2, 4.0, 1.5]}>
-        <cylinderGeometry args={[0.12, 1.5, 9.5, 10, 1, true]} />
-        <meshBasicMaterial
-          color="#F59E0B"
-          transparent
-          opacity={lightsBright ? 0.28 : 0.08}
-          side={THREE.DoubleSide}
-          depthWrite={false}
-        />
-      </mesh>
-      <mesh ref={beamRightRef} position={[2.2, 4.0, 1.5]}>
-        <cylinderGeometry args={[0.12, 1.5, 9.5, 10, 1, true]} />
-        <meshBasicMaterial
-          color="#EC4899"
-          transparent
-          opacity={lightsBright ? 0.26 : 0.08}
-          side={THREE.DoubleSide}
-          depthWrite={false}
-        />
-      </mesh>
+      {/* 2 Lampu Sorot Panggung Rapi di Bawah Kanopi Truss (Menyorot ke Lantai Panggung) */}
+      <group ref={beamLeftRef} position={[-2.15, 3.92, 1.35]}>
+        <mesh position={[0, -0.08, 0]}>
+          <cylinderGeometry args={[0.14, 0.18, 0.26, 8]} />
+          <meshStandardMaterial color="#1E293B" metalness={0.6} roughness={0.35} />
+        </mesh>
+        <mesh position={[0, -0.22, 0]}>
+          <cylinderGeometry args={[0.13, 0.13, 0.04, 8]} />
+          <meshStandardMaterial
+            color="#FEF08A"
+            emissive="#F59E0B"
+            emissiveIntensity={lightsBright ? 2.2 : 0.6}
+          />
+        </mesh>
+        <mesh position={[0, -1.72, 0]}>
+          <cylinderGeometry args={[0.11, 0.92, 3.05, 12, 1, true]} />
+          <meshBasicMaterial
+            color="#F59E0B"
+            transparent
+            opacity={lightsBright ? 0.24 : 0.06}
+            side={THREE.DoubleSide}
+            depthWrite={false}
+          />
+        </mesh>
+      </group>
+      <group ref={beamRightRef} position={[2.15, 3.92, 1.35]}>
+        <mesh position={[0, -0.08, 0]}>
+          <cylinderGeometry args={[0.14, 0.18, 0.26, 8]} />
+          <meshStandardMaterial color="#1E293B" metalness={0.6} roughness={0.35} />
+        </mesh>
+        <mesh position={[0, -0.22, 0]}>
+          <cylinderGeometry args={[0.13, 0.13, 0.04, 8]} />
+          <meshStandardMaterial
+            color="#FBCFE8"
+            emissive="#EC4899"
+            emissiveIntensity={lightsBright ? 2.2 : 0.6}
+          />
+        </mesh>
+        <mesh position={[0, -1.72, 0]}>
+          <cylinderGeometry args={[0.11, 0.92, 3.05, 12, 1, true]} />
+          <meshBasicMaterial
+            color="#EC4899"
+            transparent
+            opacity={lightsBright ? 0.22 : 0.06}
+            side={THREE.DoubleSide}
+            depthWrite={false}
+          />
+        </mesh>
+      </group>
 
       {/* 5 Penonton Mahasiswa Bergoyang di Depan Panggung */}
       {crowdSpecs.map((c, idx) => (
@@ -1254,10 +1283,11 @@ function SciencePark3D({ orbitTurbo }: { orbitTurbo: boolean }) {
 }
 
 // ============================================================================
-// 8. JEMBATAN KAYU LENGKUNG & 2 AIR MANCUR MENARI DI EMBUNG E
+// 8. JEMBATAN KAYU LENGKUNG & 2 AIR MANCUR PARABOLA REALISTIS DI EMBUNG E
 // ============================================================================
 function EmbungEBridgeAndFountains({ timeOfDay }: { timeOfDay: TimeOfDay }) {
-  const jetRefs = useRef<(THREE.Mesh | null)[]>([]);
+  const dropletsRef = useRef<THREE.InstancedMesh | null>(null);
+  const rippleRefs = useRef<(THREE.Mesh | null)[]>([]);
   const lit = timeOfDay === "sunset" || timeOfDay === "night";
 
   const bridgePlanks = useMemo(() => {
@@ -1275,14 +1305,169 @@ function EmbungEBridgeAndFountains({ timeOfDay }: { timeOfDay: TimeOfDay }) {
     return list;
   }, []);
 
+  // 260 partikel pancuran air parabola (130 per air mancur: tiang tengah + 10 busur radial + cipratan)
+  const dropletSpecs = useMemo(() => {
+    const list: {
+      fIdx: number;
+      fx: number;
+      fy: number;
+      fz: number;
+      kind: "center" | "arc" | "spray";
+      angle: number;
+      phase: number;
+      speed: number;
+      spread: number;
+      basePeak: number;
+      baseRadius: number;
+    }[] = [];
+
+    EMBUNG_E_FOUNTAINS.forEach(([fx, fy, fz], fIdx) => {
+      // 1. Pancuran Tengah Vertikal (36 butir berbusa ke atas)
+      for (let i = 0; i < 36; i++) {
+        const angle = ((i * 2.39996) + fIdx * 1.1) % (Math.PI * 2);
+        list.push({
+          fIdx,
+          fx,
+          fy,
+          fz,
+          kind: "center",
+          angle,
+          phase: i / 36,
+          speed: 0.92 + (i % 5) * 0.04,
+          spread: 0.16 + (i % 7) * 0.075,
+          basePeak: 2.55 + (i % 4) * 0.18,
+          baseRadius: 0.072 + (i % 3) * 0.015,
+        });
+      }
+
+      // 2. 10 Busur Air Melengkung Simetris (8 butir per busur = 80 butir)
+      const arcCount = 10;
+      const perArc = 8;
+      for (let a = 0; a < arcCount; a++) {
+        const baseAngle = (a / arcCount) * Math.PI * 2 + fIdx * 0.31;
+        for (let k = 0; k < perArc; k++) {
+          list.push({
+            fIdx,
+            fx,
+            fy,
+            fz,
+            kind: "arc",
+            angle: baseAngle + ((k % 3) - 1) * 0.02,
+            phase: (k / perArc + (a % 2) * 0.06) % 1,
+            speed: 0.84 + (a % 3) * 0.03,
+            spread: 2.02 + (a % 2) * 0.22,
+            basePeak: 1.52 + (a % 2) * 0.24,
+            baseRadius: 0.064,
+          });
+        }
+      }
+
+      // 3. Cipratan Halus di Cincin Jatuhnya Air (14 butir)
+      for (let s = 0; s < 14; s++) {
+        const angle = (s / 14) * Math.PI * 2 + fIdx * 0.5;
+        list.push({
+          fIdx,
+          fx,
+          fy,
+          fz,
+          kind: "spray",
+          angle,
+          phase: (s * 0.37) % 1,
+          speed: 1.35 + (s % 4) * 0.14,
+          spread: 0.45 + (s % 3) * 0.18,
+          basePeak: 0.34 + (s % 3) * 0.1,
+          baseRadius: 0.052,
+        });
+      }
+    });
+
+    return list;
+  }, []);
+
+  const scratch = useMemo(
+    () => ({
+      dummy: new THREE.Object3D(),
+      up: new THREE.Vector3(0, 1, 0),
+      vel: new THREE.Vector3(),
+      quat: new THREE.Quaternion(),
+    }),
+    []
+  );
+
   useFrame(({ clock }) => {
     const t = clock.getElapsedTime();
-    jetRefs.current.forEach((m, idx) => {
-      if (!m) return;
-      const wave = 0.55 + Math.abs(Math.sin(t * 2.8 + idx * 0.9)) * 0.85;
-      m.scale.set(1, wave, 1);
-      m.position.y = 0.2 + wave * 1.45;
-    });
+    const mesh = dropletsRef.current;
+
+    if (mesh) {
+      const { dummy, up, vel, quat } = scratch;
+      for (let i = 0; i < dropletSpecs.length; i++) {
+        const d = dropletSpecs[i];
+        const dance = 0.5 + 0.5 * Math.sin(t * 1.45 + d.fIdx * 1.4);
+        const u = (t * d.speed + d.phase) % 1;
+        const cosA = Math.cos(d.angle);
+        const sinA = Math.sin(d.angle);
+
+        let r: number;
+        let y: number;
+        let dr: number;
+        let dy: number;
+        let stretch: number;
+
+        if (d.kind === "center") {
+          const peak = d.basePeak + dance * 0.95;
+          r = 0.05 + d.spread * u;
+          y = d.fy + 0.42 + 4 * peak * u * (1 - u);
+          dr = d.spread;
+          dy = 4 * peak * (1 - 2 * u);
+          stretch = 1.45 + Math.min(1.7, Math.abs(dy) * 0.16);
+        } else if (d.kind === "arc") {
+          const peak = d.basePeak + dance * 0.48;
+          const reach = d.spread + dance * 0.25;
+          r = 0.28 + reach * u;
+          y = d.fy + 0.28 + 4 * peak * u * (1 - u);
+          dr = reach;
+          dy = 4 * peak * (1 - 2 * u);
+          stretch = 1.65 + Math.min(1.85, Math.hypot(dr, dy) * 0.18);
+        } else {
+          // Cipratan kabut di permukaan air sekitar titik jatuh busur
+          r = 2.15 + dance * 0.22 + (u - 0.3) * d.spread;
+          y = d.fy + 0.03 + 4 * d.basePeak * u * (1 - u);
+          dr = d.spread;
+          dy = 4 * d.basePeak * (1 - 2 * u);
+          stretch = 1.15;
+        }
+
+        const fadeEdge = Math.min(1, u * 7) * Math.min(1, (1 - u) * 5.5);
+        const rad = d.baseRadius * fadeEdge;
+
+        dummy.position.set(d.fx + cosA * r, Math.max(d.fy + 0.02, y), d.fz + sinA * r);
+        vel.set(cosA * dr, dy, sinA * dr);
+        if (vel.lengthSq() > 0.0001) {
+          vel.normalize();
+          quat.setFromUnitVectors(up, vel);
+          dummy.quaternion.copy(quat);
+        } else {
+          dummy.quaternion.identity();
+        }
+        dummy.scale.set(rad, rad * stretch, rad);
+        dummy.updateMatrix();
+        mesh.setMatrixAt(i, dummy.matrix);
+      }
+      mesh.instanceMatrix.needsUpdate = true;
+    }
+
+    // 3 cincin riak air meluas per air mancur di titik jatuh busur
+    for (let fIdx = 0; fIdx < EMBUNG_E_FOUNTAINS.length; fIdx++) {
+      for (let rIdx = 0; rIdx < 3; rIdx++) {
+        const ringMesh = rippleRefs.current[fIdx * 3 + rIdx];
+        if (!ringMesh) continue;
+        const p = (t * 0.68 + rIdx / 3 + fIdx * 0.33) % 1;
+        const s = 0.85 + p * 1.45;
+        ringMesh.scale.set(s, s, 1);
+        const mat = ringMesh.material as THREE.MeshBasicMaterial;
+        mat.opacity = (1 - p) * (1 - p) * (lit ? 0.56 : 0.44);
+      }
+    }
   });
 
   return (
@@ -1336,31 +1521,77 @@ function EmbungEBridgeAndFountains({ timeOfDay }: { timeOfDay: TimeOfDay }) {
         )}
       </group>
 
-      {/* 2 Air Mancur Menari di Kiri-Kanan Jembatan Embung E */}
+      {/* 2 Air Mancur Multi-Nozzle Realistis di Kiri-Kanan Jembatan Embung E */}
       {EMBUNG_E_FOUNTAINS.map((fPos, idx) => (
         <group key={`fountain-${idx}`} position={fPos}>
-          <mesh position={[0, 0.1, 0]}>
-            <cylinderGeometry args={[0.7, 0.95, 0.22, 12]} />
-            <meshStandardMaterial color="#334155" />
+          {/* Basis Batu Melingkar + Mangkuk Nozzle */}
+          <mesh position={[0, 0.08, 0]} receiveShadow>
+            <cylinderGeometry args={[0.88, 1.08, 0.18, 18]} />
+            <meshStandardMaterial color="#334155" roughness={0.78} />
           </mesh>
-          <mesh
-            ref={(el) => {
-              jetRefs.current[idx] = el;
-            }}
-            position={[0, 1.5, 0]}
-          >
-            <cylinderGeometry args={[0.45, 0.14, 2.8, 10, 1, true]} />
+          <mesh position={[0, 0.21, 0]}>
+            <cylinderGeometry args={[0.56, 0.72, 0.12, 16]} />
+            <meshStandardMaterial color="#475569" roughness={0.65} />
+          </mesh>
+          {/* Cincin Nozzle Kuningan + Pipa Pusat */}
+          <mesh position={[0, 0.29, 0]} rotation={[Math.PI / 2, 0, 0]}>
+            <torusGeometry args={[0.3, 0.045, 8, 18]} />
+            <meshStandardMaterial color="#B45309" metalness={0.72} roughness={0.28} />
+          </mesh>
+          <mesh position={[0, 0.34, 0]}>
+            <cylinderGeometry args={[0.07, 0.11, 0.28, 10]} />
+            <meshStandardMaterial color="#D97706" metalness={0.75} roughness={0.26} />
+          </mesh>
+          {/* Lampu Sorot Bawah Air saat Senja/Malam */}
+          <mesh position={[0, 0.18, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+            <ringGeometry args={[0.58, 0.8, 20]} />
             <meshStandardMaterial
-              color={lit ? "#38BDF8" : "#BAE6FD"}
-              emissive={lit ? (idx === 0 ? "#0EA5E9" : "#F59E0B") : "#000000"}
-              emissiveIntensity={lit ? 1.25 : 0}
+              color={idx === 0 ? "#38BDF8" : "#FDE68A"}
+              emissive={idx === 0 ? "#0EA5E9" : "#F59E0B"}
+              emissiveIntensity={lit ? 1.8 : 0.18}
               transparent
-              opacity={0.78}
-              side={THREE.DoubleSide}
+              opacity={lit ? 0.9 : 0.35}
             />
           </mesh>
+          {/* 3 Cincin Riak Cipratan Air di Permukaan Embung */}
+          {[0, 1, 2].map((rIdx) => (
+            <mesh
+              key={`ripple-${rIdx}`}
+              ref={(el) => {
+                rippleRefs.current[idx * 3 + rIdx] = el;
+              }}
+              position={[0, 0.03, 0]}
+              rotation={[-Math.PI / 2, 0, 0]}
+            >
+              <ringGeometry args={[1.25, 1.44, 24]} />
+              <meshBasicMaterial
+                color={lit ? (idx === 0 ? "#BAE6FD" : "#FEF3C7") : "#F0F9FF"}
+                transparent
+                opacity={0.42}
+                depthWrite={false}
+              />
+            </mesh>
+          ))}
         </group>
       ))}
+
+      {/* Seluruh 260 Butir Pancuran Air Parabola dalam 1 InstancedMesh (1 Draw Call!) */}
+      <instancedMesh
+        ref={dropletsRef}
+        args={[undefined, undefined, dropletSpecs.length]}
+        frustumCulled={false}
+      >
+        <sphereGeometry args={[1, 7, 7]} />
+        <meshStandardMaterial
+          color="#F0F9FF"
+          emissive={lit ? "#7DD3FC" : "#BAE6FD"}
+          emissiveIntensity={lit ? 0.55 : 0.12}
+          roughness={0.12}
+          metalness={0.15}
+          transparent
+          opacity={0.84}
+        />
+      </instancedMesh>
     </group>
   );
 }

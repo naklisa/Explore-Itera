@@ -931,9 +931,21 @@ export function CampusBuildings({
         </mesh>
       )}
 
-      {/* KORIDOR DEPAN TIMUR (X = 6..44, Z = -34) */}
-      <mesh position={[25.0, 0.03, -34.0]} receiveShadow>
-        <boxGeometry args={[38.0, 0.06, 4.4]} />
+      {/* KORIDOR DEPAN TIMUR (X = 6..80, Z = -34 — menyambung utuh ke Masjid At-Tanwir & Asrama TB!) */}
+      <mesh position={[43.0, 0.03, -34.0]} receiveShadow>
+        <boxGeometry args={[74.0, 0.06, 4.4]} />
+        <meshStandardMaterial {...roadMatProps} />
+      </mesh>
+
+      {/* AKSES MASUK MASJID RAYA AT-TANWIR (X = 64, Z = -40.5..-34) */}
+      <mesh position={[64.0, 0.028, -37.25]} receiveShadow>
+        <boxGeometry args={[4.4, 0.056, 6.5]} />
+        <meshStandardMaterial {...roadMatProps} />
+      </mesh>
+
+      {/* KORIDOR TENGAH ASRAMA TB 1-5 (X = 65, Z = -34..-6) */}
+      <mesh position={[65.0, 0.028, -20.0]} receiveShadow>
+        <boxGeometry args={[4.2, 0.056, 28.0]} />
         <meshStandardMaterial {...roadMatProps} />
       </mesh>
 
@@ -944,14 +956,14 @@ export function CampusBuildings({
       </mesh>
 
       {/* KORIDOR VERTIKAL BARAT / LABTEK BOULEVARD (X = -44, Z = -8.3..32.3) */}
-      <mesh position={[-44.0, 0.03, 12.0]} receiveShadow>
-        <boxGeometry args={[4.6, 0.06, 40.6]} />
+      <mesh position={[-44.0, 0.029, 12.0]} receiveShadow>
+        <boxGeometry args={[4.6, 0.058, 40.6]} />
         <meshStandardMaterial {...roadMatProps} />
       </mesh>
 
-      {/* KORIDOR VERTIKAL TIMUR / ASRAMA-GSG (X = 44, Z = -34.3..32.3) */}
-      <mesh position={[44.0, 0.03, -1.0]} receiveShadow>
-        <boxGeometry args={[4.6, 0.06, 66.6]} />
+      {/* KORIDOR VERTIKAL TIMUR / ASRAMA-GSG (X = 44, Z = -34..32.3) */}
+      <mesh position={[44.0, 0.029, -0.85]} receiveShadow>
+        <boxGeometry args={[4.6, 0.058, 66.3]} />
         <meshStandardMaterial {...roadMatProps} />
       </mesh>
 
