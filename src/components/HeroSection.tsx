@@ -11,6 +11,7 @@ import {
   Compass,
   FileCheck2,
   GraduationCap,
+  Megaphone,
   MessageCircle,
 } from "lucide-react";
 import { SITE_CONFIG } from "@/data/config";
@@ -25,8 +26,7 @@ const MENU_CARDS = [
     href: "/kuis",
     title: "Kuis Minat 18 Pertanyaan",
     subtitle: "Kurikulum Merdeka Fase F",
-    description:
-      "Cocokkan paket mapel pilihan kelas 12, gaya belajar, dan minat kariermu dengan seluruh 41 Prodi S1 ITERA.",
+    description: "Cocokkan mapel & minatmu dengan 41 prodi ITERA.",
     badge: "Interaktif",
     icon: Compass,
     accent:
@@ -37,7 +37,7 @@ const MENU_CARDS = [
     title: "Katalog 41 Prodi S1",
     subtitle: "FTI • FTIK • FS",
     description:
-      "Cari berdasarkan nama prodi, akreditasi terbaru (Unggul s.d. Terakreditasi), mapel pendukung, dan syarat buta warna.",
+      "Filter 41 prodi berdasarkan akreditasi, mapel, & syarat buta warna.",
     badge: "41 Prodi Lengkap",
     icon: BookOpen,
     accent: "bg-sky-100 text-sky-800 dark:bg-sky-950/60 dark:text-sky-300",
@@ -46,8 +46,7 @@ const MENU_CARDS = [
     href: "/passing-grade",
     title: "Passing Grade & Keketatan",
     subtitle: "Daya Tampung & Simulator UTBK",
-    description:
-      "Cek kuota kursi SNBT, peta prodi terketat sampai peluang tinggi, dan uji skor tryout UTBK kamu di simulator.",
+    description: "Cek kuota SNBT, prodi terketat, & simulasi skor tryout.",
     badge: "Data & Estimasi",
     icon: BarChart3,
     accent:
@@ -58,7 +57,7 @@ const MENU_CARDS = [
     title: "Jalur Masuk, UKT & Berkas",
     subtitle: "SNBP, SNBT, Mandiri & Sebaran UKT",
     description:
-      "Checklist lengkap berkas PMB ITERA (pendaftaran, DIM, VERBEK), sebaran 12 golongan UKT, info beasiswa, dan biaya hidup Lampung.",
+      "Checklist berkas PMB, golongan UKT, beasiswa, & biaya hidup.",
     badge: "Checklist PMB",
     icon: FileCheck2,
     accent:
@@ -68,8 +67,7 @@ const MENU_CARDS = [
     href: "/kampus",
     title: "Peta 3D, UKM & Myth vs Fact",
     subtitle: "Mini-Game 3D • ORMAWA • Fakta ITERA",
-    description:
-      "Jelajahi kampus 3D dengan 5 mini-game seru, cek katalog UKM & organisasi mahasiswa, serta luruskan mitos seputar ITERA.",
+    description: "Keliling kampus 3D, main 5 mini-game, cek UKM & mitos.",
     badge: "3D & Eksplorasi",
     icon: Camera,
     accent:
@@ -79,8 +77,7 @@ const MENU_CARDS = [
     href: "/tanya-kating",
     title: "Tanya Kakak Tingkat",
     subtitle: "Direktori Kating & Grup WA Maba",
-    description:
-      "Cari kakak tingkat ITERA dari asal SMA-mu dan gabung grup WA calon maba untuk ngobrol santai soal jurusan & kuliah.",
+    description: "Cari kating dari SMA-mu & gabung grup WA maba.",
     badge: "Direktori Kating",
     icon: MessageCircle,
     accent:
@@ -97,7 +94,15 @@ const FEATURED_PRODI_IDS = [
   "sap",
 ];
 
-export function HeroSection() {
+interface HeroSectionProps {
+  expoAnnouncement?: string;
+  madingEnabled?: boolean;
+}
+
+export function HeroSection({
+  expoAnnouncement = "",
+  madingEnabled = true,
+}: HeroSectionProps) {
   const [selectedProdi, setSelectedProdi] = useState<ProdiItem | null>(null);
 
   const featuredProdi = FEATURED_PRODI_IDS.map((id) =>
@@ -106,6 +111,16 @@ export function HeroSection() {
 
   return (
     <>
+      {/* BANNER PENGUMUMAN SINGKAT DARI ADMIN (OPSIONAL) */}
+      {expoAnnouncement.trim().length > 0 && (
+        <div className="border-b border-[#D4AF37]/30 bg-amber-50 px-4 py-2.5 text-center text-xs font-bold text-[#0F172A] dark:border-[#F59E0B]/25 dark:bg-[#131C31] dark:text-[#FDE68A] sm:text-sm">
+          <div className="mx-auto flex max-w-6xl items-center justify-center gap-2">
+            <Megaphone className="h-4 w-4 shrink-0 text-[#D4AF37] dark:text-[#F59E0B]" />
+            <span>{expoAnnouncement}</span>
+          </div>
+        </div>
+      )}
+
       {/* HERO BANNER */}
       <section className="relative overflow-hidden bg-[#0F172A] text-white dark:border-b dark:border-slate-800/80 dark:bg-[#0B1222]">
         <div
@@ -262,7 +277,7 @@ export function HeroSection() {
                 Prodi Unggul &amp; Paling Banyak Diminati
               </h2>
               <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-400">
-                Tap kartu untuk melihat detail cepat, atau buka katalog untuk menjelajahi seluruh 41 prodi S1.
+                Tap kartu buat lihat detail cepat.
               </p>
             </div>
             <Link
@@ -328,7 +343,7 @@ export function HeroSection() {
       </section>
 
       {/* PAPAN PESAN & HARAPAN SISWA (SUPABASE) */}
-      <StudentWallSection />
+      <StudentWallSection madingEnabled={madingEnabled} />
 
       <ProdiDetailModal
         prodi={selectedProdi}

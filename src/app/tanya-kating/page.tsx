@@ -1,5 +1,10 @@
 import type { Metadata } from "next";
 import { TanyaKatingSection } from "@/components/TanyaKatingSection";
+import {
+  DEFAULT_SITE_SETTINGS,
+  type SiteSettings,
+} from "@/lib/siteSettings";
+import { getPublicSiteSettings } from "@/lib/siteSettingsServer";
 import { createPublicServerSupabaseClient } from "@/lib/supabase/server";
 import {
   isSupabaseConfigured,
@@ -25,13 +30,14 @@ export default async function TanyaKatingPage() {
   const configured = isSupabaseConfigured();
   let profiles: PublicKatingProfileWithSchool[] = [];
   let schools: SchoolRecord[] = [];
+  let siteSettings: SiteSettings = DEFAULT_SITE_SETTINGS;
   let loadError: string | null = null;
 
   if (configured) {
     try {
       const supabase = createPublicServerSupabaseClient();
       if (supabase) {
-        const [profilesRes, schoolsRes] = await Promise.all([
+        const [profilesRes, schoolsRes, fetchedSettings] = await Promise.all([
           supabase
             .from("kating_profiles")
             .select(
@@ -43,7 +49,10 @@ export default async function TanyaKatingPage() {
             .from("schools")
             .select("id, name, city, logo_url, created_at")
             .order("name", { ascending: true }),
+          getPublicSiteSettings(),
         ]);
+
+        siteSettings = fetchedSettings;
 
         if (profilesRes.error) {
           loadError = profilesRes.error.message;
@@ -70,6 +79,11 @@ export default async function TanyaKatingPage() {
       initialSchools={schools}
       isSupabaseConfigured={configured}
       loadError={loadError}
+      mabaGroupSettings={{
+        enabled: siteSettings.maba_group_enabled,
+        url: siteSettings.maba_group_url,
+        disabledLabel: siteSettings.maba_group_disabled_label,
+      }}
     />
   );
 }

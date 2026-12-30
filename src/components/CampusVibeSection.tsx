@@ -44,9 +44,8 @@ export function CampusVibeSection() {
             Peta 3D Kampus, UKM &amp; Myth vs Fact ITERA
           </h1>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-600 dark:text-slate-400 sm:text-base">
-            Jelajahi miniatur 3D seluruh gedung ITERA sesuai denah asli, mainkan
-            5 mini-game interaktif, lalu buka katalog UKM &amp; organisasi atau
-            Myth vs Fact saat kamu membutuhkannya.
+            Keliling kampus 3D sesuai denah asli, main 5 mini-game, plus cek
+            daftar UKM &amp; Myth vs Fact.
           </p>
         </div>
 

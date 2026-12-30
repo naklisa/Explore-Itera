@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { DaftarKatingClient } from "@/components/DaftarKatingClient";
+import { getPublicSiteSettings } from "@/lib/siteSettingsServer";
+import { getAdminSession } from "@/lib/supabase/admin";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import {
   isIteraStudentEmail,
@@ -31,10 +33,20 @@ export default async function DaftarKatingPage({
     null;
   let initialProfile: KatingProfileRecord | null = null;
   let initialSchools: SchoolRecord[] = [];
+  let registrationEnabled = true;
+  let isAdminUser = false;
 
   if (configured) {
     try {
-      const supabase = await createServerSupabaseClient();
+      const [supabase, siteSettings, adminSession] = await Promise.all([
+        createServerSupabaseClient(),
+        getPublicSiteSettings(),
+        getAdminSession(),
+      ]);
+
+      registrationEnabled = siteSettings.kating_registration_enabled;
+      isAdminUser = adminSession.status === "authorized";
+
       if (supabase) {
         const {
           data: { user },
@@ -94,6 +106,8 @@ export default async function DaftarKatingPage({
       initialProfile={initialProfile}
       initialSchools={initialSchools}
       authError={authError}
+      registrationEnabled={registrationEnabled}
+      isAdminUser={isAdminUser}
     />
   );
 }

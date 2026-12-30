@@ -33,7 +33,7 @@ export const SITE_CONFIG = {
   tagline:
     "Kenalan Lebih Dekat dengan 41 Program Studi S1 di Kampus Teknologi Kebanggaan Sumatera.",
   heroSubtitle:
-    "Dari rekayasa industri, infrastruktur modern, desain visual, hingga sains data dan antariksa — eksplor panduan lengkap masuk ITERA yang dirancang khusus untuk siswa SMA/MA/SMK Kurikulum Merdeka.",
+    "Cek 41 prodi, kuis minat, keketatan SNBT, sampai jelajah peta 3D ITERA — semua di satu tempat.",
 
   // Metadata SEO
   siteTitle: "ITERA Goes to School 2027 | Profil & Panduan Interaktif Maba",

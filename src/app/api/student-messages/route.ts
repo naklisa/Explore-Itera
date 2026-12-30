@@ -1,10 +1,31 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { getPublicSiteSettings } from "@/lib/siteSettingsServer";
+import {
+  createAdminSupabaseClient,
+  createServerSupabaseClient,
+} from "@/lib/supabase/server";
 import {
   formatCooldownLabel,
   STUDENT_MSG_COOLDOWN_MS,
   validateStudentMessageInput,
 } from "@/lib/studentMessages";
+
+async function fetchDynamicBlockedWords(): Promise<string[]> {
+  const adminClient = createAdminSupabaseClient();
+  if (!adminClient) return [];
+  try {
+    const { data, error } = await adminClient
+      .from("mading_blocked_words")
+      .select("word")
+      .limit(500);
+    if (error || !data) return [];
+    return data
+      .map((row) => (typeof row.word === "string" ? row.word : ""))
+      .filter(Boolean);
+  } catch {
+    return [];
+  }
+}
 
 // Lapis 1: Cooldown per perangkat via HttpOnly cookie (5 menit) agar siswa di Wi-Fi sekolah yang sama tidak saling blokir
 const DEVICE_COOLDOWN_COOKIE = "explore_itera_wall_cd";
@@ -51,6 +72,17 @@ function pruneExpiredIpWindows(nowMs: number): void {
 }
 
 export async function POST(request: NextRequest) {
+  const siteSettings = await getPublicSiteSettings();
+  if (!siteSettings.mading_enabled) {
+    return NextResponse.json(
+      {
+        error:
+          "Pengiriman pesan mading sedang ditutup sementara oleh panitia. Catatan yang sudah ada tetap dapat dibaca.",
+      },
+      { status: 403 }
+    );
+  }
+
   const nowMs = Date.now();
   pruneExpiredIpWindows(nowMs);
 
@@ -125,11 +157,15 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const validation = validateStudentMessageInput({
-    author_name: body.author_name,
-    school_or_target: body.school_or_target,
-    message: body.message,
-  });
+  const extraBlockedWords = await fetchDynamicBlockedWords();
+  const validation = validateStudentMessageInput(
+    {
+      author_name: body.author_name,
+      school_or_target: body.school_or_target,
+      message: body.message,
+    },
+    extraBlockedWords
+  );
 
   if (!validation.ok) {
     return NextResponse.json({ error: validation.error }, { status: 400 });

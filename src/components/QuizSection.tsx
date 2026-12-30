@@ -143,13 +143,8 @@ export function QuizSection() {
               Cocok Masuk Prodi ITERA Mana?
             </h1>
             <p className="mx-auto mt-2 max-w-2xl text-xs leading-relaxed text-slate-600 dark:text-slate-400 sm:text-base">
-              Dirancang khusus untuk siswa kelas 12 Kurikulum Merdeka (lintas paket
-              mata pelajaran pilihan). Jawab 18 pertanyaan untuk memetakan
-              kecocokanmu ke seluruh{" "}
-              <strong className="text-[#0F172A] dark:text-white">
-                41 Program Studi S1 ITERA
-              </strong>
-              .
+              Jawab 18 pertanyaan singkat biar tahu prodi ITERA mana yang paling
+              cocok sama mapel &amp; minatmu.
             </p>
           </div>
 
@@ -442,7 +437,7 @@ export function QuizSection() {
                       <p className="mt-2.5 text-xs leading-relaxed text-slate-300 sm:text-sm">
                         Pemetaan ini membandingkan 18 jawabanmu terhadap profil
                         mata pelajaran pilihan Kurikulum Merdeka, gaya belajar, dan
-                        fokus karier dari seluruh 41 program studi S1 ITERA.
+                        fokus karier dari 41 prodi ITERA.
                       </p>
                     </div>
 

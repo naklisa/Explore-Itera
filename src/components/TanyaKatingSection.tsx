@@ -2,12 +2,14 @@
 
 import {
   ArrowUpRight,
+  Clock,
   ExternalLink,
   Globe,
   MapPin,
   Users,
 } from "lucide-react";
 import { SITE_CONFIG } from "@/data/config";
+import { isValidWhatsAppGroupUrl } from "@/lib/siteSettings";
 
 import { KatingDirectorySection } from "./KatingDirectorySection";
 import type {
@@ -15,11 +17,18 @@ import type {
   SchoolRecord,
 } from "@/lib/supabase/types";
 
+interface MabaGroupSettings {
+  enabled: boolean;
+  url: string;
+  disabledLabel: string;
+}
+
 interface TanyaKatingSectionProps {
   initialProfiles?: PublicKatingProfileWithSchool[];
   initialSchools?: SchoolRecord[];
   isSupabaseConfigured?: boolean;
   loadError?: string | null;
+  mabaGroupSettings?: MabaGroupSettings;
 }
 
 export function TanyaKatingSection({
@@ -27,8 +36,14 @@ export function TanyaKatingSection({
   initialSchools = [],
   isSupabaseConfigured = false,
   loadError = null,
+  mabaGroupSettings,
 }: TanyaKatingSectionProps) {
   const { tanyaKating, officialLinks } = SITE_CONFIG;
+  const groupUrl = mabaGroupSettings?.url ?? tanyaKating.mabaGroupUrl;
+  const isGroupActive =
+    Boolean(mabaGroupSettings?.enabled) && isValidWhatsAppGroupUrl(groupUrl);
+  const disabledButtonLabel =
+    mabaGroupSettings?.disabledLabel?.trim() || "Grup WA Belum Tersedia";
 
   return (
     <section className="py-6 sm:py-12">
@@ -64,34 +79,63 @@ export function TanyaKatingSection({
 
           {/* Grup WA Calon Maba ITERA (Single Clean Horizontal Card) */}
           <div className="p-6 sm:p-10">
-            <a
-              href={tanyaKating.mabaGroupUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="group flex flex-col justify-between gap-5 rounded-2xl border-2 border-[#D4AF37]/40 bg-[#F8FAFC] p-5 transition hover:-translate-y-0.5 hover:border-[#D4AF37] hover:bg-amber-50/40 hover:shadow-md dark:border-[#D4AF37]/40 dark:bg-[#131C31] dark:hover:border-[#D4AF37] dark:hover:bg-amber-950/20 sm:flex-row sm:items-center sm:p-6"
-            >
-              <div className="flex items-start gap-4">
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#0F172A] text-[#F59E0B] shadow-sm dark:bg-slate-800">
-                  <Users className="h-6 w-6" />
+            {isGroupActive ? (
+              <a
+                href={groupUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group flex flex-col justify-between gap-5 rounded-2xl border-2 border-[#D4AF37]/40 bg-[#F8FAFC] p-5 transition hover:-translate-y-0.5 hover:border-[#D4AF37] hover:bg-amber-50/40 hover:shadow-md dark:border-[#D4AF37]/40 dark:bg-[#131C31] dark:hover:border-[#D4AF37] dark:hover:bg-amber-950/20 sm:flex-row sm:items-center sm:p-6"
+              >
+                <div className="flex items-start gap-4">
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#0F172A] text-[#F59E0B] shadow-sm dark:bg-slate-800">
+                    <Users className="h-6 w-6" />
+                  </div>
+                  <div>
+                    <h3 className="font-display text-lg font-extrabold text-[#0F172A] dark:text-white sm:text-xl">
+                      {tanyaKating.mabaGroupName}
+                    </h3>
+                    <p className="mt-0.5 text-xs font-semibold text-amber-800 dark:text-[#F59E0B]">
+                      Terbuka untuk Calon Maba Lintas Sekolah
+                    </p>
+                    <p className="mt-2 max-w-xl text-xs leading-relaxed text-slate-600 dark:text-slate-400 sm:text-sm">
+                      {tanyaKating.mabaGroupDescription}
+                    </p>
+                  </div>
                 </div>
-                <div>
-                  <h3 className="font-display text-lg font-extrabold text-[#0F172A] dark:text-white sm:text-xl">
-                    {tanyaKating.mabaGroupName}
-                  </h3>
-                  <p className="mt-0.5 text-xs font-semibold text-amber-800 dark:text-[#F59E0B]">
-                    Terbuka untuk Calon Maba Lintas Sekolah
-                  </p>
-                  <p className="mt-2 max-w-xl text-xs leading-relaxed text-slate-600 dark:text-slate-400 sm:text-sm">
-                    {tanyaKating.mabaGroupDescription}
-                  </p>
-                </div>
-              </div>
 
-              <div className="inline-flex min-h-[46px] shrink-0 items-center justify-center gap-2 rounded-xl bg-[#0F172A] px-5 py-3 text-xs font-extrabold text-[#F59E0B] transition group-hover:bg-slate-800 dark:bg-[#F59E0B] dark:text-[#0F172A] dark:group-hover:bg-amber-400 sm:text-sm">
-                <span>Gabung Grup WA Maba</span>
-                <ArrowUpRight className="h-4 w-4 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                <div className="inline-flex min-h-[46px] shrink-0 items-center justify-center gap-2 rounded-xl bg-[#0F172A] px-5 py-3 text-xs font-extrabold text-[#F59E0B] transition group-hover:bg-slate-800 dark:bg-[#F59E0B] dark:text-[#0F172A] dark:group-hover:bg-amber-400 sm:text-sm">
+                  <span>Gabung Grup WA Maba</span>
+                  <ArrowUpRight className="h-4 w-4 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                </div>
+              </a>
+            ) : (
+              <div className="flex flex-col justify-between gap-5 rounded-2xl border-2 border-dashed border-slate-200 bg-[#F8FAFC] p-5 dark:border-slate-700/80 dark:bg-[#131C31]/80 sm:flex-row sm:items-center sm:p-6">
+                <div className="flex items-start gap-4">
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-slate-200 text-slate-600 dark:bg-slate-800 dark:text-slate-400">
+                    <Users className="h-6 w-6" />
+                  </div>
+                  <div>
+                    <h3 className="font-display text-lg font-extrabold text-[#0F172A] dark:text-white sm:text-xl">
+                      {tanyaKating.mabaGroupName}
+                    </h3>
+                    <p className="mt-0.5 text-xs font-semibold text-slate-500 dark:text-slate-400">
+                      Segera Dibuka oleh Panitia
+                    </p>
+                    <p className="mt-2 max-w-xl text-xs leading-relaxed text-slate-600 dark:text-slate-400 sm:text-sm">
+                      {tanyaKating.mabaGroupDescription}
+                    </p>
+                  </div>
+                </div>
+
+                <div
+                  aria-disabled="true"
+                  className="inline-flex min-h-[46px] shrink-0 cursor-not-allowed items-center justify-center gap-2 rounded-xl border border-slate-300 bg-slate-200/80 px-5 py-3 text-xs font-extrabold text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 sm:text-sm"
+                >
+                  <Clock className="h-4 w-4" />
+                  <span>{disabledButtonLabel}</span>
+                </div>
               </div>
-            </a>
+            )}
           </div>
 
           {/* Booth Note */}

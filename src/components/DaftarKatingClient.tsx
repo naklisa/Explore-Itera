@@ -53,6 +53,8 @@ interface DaftarKatingClientProps {
   initialProfile: KatingProfileRecord | null;
   initialSchools: SchoolRecord[];
   authError?: string | null;
+  registrationEnabled?: boolean;
+  isAdminUser?: boolean;
 }
 
 export function DaftarKatingClient({
@@ -61,6 +63,8 @@ export function DaftarKatingClient({
   initialProfile,
   initialSchools,
   authError,
+  registrationEnabled = true,
+  isAdminUser = false,
 }: DaftarKatingClientProps) {
   const [user, setUser] = useState<AuthenticatedIteraUser | null>(initialUser);
   const [schools, setSchools] = useState<SchoolRecord[]>(initialSchools);
@@ -70,7 +74,7 @@ export function DaftarKatingClient({
   const [logoutLoading, setLogoutLoading] = useState(false);
   const [loginError, setLoginError] = useState<string | null>(() => {
     if (authError === "invalid_domain") {
-      return "Akses ditolak. Gunakan akun Google kampus berakhiran @student.itera.ac.id untuk mendaftar sebagai kating.";
+      return "Harus pakai akun Google kampus @student.itera.ac.id ya untuk daftar jadi kating.";
     }
     if (authError === "auth_failed") {
       return "Proses login Google gagal atau dibatalkan. Silakan coba masuk kembali.";
@@ -614,22 +618,55 @@ export function DaftarKatingClient({
                 </div>
               </div>
 
-              <button
-                type="button"
-                onClick={handleLogout}
-                disabled={logoutLoading}
-                className="inline-flex min-h-[40px] w-fit items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-700 transition hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-rose-700 dark:hover:text-rose-300"
-              >
-                {logoutLoading ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <LogOut className="h-4 w-4" />
+              <div className="flex flex-wrap items-center gap-2">
+                {isAdminUser && (
+                  <Link
+                    href="/admin"
+                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[#0F172A] px-4 py-2 text-xs font-extrabold text-[#F59E0B] shadow-xs transition hover:bg-slate-800 dark:bg-[#F59E0B] dark:text-[#0F172A] dark:hover:bg-amber-400"
+                  >
+                    <ShieldCheck className="h-4 w-4" />
+                    Panel Admin
+                  </Link>
                 )}
-                Logout
-              </button>
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  disabled={logoutLoading}
+                  className="inline-flex min-h-[40px] w-fit items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-700 transition hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-rose-700 dark:hover:text-rose-300"
+                >
+                  {logoutLoading ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <LogOut className="h-4 w-4" />
+                  )}
+                  Logout
+                </button>
+              </div>
             </div>
 
-            {/* Form Card */}
+            {!registrationEnabled && !hasExistingProfile ? (
+              <div className="rounded-3xl border border-amber-300 bg-amber-50/80 p-6 text-center dark:border-amber-700/60 dark:bg-amber-950/30 sm:p-8">
+                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-500/20 text-amber-700 dark:text-[#F59E0B]">
+                  <Lock className="h-6 w-6" />
+                </div>
+                <h1 className="mt-3 font-display text-xl font-extrabold text-[#0F172A] dark:text-white">
+                  Pendaftaran Kating Baru Sedang Ditutup Sementara
+                </h1>
+                <p className="mx-auto mt-2 max-w-md text-xs leading-relaxed text-slate-600 dark:text-slate-300 sm:text-sm">
+                  Panitia sedang menutup pendaftaran profil Kakak Tingkat baru
+                  untuk sementara waktu. Kating yang sudah terdaftar sebelumnya
+                  tetap dapat memperbarui datanya.
+                </p>
+                <Link
+                  href="/tanya-kating"
+                  className="mt-5 inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-[#0F172A] px-5 py-2 text-xs font-extrabold text-[#F59E0B] hover:bg-slate-800 dark:bg-[#F59E0B] dark:text-[#0F172A]"
+                >
+                  Lihat Direktori Tanya Kating
+                  <ArrowRight className="h-4 w-4" />
+                </Link>
+              </div>
+            ) : (
+            /* Form Card */
             <form
               onSubmit={handleSubmitProfile}
               className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-xl shadow-slate-200/40 dark:border-slate-800 dark:bg-[#0F172A] dark:shadow-black/30"
@@ -1154,6 +1191,7 @@ export function DaftarKatingClient({
                 </div>
               </div>
             </form>
+            )}
           </div>
         )}
       </div>

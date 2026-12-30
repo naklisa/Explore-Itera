@@ -17,6 +17,33 @@ function getNormalizedSupabaseEnv(): { url: string; anonKey: string } | null {
 }
 
 /**
+ * Mengecek apakah kunci server `SUPABASE_SERVICE_ROLE_KEY` sudah terpasang
+ * untuk operasi khusus admin & analytics di sisi server.
+ */
+export function isAdminServiceConfigured(): boolean {
+  const env = getNormalizedSupabaseEnv();
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+  return Boolean(env && serviceKey);
+}
+
+/**
+ * Mengembalikan server Supabase client dengan hak `service_role` (KHUSUS SERVER).
+ * Jangan pernah diekspos ke client component atau dikirim ke browser.
+ */
+export function createAdminSupabaseClient(): SupabaseClient | null {
+  const env = getNormalizedSupabaseEnv();
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+  if (!env || !serviceKey) return null;
+
+  return createClient(env.url, serviceKey, {
+    auth: {
+      persistSession: false,
+      autoRefreshToken: false,
+    },
+  });
+}
+
+/**
  * Mengembalikan server Supabase client tanpa cookies untuk halaman publik
  * yang menggunakan ISR (`export const revalidate = ...`), atau `null` jika env belum diisi.
  */

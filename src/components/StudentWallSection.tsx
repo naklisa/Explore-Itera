@@ -169,7 +169,13 @@ function formatRelativeTime(isoDate: string): string {
   });
 }
 
-export function StudentWallSection() {
+interface StudentWallSectionProps {
+  madingEnabled?: boolean;
+}
+
+export function StudentWallSection({
+  madingEnabled = true,
+}: StudentWallSectionProps) {
   const supabase = useMemo(() => createBrowserSupabaseClient(), []);
 
   const [messages, setMessages] = useState<StudentMessageRow[]>([]);
@@ -458,12 +464,26 @@ export function StudentWallSection() {
                     Tempel Catatanmu
                   </h3>
                   <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                    Langsung ditempel di papan mading
+                    {madingEnabled
+                      ? "Langsung ditempel di papan mading"
+                      : "Ditutup sementara oleh panitia"}
                   </p>
                 </div>
               </div>
 
-              <div className="space-y-3.5">
+              {!madingEnabled ? (
+                <div className="rounded-2xl border border-amber-300/70 bg-amber-50/70 p-4 text-xs leading-relaxed text-amber-950 dark:border-amber-700/50 dark:bg-amber-950/30 dark:text-amber-200">
+                  <p className="font-extrabold">
+                    Pengiriman Pesan Sedang Ditutup Sementara
+                  </p>
+                  <p className="mt-1">
+                    Panitia sedang menonaktifkan pengiriman pesan baru untuk
+                    sementara waktu. Kamu tetap bisa membaca dan melipat seluruh
+                    catatan harapan yang sudah tertempel di papan mading.
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-3.5">
                 <div>
                   <div className="mb-1 flex items-center justify-between">
                     <label
@@ -572,7 +592,8 @@ export function StudentWallSection() {
                     </>
                   )}
                 </button>
-              </div>
+                </div>
+              )}
             </form>
           </div>
 
