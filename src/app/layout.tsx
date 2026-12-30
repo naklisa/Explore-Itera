@@ -35,8 +35,10 @@ export const metadata: Metadata = {
       }
     : {}),
   icons: {
-    icon: SITE_CONFIG.logoPath,
-    apple: "/images/logo-itera.png",
+    icon: [
+      { url: "/favicon-192x192.png", sizes: "192x192", type: "image/png" },
+    ],
+    apple: "/favicon-192x192.png",
   },
   keywords: [
     "Explore ITERA",
