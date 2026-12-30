@@ -148,13 +148,62 @@ const GRASS_FRAGMENT_SHADER = /* glsl */ `
   }
 `;
 
+const SUNSET_GLOW_VERTEX_SHADER = /* glsl */ `
+  varying vec3 vDir;
+  void main() {
+    vDir = normalize(position);
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`;
+
+const SUNSET_GLOW_FRAGMENT_SHADER = /* glsl */ `
+  uniform float uTime;
+  uniform vec3 uSunDir;
+  varying vec3 vDir;
+
+  void main() {
+    vec3 dir = normalize(vDir);
+    vec3 sunDir = normalize(uSunDir);
+
+    // Basis ortonormal lokal di sekitar arah matahari cakrawala barat
+    vec3 worldUp = vec3(0.0, 1.0, 0.0);
+    vec3 sunRight = normalize(cross(worldUp, sunDir));
+    vec3 sunUp = cross(sunDir, sunRight);
+
+    float px = dot(dir, sunRight);
+    float py = dot(dir, sunUp);
+    float sunDot = dot(dir, sunDir);
+    float angle = atan(py, px);
+
+    // Masker memudar mulus ke 0 di semua tepi (nol pinggiran keras / lingkaran tabung!)
+    float radialMask = smoothstep(0.32, 0.992, sunDot);
+    float horizonMask = smoothstep(-0.04, 0.11, dir.y);
+    float zenithFade = 1.0 - smoothstep(0.24, 0.64, dir.y);
+    float upperFan = smoothstep(-0.22, 0.34, sin(angle));
+
+    // Berkas sinar senja crepuscular lembut berdenyut pelan
+    float rayA = pow(0.5 + 0.5 * sin(angle * 7.0 + uTime * 0.14), 2.5);
+    float rayB = pow(0.5 + 0.5 * sin(angle * 13.0 - uTime * 0.09 + 1.3), 3.0);
+    float rayPattern = rayA * 0.62 + rayB * 0.38;
+
+    float coreHalo = pow(max(sunDot, 0.0), 11.0) * 0.24;
+    float mistBand = exp(-abs(dir.y - 0.05) * 14.0) * pow(max(sunDot, 0.0), 2.6) * 0.18;
+    float crepuscular = rayPattern * radialMask * (1.0 - smoothstep(0.955, 1.0, sunDot)) * upperFan * 0.15;
+
+    float intensity = (coreHalo + mistBand + crepuscular) * horizonMask * zenithFade;
+    vec3 col = mix(vec3(0.992, 0.729, 0.455), vec3(1.0, 0.953, 0.776), smoothstep(0.65, 0.99, sunDot));
+
+    gl_FragColor = vec4(col, clamp(intensity, 0.0, 0.42));
+  }
+`;
+
 /**
  * Atmosfer Sinematik & Dunia Hidup Eksklusif Mode Full:
  * 1. Procedural PMREM Sky Environment Reflection (refleksi langit nyata di kaca, kubah & kendaraan)
  * 2. ACESFilmic Tone Mapping terkalibrasi Siang / Senja / Malam
  * 3. 1.350 Rumpun Rumput 3D Bergoyang Angin + 220 Bunga Liar Tropis (hanya 2 draw call InstancedMesh!)
  * 4. 72 Partikel Kelopak Tabebuya (Siang/Senja) <-> Kunang-Kunang Bercahaya (Malam)
- * 5. Subtle Golden-Hour Sunbeams saat Senja
+ * 5. Pendaran Cahaya & Berkas Sinar Senja GLSL Halus (tanpa tepi keras)
  */
 export function CampusFullAtmosphere({
   timeOfDay,
@@ -164,6 +213,7 @@ export function CampusFullAtmosphere({
   const flowerMeshRef = useRef<THREE.InstancedMesh | null>(null);
   const particleMeshRef = useRef<THREE.InstancedMesh | null>(null);
   const grassMatRef = useRef<THREE.ShaderMaterial | null>(null);
+  const sunsetGlowMatRef = useRef<THREE.ShaderMaterial | null>(null);
 
   // 1. Kalibrasi ACESFilmic Tone Mapping + Procedural Sky PMREM Environment Reflection
   useEffect(() => {
@@ -459,6 +509,14 @@ export function CampusFullAtmosphere({
     grassMatRef.current.uniforms.uFogColor.value.copy(grassPalette.fog);
   }, [grassPalette]);
 
+  const sunsetGlowUniforms = useMemo(
+    () => ({
+      uTime: { value: 0 },
+      uSunDir: { value: new THREE.Vector3(-0.88, 0.16, -0.14).normalize() },
+    }),
+    []
+  );
+
   const particleDummy = useMemo(() => new THREE.Object3D(), []);
 
   useFrame(({ clock }, rawDelta) => {
@@ -467,6 +525,9 @@ export function CampusFullAtmosphere({
 
     if (grassMatRef.current) {
       grassMatRef.current.uniforms.uTime.value += dt;
+    }
+    if (sunsetGlowMatRef.current) {
+      sunsetGlowMatRef.current.uniforms.uTime.value += dt;
     }
 
     if (particleMeshRef.current) {
@@ -548,32 +609,22 @@ export function CampusFullAtmosphere({
         />
       </instancedMesh>
 
-      {/* Berkas Sinar Matahari Golden-Hour Halus saat Senja */}
+      {/* Pendaran Cahaya & Berkas Sinar Senja GLSL Halus dari Matahari Barat (Tanpa Tabung/Tepi Keras!) */}
       {timeOfDay === "sunset" && (
-        <group position={[-82, 20, -14]} rotation={[0.08, 0.25, -1.12]}>
-          {[
-            { pos: [0, 0, -14], rTop: 2.2, rBot: 11, len: 92, op: 0.055 },
-            { pos: [0, 5, 4], rTop: 2.6, rBot: 13, len: 98, op: 0.048 },
-            { pos: [0, -4, 22], rTop: 2.0, rBot: 10, len: 86, op: 0.045 },
-          ].map((ray, i) => (
-            <mesh
-              key={i}
-              position={ray.pos as [number, number, number]}
-            >
-              <cylinderGeometry
-                args={[ray.rTop, ray.rBot, ray.len, 10, 1, true]}
-              />
-              <meshBasicMaterial
-                color="#FDE68A"
-                transparent
-                opacity={ray.op}
-                side={THREE.DoubleSide}
-                depthWrite={false}
-                blending={THREE.AdditiveBlending}
-              />
-            </mesh>
-          ))}
-        </group>
+        <mesh renderOrder={-1}>
+          <sphereGeometry args={[246, 32, 20]} />
+          <shaderMaterial
+            ref={sunsetGlowMatRef}
+            vertexShader={SUNSET_GLOW_VERTEX_SHADER}
+            fragmentShader={SUNSET_GLOW_FRAGMENT_SHADER}
+            uniforms={sunsetGlowUniforms}
+            side={THREE.BackSide}
+            transparent
+            depthWrite={false}
+            fog={false}
+            blending={THREE.AdditiveBlending}
+          />
+        </mesh>
       )}
     </group>
   );
