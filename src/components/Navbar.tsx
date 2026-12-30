@@ -15,6 +15,7 @@ import {
   Menu,
   MessageCircle,
   Moon,
+  ShieldCheck,
   Sun,
   X,
 } from "lucide-react";
@@ -35,11 +36,29 @@ export function Navbar() {
   const pathname = usePathname();
   const { toggleTheme } = useTheme();
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
 
   const isRouteActive = (href: string) => {
     if (href === "/") return pathname === "/";
     return pathname === href || pathname.startsWith(`${href}/`);
   };
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/admin/me", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { isAdmin?: boolean } | null) => {
+        if (active && data && typeof data.isAdmin === "boolean") {
+          setIsAdmin(data.isAdmin);
+        }
+      })
+      .catch(() => {
+        // Ignore network errors
+      });
+    return () => {
+      active = false;
+    };
+  }, [pathname]);
 
   useEffect(() => {
     setDrawerOpen(false);
@@ -104,6 +123,21 @@ export function Navbar() {
               })}
             </nav>
 
+            {isAdmin && (
+              <Link
+                href="/admin"
+                title="Buka Panel Admin Explore ITERA"
+                className={`ml-1.5 inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-extrabold transition ${
+                  isRouteActive("/admin")
+                    ? "border-[#F59E0B] bg-[#F59E0B] text-[#0F172A]"
+                    : "border-[#D4AF37]/50 bg-amber-50 text-[#0F172A] hover:border-[#F59E0B] hover:bg-amber-100 dark:border-[#F59E0B]/40 dark:bg-[#F59E0B]/15 dark:text-[#FDE68A] dark:hover:bg-[#F59E0B]/25"
+                }`}
+              >
+                <ShieldCheck className="h-3.5 w-3.5" />
+                Admin
+              </Link>
+            )}
+
             <button
               type="button"
               onClick={toggleTheme}
@@ -116,8 +150,24 @@ export function Navbar() {
             </button>
           </div>
 
-          {/* Mobile & Tablet Controls: Compact Theme Toggle + Menu Trigger */}
+          {/* Mobile & Tablet Controls: Conditional Admin + Theme Toggle + Menu Trigger */}
           <div className="flex items-center gap-2 lg:hidden">
+            {isAdmin && (
+              <Link
+                href="/admin"
+                aria-label="Buka Panel Admin"
+                title="Panel Admin"
+                className={`inline-flex h-10 items-center justify-center gap-1 rounded-xl border px-2.5 text-xs font-extrabold transition active:scale-95 ${
+                  isRouteActive("/admin")
+                    ? "border-[#F59E0B] bg-[#F59E0B] text-[#0F172A]"
+                    : "border-[#D4AF37]/50 bg-amber-50 text-[#0F172A] dark:border-[#F59E0B]/40 dark:bg-[#F59E0B]/15 dark:text-[#FDE68A]"
+                }`}
+              >
+                <ShieldCheck className="h-4 w-4" />
+                <span>Admin</span>
+              </Link>
+            )}
+
             <button
               type="button"
               onClick={toggleTheme}

@@ -159,9 +159,8 @@ export function KatingDirectorySection({
             Cari Kakak Tingkat dari SMA-mu di ITERA
           </h1>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-600 dark:text-slate-400 sm:text-base">
-            Temukan alumni SMA/MA/SMK-mu yang sedang kuliah di ITERA untuk
-            ngobrol santai soal jurusan, jalur masuk, hingga kehidupan kosan di
-            Lampung.
+            Alumni SMA/MA/SMK-mu di ITERA siap diajak ngobrol soal jurusan, jalur
+            masuk, &amp; hidup di Lampung.
           </p>
         </div>
 

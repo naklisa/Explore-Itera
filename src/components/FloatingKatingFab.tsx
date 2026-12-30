@@ -4,17 +4,62 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowRight, MessageCircle, Search, Users, X } from "lucide-react";
+import {
+  ArrowRight,
+  Clock,
+  MessageCircle,
+  Search,
+  Users,
+  X,
+} from "lucide-react";
 import { SITE_CONFIG } from "@/data/config";
+import { createBrowserSupabaseClient } from "@/lib/supabase/client";
+import {
+  DEFAULT_SITE_SETTINGS,
+  isValidWhatsAppGroupUrl,
+  normalizeSiteSettingsRow,
+  type SiteSettings,
+} from "@/lib/siteSettings";
 
 export function FloatingKatingFab() {
   const pathname = usePathname();
   const [isOpen, setIsOpen] = useState(false);
+  const [groupSettings, setGroupSettings] = useState<Pick<
+    SiteSettings,
+    "maba_group_enabled" | "maba_group_url" | "maba_group_disabled_label"
+  >>({
+    maba_group_enabled: DEFAULT_SITE_SETTINGS.maba_group_enabled,
+    maba_group_url: DEFAULT_SITE_SETTINGS.maba_group_url,
+    maba_group_disabled_label: DEFAULT_SITE_SETTINGS.maba_group_disabled_label,
+  });
   const containerRef = useRef<HTMLDivElement | null>(null);
-  const { tanyaKating } = SITE_CONFIG;
 
   useEffect(() => {
     if (!isOpen) return;
+    let active = true;
+    const supabase = createBrowserSupabaseClient();
+    if (supabase) {
+      void supabase
+        .from("site_settings")
+        .select(
+          "maba_group_enabled, maba_group_url, maba_group_disabled_label"
+        )
+        .eq("id", "main")
+        .maybeSingle()
+        .then(({ data }) => {
+          if (active && data) {
+            const norm = normalizeSiteSettingsRow(
+              data as Partial<SiteSettings>
+            );
+            setGroupSettings({
+              maba_group_enabled: norm.maba_group_enabled,
+              maba_group_url: norm.maba_group_url,
+              maba_group_disabled_label: norm.maba_group_disabled_label,
+            });
+          }
+        });
+    }
+
     const handleOutsideClick = (event: MouseEvent) => {
       if (
         containerRef.current &&
@@ -29,15 +74,27 @@ export function FloatingKatingFab() {
     document.addEventListener("mousedown", handleOutsideClick);
     window.addEventListener("keydown", handleEsc);
     return () => {
+      active = false;
       document.removeEventListener("mousedown", handleOutsideClick);
       window.removeEventListener("keydown", handleEsc);
     };
   }, [isOpen]);
 
-  // Sembunyikan FAB di halaman /tanya-kating & /daftar-kating agar tidak redundan
-  if (pathname === "/tanya-kating" || pathname === "/daftar-kating") {
+  // Sembunyikan FAB di halaman /tanya-kating, /daftar-kating, & /admin
+  if (
+    pathname === "/tanya-kating" ||
+    pathname === "/daftar-kating" ||
+    pathname?.startsWith("/admin")
+  ) {
     return null;
   }
+
+  const groupUrl =
+    groupSettings.maba_group_url || SITE_CONFIG.tanyaKating.mabaGroupUrl;
+  const isGroupActive =
+    groupSettings.maba_group_enabled && isValidWhatsAppGroupUrl(groupUrl);
+  const disabledLabel =
+    groupSettings.maba_group_disabled_label || "Grup WA Belum Tersedia";
 
   return (
     <div
@@ -82,23 +139,40 @@ export function FloatingKatingFab() {
                 <ArrowRight className="h-3.5 w-3.5 shrink-0 text-slate-400" />
               </Link>
 
-              <a
-                href={tanyaKating.mabaGroupUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={() => setIsOpen(false)}
-                className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-xs font-bold text-[#0F172A] transition hover:bg-amber-50 hover:text-amber-900 dark:text-slate-100 dark:hover:bg-amber-950/50 dark:hover:text-amber-300"
-              >
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#0F172A] text-[#F59E0B] dark:bg-slate-800">
-                  <Users className="h-4 w-4" />
-                </span>
-                <div>
-                  <p>Grup WA Calon Maba</p>
-                  <p className="text-[10px] font-medium text-slate-500 dark:text-slate-400">
-                    Komunitas Maba 2027
-                  </p>
+              {isGroupActive ? (
+                <a
+                  href={groupUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => setIsOpen(false)}
+                  className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-xs font-bold text-[#0F172A] transition hover:bg-amber-50 hover:text-amber-900 dark:text-slate-100 dark:hover:bg-amber-950/50 dark:hover:text-amber-300"
+                >
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#0F172A] text-[#F59E0B] dark:bg-slate-800">
+                    <Users className="h-4 w-4" />
+                  </span>
+                  <div>
+                    <p>Grup WA Calon Maba</p>
+                    <p className="text-[10px] font-medium text-slate-500 dark:text-slate-400">
+                      Komunitas Maba 2027
+                    </p>
+                  </div>
+                </a>
+              ) : (
+                <div
+                  aria-disabled="true"
+                  className="flex cursor-not-allowed items-center gap-2.5 rounded-xl px-3 py-2.5 text-xs font-bold text-slate-400 dark:text-slate-500"
+                >
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-400 dark:bg-slate-800 dark:text-slate-500">
+                    <Clock className="h-4 w-4" />
+                  </span>
+                  <div>
+                    <p>{disabledLabel}</p>
+                    <p className="text-[10px] font-medium text-slate-400 dark:text-slate-500">
+                      Segera dibuka oleh panitia
+                    </p>
+                  </div>
                 </div>
-              </a>
+              )}
             </div>
           </motion.div>
         )}

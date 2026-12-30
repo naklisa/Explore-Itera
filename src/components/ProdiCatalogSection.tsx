@@ -156,15 +156,14 @@ export function ProdiCatalogSection() {
           <div className="mb-5 flex flex-col justify-between gap-3 sm:mb-7 md:flex-row md:items-end">
             <div>
               <h1 className="font-display text-2xl font-extrabold tracking-tight text-[#0F172A] dark:text-white sm:text-4xl">
-                Seluruh 41 Program Studi S1 &amp; Akreditasi Terbaru
+                41 Prodi S1 ITERA
               </h1>
               <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-600 dark:text-slate-400 sm:text-base">
-                Dilengkapi data akreditasi terbaru (sumber{" "}
+                Cek akreditasi terbaru (
                 <span className="font-semibold text-[#0F172A] dark:text-slate-200">
                   penjamu.itera.ac.id
                 </span>
-                ), mata pelajaran pendukung Kurikulum Merdeka, serta ketentuan
-                syarat buta warna tiap prodi.
+                ), mapel pendukung, &amp; syarat buta warna.
               </p>
             </div>
 
