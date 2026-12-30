@@ -9,6 +9,10 @@ import {
   type GameMode,
   type TimeOfDay,
 } from "@/data/campus3d";
+import {
+  getCampusPbrTextures,
+  type CampusPbrTextureSet,
+} from "./campusTextures";
 
 interface CampusLifeProps {
   timeOfDay: TimeOfDay;
@@ -275,32 +279,74 @@ function StudentNpc({
     }
   });
 
+  const hasHijab = spec.id === "npc-2" || spec.id === "npc-4" || spec.id === "npc-6" || spec.id === "npc-9";
+  const hijabColor =
+    spec.id === "npc-2"
+      ? "#F8FAFC"
+      : spec.id === "npc-4"
+        ? "#FDE68A"
+        : spec.id === "npc-6"
+          ? "#FCE7F3"
+          : "#D1FAE5";
+
   return (
     <group ref={groupRef} position={[spec.waypoints[0][0], 0, spec.waypoints[0][1]]}>
-      <mesh ref={leftLegRef} position={[-0.12, 0.26, 0]}>
-        <boxGeometry args={[0.16, 0.48, 0.18]} />
-        <meshStandardMaterial color="#1E293B" />
+      {/* Kaki Kapsul Halus */}
+      <mesh ref={leftLegRef} position={[-0.12, 0.27, 0]} castShadow>
+        <capsuleGeometry args={[0.085, 0.34, 4, 8]} />
+        <meshStandardMaterial color="#1E293B" roughness={0.8} />
       </mesh>
-      <mesh ref={rightLegRef} position={[0.12, 0.26, 0]}>
-        <boxGeometry args={[0.16, 0.48, 0.18]} />
-        <meshStandardMaterial color="#1E293B" />
+      <mesh ref={rightLegRef} position={[0.12, 0.27, 0]} castShadow>
+        <capsuleGeometry args={[0.085, 0.34, 4, 8]} />
+        <meshStandardMaterial color="#1E293B" roughness={0.8} />
       </mesh>
+      {/* Tubuh & Lengan Halus */}
       <mesh position={[0, 0.78, 0]} castShadow>
-        <boxGeometry args={[0.48, 0.6, 0.3]} />
-        <meshStandardMaterial color={spec.shirtColor} />
+        <capsuleGeometry args={[0.22, 0.28, 5, 10]} />
+        <meshStandardMaterial color={spec.shirtColor} roughness={0.75} />
       </mesh>
-      <mesh position={[0, 0.8, -0.2]}>
-        <boxGeometry args={[0.32, 0.4, 0.16]} />
-        <meshStandardMaterial color={spec.bagColor} />
+      <mesh position={[-0.27, 0.78, 0]} rotation={[0, 0, 0.14]} castShadow>
+        <capsuleGeometry args={[0.068, 0.28, 4, 8]} />
+        <meshStandardMaterial color={spec.shirtColor} roughness={0.75} />
       </mesh>
+      <mesh position={[0.27, 0.78, 0]} rotation={[0, 0, -0.14]} castShadow>
+        <capsuleGeometry args={[0.068, 0.28, 4, 8]} />
+        <meshStandardMaterial color={spec.shirtColor} roughness={0.75} />
+      </mesh>
+      {/* Tas Ransel */}
+      <mesh position={[0, 0.8, -0.22]} castShadow>
+        <boxGeometry args={[0.3, 0.38, 0.14]} />
+        <meshStandardMaterial color={spec.bagColor} roughness={0.72} />
+      </mesh>
+      {/* Kepala + Mata Ekspresif */}
       <mesh position={[0, 1.32, 0]} castShadow>
-        <sphereGeometry args={[0.24, 10, 10]} />
-        <meshStandardMaterial color="#FDBA74" />
+        <sphereGeometry args={[0.23, 12, 12]} />
+        <meshStandardMaterial color="#FDBA74" roughness={0.68} />
       </mesh>
-      <mesh position={[0, 1.48, 0]}>
-        <cylinderGeometry args={[0.24, 0.25, 0.14, 8]} />
-        <meshStandardMaterial color="#0F172A" />
-      </mesh>
+      {[-0.075, 0.075].map((ex, i) => (
+        <mesh key={i} position={[ex, 1.34, 0.205]}>
+          <sphereGeometry args={[0.026, 6, 6]} />
+          <meshStandardMaterial color="#0F172A" roughness={0.2} />
+        </mesh>
+      ))}
+      {/* Variasi Hijab / Rambut Mahasiswa */}
+      {hasHijab ? (
+        <group>
+          <mesh position={[0, 1.35, -0.02]} castShadow>
+            <sphereGeometry args={[0.255, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.65]} />
+            <meshStandardMaterial color={hijabColor} roughness={0.82} />
+          </mesh>
+          <mesh position={[0, 1.07, -0.03]}>
+            <cylinderGeometry args={[0.2, 0.28, 0.28, 10]} />
+            <meshStandardMaterial color={hijabColor} roughness={0.82} />
+          </mesh>
+        </group>
+      ) : (
+        <mesh position={[0, 1.42, -0.03]} castShadow>
+          <sphereGeometry args={[0.245, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.54]} />
+          <meshStandardMaterial color="#1E1B18" roughness={0.85} />
+        </mesh>
+      )}
 
       {/* Balon Chat Melebar ke Samping (w-max mencegah teks terjepit vertikal) & Font Tetap Kecil */}
       {bubbleText && (
@@ -356,26 +402,28 @@ const CAMPUS_VEHICLES: CampusLoopVehicleSpec[] = [
   { id: "c-car-2", kind: "car", speed: 12.0, startOffset: 275, color: "#64748B" },
 ];
 
-/** Mesh kendaraan Low-Poly (Mobil / Motor / Bus Kampus ITERA) */
+/** Mesh kendaraan Diorama (Mobil / Motor / Bus ITERA) dengan kaca reflektif, lampu rem & sorot malam */
 function VehicleMesh({
   kind,
   color,
   headlightsOn,
+  beamMap,
 }: {
   kind: "car" | "motorbike" | "bus";
   color: string;
   headlightsOn: boolean;
+  beamMap?: THREE.CanvasTexture | null;
 }) {
   if (kind === "bus") {
     return (
       <group>
         <mesh position={[0, 0.85, 0]} castShadow>
           <boxGeometry args={[1.45, 1.3, 3.6]} />
-          <meshStandardMaterial color="#0F172A" roughness={0.45} />
+          <meshStandardMaterial color="#0F172A" roughness={0.38} metalness={0.22} />
         </mesh>
         <mesh position={[0, 0.65, 0]}>
           <boxGeometry args={[1.49, 0.24, 3.5]} />
-          <meshStandardMaterial color="#F59E0B" />
+          <meshStandardMaterial color="#F59E0B" roughness={0.38} />
         </mesh>
         <mesh position={[0, 1.1, 0]}>
           <boxGeometry args={[1.48, 0.45, 3.1]} />
@@ -383,8 +431,11 @@ function VehicleMesh({
             color={headlightsOn ? "#FDE68A" : "#38BDF8"}
             emissive={headlightsOn ? "#F59E0B" : "#000000"}
             emissiveIntensity={headlightsOn ? 0.65 : 0}
+            roughness={0.14}
+            metalness={0.45}
           />
         </mesh>
+        {/* Lampu Depan + Sorot Cahaya Aspal Malam */}
         {[-0.48, 0.48].map((lx, i) => (
           <mesh key={i} position={[lx, 0.45, 1.82]}>
             <boxGeometry args={[0.24, 0.16, 0.06]} />
@@ -395,6 +446,29 @@ function VehicleMesh({
             />
           </mesh>
         ))}
+        {/* Lampu Rem Merah Belakang */}
+        {[-0.48, 0.48].map((lx, i) => (
+          <mesh key={`tail-${i}`} position={[lx, 0.48, -1.82]}>
+            <boxGeometry args={[0.24, 0.14, 0.06]} />
+            <meshStandardMaterial
+              color="#DC2626"
+              emissive="#EF4444"
+              emissiveIntensity={headlightsOn ? 2.0 : 0.35}
+            />
+          </mesh>
+        ))}
+        {headlightsOn && beamMap && (
+          <mesh position={[0, 0.03, 3.6]} rotation={[-Math.PI / 2, 0, Math.PI]}>
+            <planeGeometry args={[2.6, 3.8]} />
+            <meshBasicMaterial
+              map={beamMap}
+              transparent
+              opacity={0.48}
+              depthWrite={false}
+              blending={THREE.AdditiveBlending}
+            />
+          </mesh>
+        )}
         {[
           [-0.72, 1.15],
           [0.72, 1.15],
@@ -415,7 +489,7 @@ function VehicleMesh({
       <group>
         <mesh position={[0, 0.42, 0]} castShadow>
           <boxGeometry args={[0.42, 0.42, 1.25]} />
-          <meshStandardMaterial color={color} roughness={0.45} />
+          <meshStandardMaterial color={color} roughness={0.38} metalness={0.25} />
         </mesh>
         <mesh position={[0, 0.22, 0.48]} rotation={[0, 0, Math.PI / 2]}>
           <cylinderGeometry args={[0.22, 0.22, 0.14, 10]} />
@@ -426,12 +500,12 @@ function VehicleMesh({
           <meshStandardMaterial color="#1E293B" />
         </mesh>
         <mesh position={[0, 0.92, -0.05]} castShadow>
-          <boxGeometry args={[0.4, 0.52, 0.32]} />
-          <meshStandardMaterial color="#1E293B" />
+          <capsuleGeometry args={[0.18, 0.28, 4, 8]} />
+          <meshStandardMaterial color="#1E293B" roughness={0.75} />
         </mesh>
         <mesh position={[0, 1.32, 0]}>
-          <sphereGeometry args={[0.2, 8, 8]} />
-          <meshStandardMaterial color="#F59E0B" />
+          <sphereGeometry args={[0.2, 10, 10]} />
+          <meshStandardMaterial color="#F59E0B" roughness={0.3} metalness={0.2} />
         </mesh>
         <mesh position={[0, 0.62, 0.65]}>
           <sphereGeometry args={[0.09, 6, 6]} />
@@ -441,6 +515,26 @@ function VehicleMesh({
             emissiveIntensity={headlightsOn ? 2.4 : 0.2}
           />
         </mesh>
+        <mesh position={[0, 0.52, -0.64]}>
+          <boxGeometry args={[0.18, 0.08, 0.05]} />
+          <meshStandardMaterial
+            color="#DC2626"
+            emissive="#EF4444"
+            emissiveIntensity={headlightsOn ? 1.8 : 0.3}
+          />
+        </mesh>
+        {headlightsOn && beamMap && (
+          <mesh position={[0, 0.03, 1.85]} rotation={[-Math.PI / 2, 0, Math.PI]}>
+            <planeGeometry args={[1.35, 2.4]} />
+            <meshBasicMaterial
+              map={beamMap}
+              transparent
+              opacity={0.42}
+              depthWrite={false}
+              blending={THREE.AdditiveBlending}
+            />
+          </mesh>
+        )}
       </group>
     );
   }
@@ -449,16 +543,18 @@ function VehicleMesh({
     <group>
       <mesh position={[0, 0.42, 0]} castShadow>
         <boxGeometry args={[1.15, 0.48, 2.25]} />
-        <meshStandardMaterial color={color} roughness={0.4} metalness={0.2} />
+        <meshStandardMaterial color={color} roughness={0.32} metalness={0.32} />
       </mesh>
       <mesh position={[0, 0.82, -0.1]} castShadow>
         <boxGeometry args={[0.98, 0.42, 1.15]} />
-        <meshStandardMaterial color="#E2E8F0" roughness={0.3} />
+        <meshStandardMaterial color="#E2E8F0" roughness={0.28} metalness={0.2} />
       </mesh>
+      {/* Kaca Mobil Reflektif */}
       <mesh position={[0, 0.82, -0.1]}>
         <boxGeometry args={[1.01, 0.3, 0.98]} />
-        <meshStandardMaterial color="#1E293B" roughness={0.2} />
+        <meshStandardMaterial color="#1E293B" roughness={0.12} metalness={0.55} />
       </mesh>
+      {/* Lampu Depan + Lampu Rem Merah Belakang + Sorot Malam */}
       {[-0.36, 0.36].map((lx, i) => (
         <mesh key={i} position={[lx, 0.45, 1.14]}>
           <boxGeometry args={[0.22, 0.12, 0.05]} />
@@ -469,6 +565,28 @@ function VehicleMesh({
           />
         </mesh>
       ))}
+      {[-0.36, 0.36].map((lx, i) => (
+        <mesh key={`ctail-${i}`} position={[lx, 0.45, -1.14]}>
+          <boxGeometry args={[0.24, 0.11, 0.05]} />
+          <meshStandardMaterial
+            color="#DC2626"
+            emissive="#EF4444"
+            emissiveIntensity={headlightsOn ? 2.0 : 0.35}
+          />
+        </mesh>
+      ))}
+      {headlightsOn && beamMap && (
+        <mesh position={[0, 0.03, 2.75]} rotation={[-Math.PI / 2, 0, Math.PI]}>
+          <planeGeometry args={[2.1, 3.2]} />
+          <meshBasicMaterial
+            map={beamMap}
+            transparent
+            opacity={0.44}
+            depthWrite={false}
+            blending={THREE.AdditiveBlending}
+          />
+        </mesh>
+      )}
       {[
         [-0.58, 0.68],
         [0.58, 0.68],
@@ -488,9 +606,11 @@ function VehicleMesh({
 function RyacuduVehicle({
   spec,
   headlightsOn,
+  beamMap,
 }: {
   spec: HighwayVehicleSpec;
   headlightsOn: boolean;
+  beamMap?: THREE.CanvasTexture | null;
 }) {
   const ref = useRef<THREE.Group | null>(null);
   const posRef = useRef(spec.startPos);
@@ -513,6 +633,7 @@ function RyacuduVehicle({
         kind={spec.kind}
         color={spec.color}
         headlightsOn={headlightsOn}
+        beamMap={beamMap}
       />
     </group>
   );
@@ -522,9 +643,11 @@ function RyacuduVehicle({
 function CampusLoopVehicle({
   spec,
   headlightsOn,
+  beamMap,
 }: {
   spec: CampusLoopVehicleSpec;
   headlightsOn: boolean;
+  beamMap?: THREE.CanvasTexture | null;
 }) {
   const ref = useRef<THREE.Group | null>(null);
   const progressRef = useRef(spec.startOffset);
@@ -570,6 +693,7 @@ function CampusLoopVehicle({
         kind={spec.kind}
         color={spec.color}
         headlightsOn={headlightsOn}
+        beamMap={beamMap}
       />
     </group>
   );
@@ -581,6 +705,10 @@ export function CampusLife({
   hideMainBus = false,
 }: CampusLifeProps) {
   const headlightsOn = timeOfDay === "night" || timeOfDay === "sunset";
+  const pbr: CampusPbrTextureSet | null = useMemo(
+    () => getCampusPbrTextures(),
+    []
+  );
   const showNpcBubbles =
     gameMode !== "geoguessr" &&
     gameMode !== "photo-hunt" &&
@@ -601,13 +729,23 @@ export function CampusLife({
       {/* Lalu Lintas Jl. Terusan Ryacudu (2 Arah Lurus Z = -58) */}
       <group position={[0, 0, -58.0]}>
         {RYACUDU_VEHICLES.map((v) => (
-          <RyacuduVehicle key={v.id} spec={v} headlightsOn={headlightsOn} />
+          <RyacuduVehicle
+            key={v.id}
+            spec={v}
+            headlightsOn={headlightsOn}
+            beamMap={pbr?.headlightBeamMap}
+          />
         ))}
       </group>
 
       {/* Lalu Lintas Jalan Dalam Kampus (Motor, Mobil, & Bus Kampus ITERA) */}
       {visibleCampusVehicles.map((v) => (
-        <CampusLoopVehicle key={v.id} spec={v} headlightsOn={headlightsOn} />
+        <CampusLoopVehicle
+          key={v.id}
+          spec={v}
+          headlightsOn={headlightsOn}
+          beamMap={pbr?.headlightBeamMap}
+        />
       ))}
     </group>
   );

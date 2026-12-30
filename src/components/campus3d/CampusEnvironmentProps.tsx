@@ -1,12 +1,65 @@
 "use client";
 
-import { useRef } from "react";
+import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { BUS_STOPS, type TimeOfDay } from "@/data/campus3d";
+import {
+  getCampusPbrTextures,
+  type CampusPbrTextureSet,
+} from "./campusTextures";
 
 interface CampusEnvironmentProps {
   timeOfDay: TimeOfDay;
+}
+
+/** 6 Bangku Taman Kayu ITERA di Tepi Embung, Boulevard & Kebun Raya (0 tabrakan!) */
+const PARK_BENCHES: { pos: [number, number, number]; rotY: number }[] = [
+  { pos: [1.7, 0, -21.0], rotY: Math.PI / 2 },
+  { pos: [10.4, 0, -18.0], rotY: -Math.PI / 2 },
+  { pos: [-13.2, 0, 3.0], rotY: -Math.PI / 2 },
+  { pos: [8.0, 0, 41.2], rotY: 0 },
+  { pos: [-40.5, 0, 49.0], rotY: -0.7 },
+  { pos: [36.0, 0, 26.2], rotY: 0 },
+];
+
+function ParkBench({
+  position,
+  rotationY,
+  pbr,
+}: {
+  position: [number, number, number];
+  rotationY: number;
+  pbr: CampusPbrTextureSet | null;
+}) {
+  return (
+    <group position={position} rotation={[0, rotationY, 0]}>
+      {/* Dudukan & Sandaran Kayu */}
+      <mesh position={[0, 0.44, 0]} castShadow receiveShadow>
+        <boxGeometry args={[1.65, 0.1, 0.56]} />
+        <meshStandardMaterial
+          map={pbr?.woodMap}
+          color="#B9804D"
+          roughness={0.82}
+        />
+      </mesh>
+      <mesh position={[0, 0.78, -0.24]} rotation={[-0.16, 0, 0]} castShadow>
+        <boxGeometry args={[1.65, 0.42, 0.08]} />
+        <meshStandardMaterial
+          map={pbr?.woodMap}
+          color="#A66D3B"
+          roughness={0.84}
+        />
+      </mesh>
+      {/* Kaki Besi Hitam */}
+      {[-0.65, 0.65].map((lx, idx) => (
+        <mesh key={idx} position={[lx, 0.22, 0]} castShadow>
+          <boxGeometry args={[0.1, 0.44, 0.52]} />
+          <meshStandardMaterial color="#1E293B" metalness={0.5} roughness={0.45} />
+        </mesh>
+      ))}
+    </group>
+  );
 }
 
 /** 20 Titik Lampu Jalan di tepi luar trotoar (100% bebas aspal jalan & kavling gedung!) */
@@ -38,18 +91,20 @@ const STREETLAMP_COORDS: [number, number, number][] = [
   [28.0, 0, 26.9],
 ];
 
-/** Lampu jalan kampus yang otomatis menyala hangat saat Senja & Malam (tanpa PointLight berat) */
+/** Lampu jalan kampus dengan kolam cahaya hangat di aspal saat Senja & Malam (tanpa PointLight berat) */
 function StreetLamp({
   position,
   lit,
+  lightPoolMap,
 }: {
   position: [number, number, number];
   lit: boolean;
+  lightPoolMap?: THREE.CanvasTexture | null;
 }) {
   return (
     <group position={position}>
       {/* Tiang Lampu */}
-      <mesh position={[0, 2.0, 0]}>
+      <mesh position={[0, 2.0, 0]} castShadow>
         <cylinderGeometry args={[0.07, 0.1, 4.0, 6]} />
         <meshStandardMaterial color="#334155" metalness={0.5} roughness={0.4} />
       </mesh>
@@ -67,17 +122,31 @@ function StreetLamp({
           emissiveIntensity={lit ? 2.2 : 0}
         />
       </mesh>
-      {/* Pendaran Hangat Ringan saat Senja/Malam */}
+      {/* Pendaran Hangat Ringan + Kolam Cahaya di Aspal Bawah Lampu saat Senja/Malam */}
       {lit && (
-        <mesh position={[0, 3.85, 0]}>
-          <sphereGeometry args={[0.72, 10, 10]} />
-          <meshBasicMaterial
-            color="#FDE68A"
-            transparent
-            opacity={0.22}
-            depthWrite={false}
-          />
-        </mesh>
+        <>
+          <mesh position={[0, 3.85, 0]}>
+            <sphereGeometry args={[0.72, 10, 10]} />
+            <meshBasicMaterial
+              color="#FDE68A"
+              transparent
+              opacity={0.22}
+              depthWrite={false}
+            />
+          </mesh>
+          {lightPoolMap && (
+            <mesh position={[0, 0.08, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+              <planeGeometry args={[5.8, 5.8]} />
+              <meshBasicMaterial
+                map={lightPoolMap}
+                transparent
+                opacity={0.55}
+                depthWrite={false}
+                blending={THREE.AdditiveBlending}
+              />
+            </mesh>
+          )}
+        </>
       )}
     </group>
   );
@@ -183,12 +252,28 @@ function ParkingLot({
  */
 export function CampusEnvironmentProps({ timeOfDay }: CampusEnvironmentProps) {
   const lightsOn = timeOfDay === "sunset" || timeOfDay === "night";
+  const pbr = useMemo(() => getCampusPbrTextures(), []);
 
   return (
     <group>
-      {/* 20 Lampu Jalan Sepanjang Boulevard & Koridor */}
+      {/* 20 Lampu Jalan Sepanjang Boulevard & Koridor + Kolam Cahaya Aspal Malam */}
       {STREETLAMP_COORDS.map((pos, idx) => (
-        <StreetLamp key={`lamp-${idx}`} position={pos} lit={lightsOn} />
+        <StreetLamp
+          key={`lamp-${idx}`}
+          position={pos}
+          lit={lightsOn}
+          lightPoolMap={pbr?.groundLightPoolMap}
+        />
+      ))}
+
+      {/* 6 Bangku Taman Kayu ITERA di Tepi Embung, Boulevard & Kebun Raya */}
+      {PARK_BENCHES.map((b, idx) => (
+        <ParkBench
+          key={`bench-${idx}`}
+          position={b.pos}
+          rotationY={b.rotY}
+          pbr={pbr}
+        />
       ))}
 
       {/* 4 Halte Bus Kampus ITERA (Navy-Gold) */}
