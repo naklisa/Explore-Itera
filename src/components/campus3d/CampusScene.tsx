@@ -21,6 +21,7 @@ import {
   BUS_STOPS,
   CAMPUS_BUS_LOOP_POINTS,
   CAMPUS_CATS,
+  CAMPUS_SEATS,
   CAMPUS_ZONES,
   EMBUNG_FEED_SPOTS,
   ENERGY_NIGHT_START,
@@ -43,6 +44,7 @@ import {
   getZoneById,
   type AvatarEmote,
   type CampusCatSpec,
+  type CampusSeatSpec,
   type ForestPlantSpot,
   type GameMode,
   type PhotoMission,
@@ -61,8 +63,10 @@ import {
 } from "./CampusFullWorldExtras";
 import { CampusAvatarDust } from "./CampusAvatarDust";
 import { CampusFullAtmosphere } from "./CampusFullAtmosphere";
+import { getBusSideDecalTexture } from "./campusTextures";
 
 export type FullInteractTarget =
+  | { kind: "seat"; seat: CampusSeatSpec }
   | { kind: "feed"; embungId: "embung-c" | "embung-e"; label: string }
   | { kind: "rocket" }
   | { kind: "archery" }
@@ -178,6 +182,9 @@ interface CampusSceneProps {
   onArcheryHit: (points: number, label: string) => void;
   onNearStageChange: (near: boolean) => void;
   onFullInteractTargetChange: (target: FullInteractTarget | null) => void;
+  // Fitur Duduk Santai di Semua Kursi (Khusus Mode Full)
+  activeSeat: CampusSeatSpec | null;
+  onStandUpSeat: () => void;
   // Shared
   isGameComplete: boolean;
   onSelectZone: (zoneId: ZoneId) => void;
@@ -294,9 +301,23 @@ function PlayerAvatarMesh({
   const rightLegRef = useRef<THREE.Mesh | null>(null);
   const leftArmRef = useRef<THREE.Group | null>(null);
   const rightArmRef = useRef<THREE.Group | null>(null);
+  const busWheelRefs = useRef<(THREE.Group | null)[]>([]);
+  const busDecalMap = useMemo(
+    () => (isFull && isBus ? getBusSideDecalTexture() : null),
+    [isFull, isBus]
+  );
 
   useFrame(({ clock }) => {
-    if (isBus) return;
+    if (isBus) {
+      if (isFull) {
+        const spin = walkPhaseRef.current * 2.4;
+        for (let i = 0; i < busWheelRefs.current.length; i++) {
+          const w = busWheelRefs.current[i];
+          if (w) w.rotation.x = spin;
+        }
+      }
+      return;
+    }
     const t = clock.getElapsedTime();
     const walkSwing = isScooter ? 0 : Math.sin(walkPhaseRef.current) * 0.55;
     const idleBreath = isFull ? Math.sin(t * 2.6) * 0.02 : 0;
@@ -369,14 +390,35 @@ function PlayerAvatarMesh({
           <boxGeometry args={[1.69, 0.28, 3.88]} />
           <meshStandardMaterial color="#F59E0B" />
         </mesh>
+        {isFull && busDecalMap && (
+          <>
+            <mesh position={[0.855, 0.7, 0]} rotation={[0, Math.PI / 2, 0]} frustumCulled={false}>
+              <planeGeometry args={[3.3, 0.48]} />
+              <meshStandardMaterial map={busDecalMap} roughness={0.35} />
+            </mesh>
+            <mesh position={[-0.855, 0.7, 0]} rotation={[0, -Math.PI / 2, 0]} frustumCulled={false}>
+              <planeGeometry args={[3.3, 0.48]} />
+              <meshStandardMaterial map={busDecalMap} roughness={0.35} />
+            </mesh>
+          </>
+        )}
         <mesh position={[0, 1.2, 0]} frustumCulled={false}>
           <boxGeometry args={[1.68, 0.5, 3.45]} />
           <meshStandardMaterial
             color={headlightsOn ? "#FDE68A" : "#38BDF8"}
             emissive={headlightsOn ? "#F59E0B" : "#000000"}
             emissiveIntensity={headlightsOn ? 0.65 : 0}
+            roughness={isFull ? 0.14 : 0.35}
+            metalness={isFull ? 0.45 : 0.1}
           />
         </mesh>
+        {isFull &&
+          [-0.94, 0.94].map((mx, i) => (
+            <mesh key={`pmir-${i}`} position={[mx, 1.22, 1.72]} frustumCulled={false}>
+              <boxGeometry args={[0.16, 0.28, 0.12]} />
+              <meshStandardMaterial color="#1E293B" metalness={0.5} />
+            </mesh>
+          ))}
         <mesh position={[0, 1.72, 1.25]} frustumCulled={false}>
           <boxGeometry args={[1.05, 0.24, 0.4]} />
           <meshStandardMaterial
@@ -395,21 +437,48 @@ function PlayerAvatarMesh({
             />
           </mesh>
         ))}
+        {isFull &&
+          [-0.54, 0.54].map((lx, i) => (
+            <mesh key={`ptail-${i}`} position={[lx, 0.52, -2.02]} frustumCulled={false}>
+              <boxGeometry args={[0.28, 0.15, 0.06]} />
+              <meshStandardMaterial
+                color="#DC2626"
+                emissive="#EF4444"
+                emissiveIntensity={headlightsOn ? 2.1 : 0.4}
+              />
+            </mesh>
+          ))}
         {[
           [-0.82, 1.28],
           [0.82, 1.28],
           [-0.82, -1.28],
           [0.82, -1.28],
         ].map(([wx, wz], i) => (
-          <mesh
+          <group
             key={i}
+            ref={(el) => {
+              busWheelRefs.current[i] = el;
+            }}
             position={[wx, 0.3, wz]}
-            rotation={[0, 0, Math.PI / 2]}
             frustumCulled={false}
           >
-            <cylinderGeometry args={[0.3, 0.3, 0.2, 10]} />
-            <meshStandardMaterial color="#1E293B" />
-          </mesh>
+            <mesh rotation={[0, 0, Math.PI / 2]} frustumCulled={false}>
+              <cylinderGeometry args={[0.3, 0.3, 0.2, 10]} />
+              <meshStandardMaterial color="#1E293B" />
+            </mesh>
+            {isFull && (
+              <>
+                <mesh rotation={[0, 0, Math.PI / 2]} frustumCulled={false}>
+                  <cylinderGeometry args={[0.17, 0.17, 0.22, 8]} />
+                  <meshStandardMaterial color="#CBD5E1" metalness={0.68} roughness={0.25} />
+                </mesh>
+                <mesh frustumCulled={false}>
+                  <boxGeometry args={[0.23, 0.32, 0.07]} />
+                  <meshStandardMaterial color="#475569" metalness={0.55} />
+                </mesh>
+              </>
+            )}
+          </group>
         ))}
       </group>
     );
@@ -417,6 +486,13 @@ function PlayerAvatarMesh({
 
   return (
     <group frustumCulled={false}>
+      {/* Bayangan Kontak Halus di Bawah Kaki Avatar (Khusus Mode Full) */}
+      {isFull && !isScooter && (
+        <mesh position={[0, 0.025, 0]} rotation={[-Math.PI / 2, 0, 0]} frustumCulled={false}>
+          <circleGeometry args={[0.4, 14]} />
+          <meshBasicMaterial color="#0F172A" transparent opacity={0.28} depthWrite={false} />
+        </mesh>
+      )}
       {/* Skuter Listrik ITERA */}
       {isScooter && (
         <group position={[0, 0.2, 0]} frustumCulled={false}>
@@ -823,6 +899,8 @@ export const CampusScene = forwardRef<CampusSceneHandle, CampusSceneProps>(
       onArcheryHit,
       onNearStageChange,
       onFullInteractTargetChange,
+      activeSeat,
+      onStandUpSeat,
       isGameComplete,
       onSelectZone,
       onJump,
@@ -938,6 +1016,20 @@ export const CampusScene = forwardRef<CampusSceneHandle, CampusSceneProps>(
     const landedNonceRef = useRef(0);
     const busLoopProgressRef = useRef(0);
     const prevRidingBusRef = useRef(false);
+    const prevActiveSeatRef = useRef<CampusSeatSpec | null>(null);
+
+    // Sync Duduk Santai / Berdiri di Bangku Taman & Halte Bus (Khusus Mode Full)
+    useEffect(() => {
+      if (activeSeat && qualityTier === "full") {
+        avatarPosRef.current.set(...activeSeat.seatPos);
+        avatarYawRef.current = activeSeat.rotY;
+        avatarVelYRef.current = 0;
+      } else if (!activeSeat && prevActiveSeatRef.current) {
+        avatarPosRef.current.set(...prevActiveSeatRef.current.standPos);
+        avatarVelYRef.current = 0;
+      }
+      prevActiveSeatRef.current = activeSeat;
+    }, [activeSeat, qualityTier]);
 
     // Sync Naik / Turun Bus ITERA (snap ke titik terdekat rute bus & turun aman di trotoar)
     useEffect(() => {
@@ -1274,11 +1366,18 @@ export const CampusScene = forwardRef<CampusSceneHandle, CampusSceneProps>(
           !isAutoRidingBus &&
           (gameMode === "scooter-race" ||
             (gameMode === "free-roam" && freeRoamScooter));
+        const isSittingOnBench =
+          qualityTier === "full" &&
+          gameMode === "free-roam" &&
+          Boolean(activeSeat) &&
+          !isAutoRidingBus &&
+          !ridingScooter;
 
         if (isAutoRidingBus) {
           // Gerak otomatis mengikuti loop Bus Kampus ITERA
           busLoopProgressRef.current =
             (busLoopProgressRef.current + 12.2 * delta) % busLoop.total;
+          walkPhaseRef.current += delta * 5.6;
           let rem = busLoopProgressRef.current;
           for (const seg of busLoop.segs) {
             if (rem <= seg.len) {
@@ -1297,6 +1396,19 @@ export const CampusScene = forwardRef<CampusSceneHandle, CampusSceneProps>(
           avatarVelYRef.current = 0;
           input.jumpQueued = false;
           isMovingRef.current = false;
+        } else if (isSittingOnBench && activeSeat) {
+          const moveMag = Math.hypot(input.moveX, input.moveZ);
+          if (moveMag > 0.16 || input.jumpQueued) {
+            input.jumpQueued = false;
+            pos.set(...activeSeat.standPos);
+            avatarVelYRef.current = 0;
+            onStandUpSeat();
+          } else {
+            pos.set(...activeSeat.seatPos);
+            avatarYawRef.current = activeSeat.rotY;
+            avatarVelYRef.current = 0;
+            isMovingRef.current = false;
+          }
         } else {
           let rawRight = input.moveX;
           let rawForward = -input.moveZ;
@@ -1541,6 +1653,26 @@ export const CampusScene = forwardRef<CampusSceneHandle, CampusSceneProps>(
             // 2. Deteksi 1 Target Interaksi Mode Full terdekat (tetap rapi 1 tombol!)
             let nextFullTarget: FullInteractTarget | null = null;
             if (!isAutoRidingBus) {
+              // Prioritas 0: Kursi / Bangku Taman / Halte Bus saat sangat dekat (khusus jalan kaki!)
+              let closestSeat: CampusSeatSpec | null = null;
+              if (!ridingScooter) {
+                if (activeSeat) {
+                  closestSeat = activeSeat;
+                } else {
+                  let seatDist = 2.65;
+                  for (const seat of CAMPUS_SEATS) {
+                    const d = Math.hypot(
+                      pos.x - seat.seatPos[0],
+                      pos.z - seat.seatPos[2]
+                    );
+                    if (d < seatDist) {
+                      seatDist = d;
+                      closestSeat = seat;
+                    }
+                  }
+                }
+              }
+
               // Prioritas 1: Petak Tanam Pohon Forest Campus yang belum ditanam
               let closestSpot: ForestPlantSpot | null = null;
               let spotDist = 5.6;
@@ -1556,7 +1688,9 @@ export const CampusScene = forwardRef<CampusSceneHandle, CampusSceneProps>(
                 }
               }
 
-              if (closestSpot) {
+              if (closestSeat) {
+                nextFullTarget = { kind: "seat", seat: closestSeat };
+              } else if (closestSpot) {
                 nextFullTarget = { kind: "plant", spot: closestSpot };
               } else if (
                 Math.hypot(
@@ -1605,11 +1739,13 @@ export const CampusScene = forwardRef<CampusSceneHandle, CampusSceneProps>(
             }
 
             const nextKey = nextFullTarget
-              ? nextFullTarget.kind === "plant"
-                ? `plant:${nextFullTarget.spot.id}`
-                : nextFullTarget.kind === "feed"
-                  ? `feed:${nextFullTarget.embungId}`
-                  : nextFullTarget.kind
+              ? nextFullTarget.kind === "seat"
+                ? `seat:${nextFullTarget.seat.id}`
+                : nextFullTarget.kind === "plant"
+                  ? `plant:${nextFullTarget.spot.id}`
+                  : nextFullTarget.kind === "feed"
+                    ? `feed:${nextFullTarget.embungId}`
+                    : nextFullTarget.kind
               : "";
             if (nextKey !== lastFullTargetKeyRef.current) {
               lastFullTargetKeyRef.current = nextKey;
@@ -1908,7 +2044,13 @@ export const CampusScene = forwardRef<CampusSceneHandle, CampusSceneProps>(
                 }
                 headlightsOn={headlightsOn}
                 isBoosted={boostStateRef.current}
-                emote={gameMode === "free-roam" ? avatarEmote : "none"}
+                emote={
+                  activeSeat
+                    ? "sit"
+                    : gameMode === "free-roam"
+                      ? avatarEmote
+                      : "none"
+                }
                 walkPhaseRef={walkPhaseRef}
                 isFull={qualityTier === "full"}
               />

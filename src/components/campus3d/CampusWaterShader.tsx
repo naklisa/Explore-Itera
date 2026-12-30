@@ -73,40 +73,42 @@ const WATER_FRAGMENT_SHADER = /* glsl */ `
     ));
     vec3 V = normalize(cameraPosition - vWorldPos);
 
-    // Gradasi air dangkal pirus di tepi -> biru-teal dalam di tengah
-    float depthFactor = smoothstep(0.04, 0.42, edgeDist);
+    // Gradasi air dangkal pirus jernih di tepi -> biru-toska cerah di tengah
+    float depthFactor = smoothstep(0.06, 0.56, edgeDist);
     vec3 baseCol = mix(uShallowColor, uDeepColor, depthFactor);
 
     // Pola jaring cahaya caustics di zona air dangkal-menengah
-    float causticNet = smoothstep(0.42, 0.88, abs(wA - wB));
-    baseCol += uSunHighlightColor * causticNet * (0.24 - depthFactor * 0.12);
+    float causticNet = smoothstep(0.38, 0.86, abs(wA - wB));
+    baseCol += uSunHighlightColor * causticNet * (0.28 - depthFactor * 0.12);
 
     // Refleksi Fresnel langit / senja / bulan
-    float fresnel = pow(1.0 - max(dot(N, V), 0.0), 2.8);
-    vec3 col = mix(baseCol, uSkyReflectColor, clamp(fresnel * 0.72 + 0.08, 0.0, 0.82));
+    float fresnel = pow(1.0 - max(dot(N, V), 0.0), 2.6);
+    vec3 col = mix(baseCol, uSkyReflectColor, clamp(fresnel * 0.65 + 0.12, 0.0, 0.78));
 
     // Kilau spekular cahaya matahari / bulan di permukaan riak
     vec3 H = normalize(normalize(uSunDir) + V);
-    float spec = pow(max(dot(N, H), 0.0), 42.0);
-    col += uSunHighlightColor * spec * 0.85;
+    float spec = pow(max(dot(N, H), 0.0), 38.0);
+    col += uSunHighlightColor * spec * 0.9;
 
     // Garis buih lembut di tepian tanggul batu embung
     float foamWave = 0.045 + sin(uTime * 2.2 + wp.x * 1.4 + wp.y * 1.4) * 0.014;
     float shorelineFoam = 1.0 - smoothstep(0.0, foamWave, edgeDist);
-    col = mix(col, vec3(0.92, 0.98, 1.0), shorelineFoam * 0.42);
+    col = mix(col, vec3(0.95, 0.99, 1.0), shorelineFoam * 0.48);
 
     // Pendaran lembut jika zona embung ter-energize saat Game 2 (Energy Night)
     if (uEnergized > 0.5) {
-      col += vec3(0.05, 0.35, 0.55) * (0.55 + ripple * 0.2);
+      col += vec3(0.08, 0.42, 0.68) * (0.6 + ripple * 0.2);
     }
 
-    gl_FragColor = vec4(col, 0.96);
+    gl_FragColor = vec4(col, 0.94);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
   }
 `;
 
 /**
  * Custom GLSL Water Shader v2 untuk seluruh Embung ITERA (Khusus Mode Full):
- * - Gradasi tepi dangkal pirus -> tengah dalam
+ * - Gradasi tepi dangkal pirus jernih -> tengah biru-toska cerah (sRGB + ACES tone-mapped!)
  * - Riak gelombang multi-lapisan & pola caustics real-time
  * - Refleksi Fresnel langit / senja / malam + garis buih tepian
  */
@@ -124,26 +126,26 @@ export function EmbungWaterSurface({
   const palette = useMemo(() => {
     if (timeOfDay === "sunset") {
       return {
-        shallow: new THREE.Color("#2AA8A8"),
-        deep: new THREE.Color("#14496B"),
+        shallow: new THREE.Color("#5EEAD4"),
+        deep: new THREE.Color("#0284C7"),
         sky: new THREE.Color("#FDBA74"),
-        sun: new THREE.Color("#FDE68A"),
+        sun: new THREE.Color("#FEF08A"),
         sunDir: new THREE.Vector3(-0.78, 0.32, -0.18).normalize(),
       };
     }
     if (timeOfDay === "night") {
       return {
-        shallow: new THREE.Color("#0E4A66"),
-        deep: new THREE.Color("#071C30"),
-        sky: new THREE.Color("#1E3A6D"),
-        sun: new THREE.Color("#93C5FD"),
+        shallow: new THREE.Color("#0EA5E9"),
+        deep: new THREE.Color("#0C4A6E"),
+        sky: new THREE.Color("#38BDF8"),
+        sun: new THREE.Color("#BAE6FD"),
         sunDir: new THREE.Vector3(0.42, 0.68, -0.4).normalize(),
       };
     }
     return {
-      shallow: new THREE.Color("#38BDF8"),
-      deep: new THREE.Color("#0E5A7A"),
-      sky: new THREE.Color("#BAE6FD"),
+      shallow: new THREE.Color("#67E8F9"),
+      deep: new THREE.Color("#0EA5E9"),
+      sky: new THREE.Color("#E0F2FE"),
       sun: new THREE.Color("#FFFBEB"),
       sunDir: new THREE.Vector3(0.55, 0.78, 0.42).normalize(),
     };

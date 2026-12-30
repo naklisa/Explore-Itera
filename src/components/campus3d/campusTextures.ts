@@ -547,3 +547,105 @@ export function getBuildingSignTexture(
   signTextureCache.set(key, tex);
   return tex;
 }
+
+/** Stiker bodi samping "BUS KAMPUS ITERA" beresolusi tajam (cached, khusus Mode Full) */
+export function getBusSideDecalTexture(): THREE.CanvasTexture | null {
+  if (typeof document === "undefined") return null;
+  const key = "__BUS_SIDE_DECAL__";
+  const existing = signTextureCache.get(key);
+  if (existing) return existing;
+
+  const [canvas, ctx] = makeCanvas(512, 96);
+  ctx.fillStyle = "#F59E0B";
+  ctx.fillRect(0, 0, 512, 96);
+  ctx.fillStyle = "#0F172A";
+  ctx.fillRect(0, 0, 512, 10);
+  ctx.fillRect(0, 86, 512, 10);
+
+  // Aksen chevron kiri & kanan
+  ctx.fillStyle = "#D97706";
+  ctx.beginPath();
+  ctx.moveTo(0, 10);
+  ctx.lineTo(44, 10);
+  ctx.lineTo(24, 86);
+  ctx.lineTo(0, 86);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = "#0F172A";
+  ctx.font = "900 34px system-ui, -apple-system, sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText("BUS KAMPUS ITERA", 268, 40);
+
+  ctx.fillStyle = "#1E293B";
+  ctx.font = "700 15px system-ui, -apple-system, sans-serif";
+  ctx.fillText("SHUTTLE GRATIS MAHASISWA • WAY HUWI", 268, 70);
+
+  const tex = finalizeTexture(canvas, { srgb: true, clamp: true });
+  signTextureCache.set(key, tex);
+  return tex;
+}
+
+/** Papan Peta Rute Bus Kampus ITERA untuk dinding dalam Halte Bus Modern (khusus Mode Full) */
+export function getBusRouteMapTexture(): THREE.CanvasTexture | null {
+  if (typeof document === "undefined") return null;
+  const key = "__BUS_ROUTE_MAP__";
+  const existing = signTextureCache.get(key);
+  if (existing) return existing;
+
+  const [canvas, ctx] = makeCanvas(512, 256);
+  ctx.fillStyle = "#0F172A";
+  ctx.fillRect(0, 0, 512, 256);
+  ctx.strokeStyle = "#F59E0B";
+  ctx.lineWidth = 6;
+  ctx.strokeRect(6, 6, 500, 244);
+
+  // Header
+  ctx.fillStyle = "#F59E0B";
+  ctx.fillRect(14, 14, 484, 38);
+  ctx.fillStyle = "#0F172A";
+  ctx.font = "900 20px system-ui, -apple-system, sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText("PETA RUTE BUS KAMPUS ITERA", 256, 33);
+
+  // Garis lintasan loop rute bus
+  ctx.strokeStyle = "#38BDF8";
+  ctx.lineWidth = 7;
+  ctx.lineJoin = "round";
+  ctx.strokeRect(64, 86, 384, 118);
+
+  // 4 Titik Halte Utama
+  const stops = [
+    { x: 256, y: 86, label: "HALTE GERBANG" },
+    { x: 448, y: 145, label: "ASRAMA TB" },
+    { x: 256, y: 204, label: "GKU 2 / GSG" },
+    { x: 64, y: 145, label: "LABTEK 1-3" },
+  ];
+  for (const st of stops) {
+    ctx.fillStyle = "#F59E0B";
+    ctx.beginPath();
+    ctx.arc(st.x, st.y, 10, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "#FFFFFF";
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    ctx.fillStyle = "#F8FAFC";
+    ctx.font = "800 13px system-ui, -apple-system, sans-serif";
+    ctx.textAlign = "center";
+    const ty = st.y === 86 ? st.y - 18 : st.y === 204 ? st.y + 22 : st.y - 20;
+    ctx.fillText(st.label, st.x, ty);
+  }
+
+  // Footer
+  ctx.fillStyle = "#94A3B8";
+  ctx.font = "700 12px system-ui, -apple-system, sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText("OPERASIONAL 07.00 - 17.30 WIB • GRATIS UNTUK MAHASISWA", 256, 236);
+
+  const tex = finalizeTexture(canvas, { srgb: true, clamp: true });
+  signTextureCache.set(key, tex);
+  return tex;
+}

@@ -3,8 +3,13 @@
 import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { BUS_STOPS, type TimeOfDay } from "@/data/campus3d";
 import {
+  BUS_STOPS,
+  PARK_BENCH_SEATS,
+  type TimeOfDay,
+} from "@/data/campus3d";
+import {
+  getBusRouteMapTexture,
   getCampusPbrTextures,
   type CampusPbrTextureSet,
 } from "./campusTextures";
@@ -12,16 +17,6 @@ import {
 interface CampusEnvironmentProps {
   timeOfDay: TimeOfDay;
 }
-
-/** 6 Bangku Taman Kayu ITERA di Tepi Embung, Boulevard & Kebun Raya (0 tabrakan!) */
-const PARK_BENCHES: { pos: [number, number, number]; rotY: number }[] = [
-  { pos: [1.7, 0, -21.0], rotY: Math.PI / 2 },
-  { pos: [10.4, 0, -18.0], rotY: -Math.PI / 2 },
-  { pos: [-13.2, 0, 3.0], rotY: -Math.PI / 2 },
-  { pos: [8.0, 0, 41.2], rotY: 0 },
-  { pos: [-40.5, 0, 49.0], rotY: -0.7 },
-  { pos: [36.0, 0, 26.2], rotY: 0 },
-];
 
 function ParkBench({
   position,
@@ -253,6 +248,7 @@ function ParkingLot({
 export function CampusEnvironmentProps({ timeOfDay }: CampusEnvironmentProps) {
   const lightsOn = timeOfDay === "sunset" || timeOfDay === "night";
   const pbr = useMemo(() => getCampusPbrTextures(), []);
+  const routeMapTex = useMemo(() => getBusRouteMapTexture(), []);
 
   return (
     <group>
@@ -266,50 +262,127 @@ export function CampusEnvironmentProps({ timeOfDay }: CampusEnvironmentProps) {
         />
       ))}
 
-      {/* 6 Bangku Taman Kayu ITERA di Tepi Embung, Boulevard & Kebun Raya */}
-      {PARK_BENCHES.map((b, idx) => (
+      {/* 8 Bangku Taman Kayu ITERA Interaktif (Bisa Diduduki di Mode Full, 0 Tabrakan!) */}
+      {PARK_BENCH_SEATS.map((b) => (
         <ParkBench
-          key={`bench-${idx}`}
-          position={b.pos}
+          key={b.id}
+          position={b.position}
           rotationY={b.rotY}
           pbr={pbr}
         />
       ))}
 
-      {/* 4 Halte Bus Kampus ITERA (Navy-Gold) */}
+      {/* 4 Halte Bus Kampus ITERA Modern (Kaca Semi-Transparan + Peta Rute + Rambu Halte) */}
       {BUS_STOPS.map((stop) => (
         <group
           key={stop.id}
           position={stop.position}
           rotation={[0, stop.rotY, 0]}
         >
-          {/* Lantai Halte */}
+          {/* Lantai Halte Paving */}
           <mesh position={[0, 0.08, 0]} receiveShadow>
-            <boxGeometry args={[4.4, 0.16, 1.8]} />
-            <meshStandardMaterial color="#CBD5E1" roughness={0.85} />
+            <boxGeometry args={[4.5, 0.16, 1.9]} />
+            <meshStandardMaterial
+              map={pbr?.pavingMap}
+              color="#CBD5E1"
+              roughness={0.85}
+            />
           </mesh>
-          {/* Dinding Belakang & Bangku */}
-          <mesh position={[0, 1.1, -0.75]} castShadow>
-            <boxGeometry args={[4.0, 2.0, 0.14]} />
+          {/* Rangka Tiang Baja Halte */}
+          {[-2.05, 0, 2.05].map((px, i) => (
+            <mesh key={`hp-${i}`} position={[px, 1.15, -0.78]} castShadow>
+              <boxGeometry args={[0.12, 2.1, 0.12]} />
+              <meshStandardMaterial color="#0F172A" metalness={0.5} roughness={0.4} />
+            </mesh>
+          ))}
+          {/* Dinding Belakang Kaca Semi-Transparan */}
+          <mesh position={[0, 1.18, -0.76]}>
+            <boxGeometry args={[4.02, 1.92, 0.05]} />
+            <meshStandardMaterial
+              color="#7DD3FC"
+              transparent
+              opacity={0.34}
+              roughness={0.1}
+              metalness={0.5}
+              depthWrite={false}
+            />
+          </mesh>
+          {/* Panel Dinding Bawah Navy + Papan Peta Rute Bus ITERA di Dalam Halte */}
+          <mesh position={[0, 0.42, -0.78]}>
+            <boxGeometry args={[4.06, 0.56, 0.09]} />
             <meshStandardMaterial color="#0F172A" roughness={0.5} />
           </mesh>
-          <mesh position={[0, 0.45, -0.35]}>
-            <boxGeometry args={[3.2, 0.14, 0.5]} />
-            <meshStandardMaterial color="#D97706" roughness={0.7} />
+          {routeMapTex && (
+            <mesh position={[0, 1.38, -0.71]}>
+              <planeGeometry args={[2.15, 1.06]} />
+              <meshStandardMaterial
+                map={routeMapTex}
+                emissiveMap={lightsOn ? routeMapTex : undefined}
+                emissive={lightsOn ? "#FFFFFF" : "#000000"}
+                emissiveIntensity={lightsOn ? 0.55 : 0}
+                roughness={0.32}
+              />
+            </mesh>
+          )}
+          {/* Bangku Duduk Kayu Halte (Bisa Diduduki!) */}
+          <mesh position={[0, 0.45, -0.35]} castShadow>
+            <boxGeometry args={[3.2, 0.14, 0.52]} />
+            <meshStandardMaterial
+              map={pbr?.woodMap}
+              color="#C88A4B"
+              roughness={0.78}
+            />
           </mesh>
-          {/* Atap Kanopi & Lis Emas Bercahaya */}
-          <mesh position={[0, 2.2, 0]} castShadow>
-            <boxGeometry args={[4.6, 0.18, 2.1]} />
+          {[-1.25, 0, 1.25].map((bx, i) => (
+            <mesh key={`bl-${i}`} position={[bx, 0.28, -0.35]}>
+              <boxGeometry args={[0.1, 0.3, 0.44]} />
+              <meshStandardMaterial color="#1E293B" metalness={0.5} />
+            </mesh>
+          ))}
+          {/* Atap Kanopi Modern + Lampu Plafon Hangat Malam */}
+          <mesh position={[0, 2.24, 0]} castShadow>
+            <boxGeometry args={[4.75, 0.18, 2.2]} />
             <meshStandardMaterial color="#1E293B" roughness={0.45} />
           </mesh>
-          <mesh position={[0, 2.26, 0.98]}>
-            <boxGeometry args={[3.6, 0.16, 0.08]} />
+          <mesh position={[0, 2.13, 0.05]}>
+            <boxGeometry args={[3.4, 0.05, 0.28]} />
+            <meshStandardMaterial
+              color="#FFFBEB"
+              emissive="#FDE68A"
+              emissiveIntensity={lightsOn ? 2.4 : 0.25}
+            />
+          </mesh>
+          <mesh position={[0, 2.28, 1.04]}>
+            <boxGeometry args={[3.8, 0.16, 0.08]} />
             <meshStandardMaterial
               color="#F59E0B"
               emissive={lightsOn ? "#F59E0B" : "#000000"}
               emissiveIntensity={lightsOn ? 1.4 : 0}
             />
           </mesh>
+          {/* Tiang Rambu "HALTE BUS" di Sisi Halte */}
+          <group position={[2.5, 0, 0.45]}>
+            <mesh position={[0, 1.35, 0]} castShadow>
+              <cylinderGeometry args={[0.045, 0.055, 2.7, 6]} />
+              <meshStandardMaterial color="#475569" metalness={0.55} />
+            </mesh>
+            <mesh position={[0, 2.48, 0]} castShadow>
+              <boxGeometry args={[0.72, 0.54, 0.08]} />
+              <meshStandardMaterial
+                color="#0284C7"
+                emissive={lightsOn ? "#0EA5E9" : "#000000"}
+                emissiveIntensity={lightsOn ? 0.65 : 0}
+              />
+            </mesh>
+            <mesh position={[0, 2.48, 0.045]}>
+              <boxGeometry args={[0.52, 0.22, 0.02]} />
+              <meshStandardMaterial color="#F8FAFC" />
+            </mesh>
+            <mesh position={[0, 2.28, 0.045]}>
+              <boxGeometry args={[0.38, 0.08, 0.02]} />
+              <meshStandardMaterial color="#F59E0B" />
+            </mesh>
+          </group>
         </group>
       ))}
 
