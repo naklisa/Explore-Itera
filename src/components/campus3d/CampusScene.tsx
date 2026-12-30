@@ -60,6 +60,7 @@ import {
   type ArcheryShotSpec,
 } from "./CampusFullWorldExtras";
 import { CampusAvatarDust } from "./CampusAvatarDust";
+import { CampusFullAtmosphere } from "./CampusFullAtmosphere";
 
 export type FullInteractTarget =
   | { kind: "feed"; embungId: "embung-c" | "embung-e"; label: string }
@@ -274,6 +275,7 @@ function FloatingZonePin({
 function PlayerAvatarMesh({
   isScooter,
   isBus,
+  isFull,
   headlightsOn,
   isBoosted,
   emote,
@@ -281,6 +283,7 @@ function PlayerAvatarMesh({
 }: {
   isScooter: boolean;
   isBus: boolean;
+  isFull: boolean;
   headlightsOn: boolean;
   isBoosted: boolean;
   emote: AvatarEmote;
@@ -296,6 +299,7 @@ function PlayerAvatarMesh({
     if (isBus) return;
     const t = clock.getElapsedTime();
     const walkSwing = isScooter ? 0 : Math.sin(walkPhaseRef.current) * 0.55;
+    const idleBreath = isFull ? Math.sin(t * 2.6) * 0.02 : 0;
 
     if (bodyRootRef.current) {
       const baseY = isScooter ? 0.32 : 0;
@@ -304,7 +308,7 @@ function PlayerAvatarMesh({
       } else if (emote === "celebrate" && !isScooter) {
         bodyRootRef.current.position.y = baseY + Math.abs(Math.sin(t * 7.5)) * 0.26;
       } else {
-        bodyRootRef.current.position.y = baseY;
+        bodyRootRef.current.position.y = baseY + idleBreath;
       }
     }
 
@@ -484,8 +488,12 @@ function PlayerAvatarMesh({
           castShadow
           frustumCulled={false}
         >
-          <boxGeometry args={[0.18, 0.52, 0.2]} />
-          <meshStandardMaterial color="#1E293B" />
+          {isFull ? (
+            <capsuleGeometry args={[0.095, 0.34, 4, 8]} />
+          ) : (
+            <boxGeometry args={[0.18, 0.52, 0.2]} />
+          )}
+          <meshStandardMaterial color="#1E293B" roughness={0.8} />
         </mesh>
         <mesh
           ref={rightLegRef}
@@ -493,37 +501,50 @@ function PlayerAvatarMesh({
           castShadow
           frustumCulled={false}
         >
-          <boxGeometry args={[0.18, 0.52, 0.2]} />
-          <meshStandardMaterial color="#1E293B" />
+          {isFull ? (
+            <capsuleGeometry args={[0.095, 0.34, 4, 8]} />
+          ) : (
+            <boxGeometry args={[0.18, 0.52, 0.2]} />
+          )}
+          <meshStandardMaterial color="#1E293B" roughness={0.8} />
         </mesh>
 
         {/* Jaket Almamater Navy-Gold */}
         <mesh position={[0, 0.85, 0]} castShadow frustumCulled={false}>
-          <boxGeometry args={[0.56, 0.68, 0.36]} />
+          {isFull ? (
+            <capsuleGeometry args={[0.255, 0.28, 6, 12]} />
+          ) : (
+            <boxGeometry args={[0.56, 0.68, 0.36]} />
+          )}
           <meshStandardMaterial
             color="#0F172A"
+            roughness={0.72}
             emissive={isBoosted ? "#F59E0B" : "#000000"}
             emissiveIntensity={isBoosted ? 0.45 : 0}
           />
         </mesh>
-        <mesh position={[0, 0.86, 0.19]} frustumCulled={false}>
-          <boxGeometry args={[0.16, 0.56, 0.04]} />
-          <meshStandardMaterial color="#F59E0B" />
+        <mesh position={[0, 0.86, isFull ? 0.22 : 0.19]} frustumCulled={false}>
+          <boxGeometry args={[0.16, 0.5, 0.05]} />
+          <meshStandardMaterial color="#F59E0B" roughness={0.45} />
         </mesh>
-        <mesh position={[0, 0.88, -0.24]} castShadow frustumCulled={false}>
+        <mesh position={[0, 0.88, -0.25]} castShadow frustumCulled={false}>
           <boxGeometry args={[0.38, 0.46, 0.18]} />
-          <meshStandardMaterial color="#D4AF37" />
+          <meshStandardMaterial color="#D4AF37" roughness={0.65} />
         </mesh>
 
         {/* Lengan Kiri (Artikulasi Emote & Jalan) */}
         <group
           ref={leftArmRef}
-          position={[-0.36, 1.08, 0]}
+          position={[-0.35, 1.08, 0]}
           frustumCulled={false}
         >
           <mesh position={[0, -0.22, 0]} castShadow frustumCulled={false}>
-            <boxGeometry args={[0.15, 0.46, 0.18]} />
-            <meshStandardMaterial color="#0F172A" />
+            {isFull ? (
+              <capsuleGeometry args={[0.075, 0.32, 4, 8]} />
+            ) : (
+              <boxGeometry args={[0.15, 0.46, 0.18]} />
+            )}
+            <meshStandardMaterial color="#0F172A" roughness={0.72} />
           </mesh>
           <mesh position={[0, -0.46, 0]} frustumCulled={false}>
             <sphereGeometry args={[0.085, 8, 8]} />
@@ -534,12 +555,16 @@ function PlayerAvatarMesh({
         {/* Lengan Kanan (Artikulasi Emote & Jalan) */}
         <group
           ref={rightArmRef}
-          position={[0.36, 1.08, 0]}
+          position={[0.35, 1.08, 0]}
           frustumCulled={false}
         >
           <mesh position={[0, -0.22, 0]} castShadow frustumCulled={false}>
-            <boxGeometry args={[0.15, 0.46, 0.18]} />
-            <meshStandardMaterial color="#0F172A" />
+            {isFull ? (
+              <capsuleGeometry args={[0.075, 0.32, 4, 8]} />
+            ) : (
+              <boxGeometry args={[0.15, 0.46, 0.18]} />
+            )}
+            <meshStandardMaterial color="#0F172A" roughness={0.72} />
           </mesh>
           <mesh position={[0, -0.46, 0]} frustumCulled={false}>
             <sphereGeometry args={[0.085, 8, 8]} />
@@ -558,11 +583,34 @@ function PlayerAvatarMesh({
           )}
         </group>
 
-        {/* Kepala */}
+        {/* Kepala + Mata Ekspresif (Mode Full) */}
         <mesh position={[0, 1.44, 0]} castShadow frustumCulled={false}>
-          <sphereGeometry args={[0.28, 12, 12]} />
+          <sphereGeometry args={[0.28, 14, 14]} />
           <meshStandardMaterial color="#FDBA74" roughness={0.65} />
         </mesh>
+        {isFull && (
+          <>
+            {[-0.09, 0.09].map((ex, i) => (
+              <mesh
+                key={`eye-${i}`}
+                position={[ex, 1.46, 0.25]}
+                frustumCulled={false}
+              >
+                <sphereGeometry args={[0.032, 8, 8]} />
+                <meshStandardMaterial color="#0F172A" roughness={0.18} />
+              </mesh>
+            ))}
+            {/* Kerah Putih Kemeja & Emblem Emas Almamater */}
+            <mesh position={[0, 1.15, 0.04]} frustumCulled={false}>
+              <cylinderGeometry args={[0.14, 0.18, 0.1, 10]} />
+              <meshStandardMaterial color="#F8FAFC" roughness={0.7} />
+            </mesh>
+            <mesh position={[-0.14, 0.96, 0.24]} frustumCulled={false}>
+              <sphereGeometry args={[0.042, 8, 8]} />
+              <meshStandardMaterial color="#F59E0B" metalness={0.6} roughness={0.25} />
+            </mesh>
+          </>
+        )}
 
         {/* Topi Mahasiswa / Topi Toga Wisuda */}
         {emote === "grad" ? (
@@ -1740,6 +1788,8 @@ export const CampusScene = forwardRef<CampusSceneHandle, CampusSceneProps>(
           color={sunColor}
           castShadow={qualityTier === "full"}
           shadow-mapSize={[1024, 1024]}
+          shadow-bias={-0.0003}
+          shadow-normalBias={0.04}
           shadow-camera-left={-110}
           shadow-camera-right={110}
           shadow-camera-top={90}
@@ -1779,6 +1829,7 @@ export const CampusScene = forwardRef<CampusSceneHandle, CampusSceneProps>(
         {/* Dunia 3D Super Besar Seluruh Gedung ITERA (204x154) */}
         <CampusBuildings
           timeOfDay={timeOfDay}
+          qualityTier={qualityTier}
           gameMode={gameMode}
           selectedZoneId={selectedZoneId}
           energizedZones={energizedZones}
@@ -1789,9 +1840,10 @@ export const CampusScene = forwardRef<CampusSceneHandle, CampusSceneProps>(
           }}
         />
 
-        {/* Detail Lingkungan Ekstra, Lalu Lintas, NPC, 10 Kucing & 9 Fitur Mode Full! */}
+        {/* Detail Lingkungan Ekstra, Atmosfer PMREM/Rumput Angin, Lalu Lintas, NPC, 10 Kucing & 9 Fitur Mode Full! */}
         {qualityTier === "full" && (
           <>
+            <CampusFullAtmosphere timeOfDay={timeOfDay} />
             <CampusEnvironmentProps timeOfDay={timeOfDay} />
             <CampusLife
               timeOfDay={timeOfDay}
@@ -1858,6 +1910,7 @@ export const CampusScene = forwardRef<CampusSceneHandle, CampusSceneProps>(
                 isBoosted={boostStateRef.current}
                 emote={gameMode === "free-roam" ? avatarEmote : "none"}
                 walkPhaseRef={walkPhaseRef}
+                isFull={qualityTier === "full"}
               />
             </group>
             <group ref={radarRef} frustumCulled={false}>
